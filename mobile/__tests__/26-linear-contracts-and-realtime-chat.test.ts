@@ -13,6 +13,7 @@ import { cdssService } from "../src/api/cdss.service";
 import { followUpService } from "../src/api/followup.service";
 import { prescriptionService } from "../src/api/prescription.service";
 import { formatRupiah } from "../src/utils/format";
+import { validateStrongPassword } from "../src/utils/validation";
 import { chatSocketClient } from "../src/services/chat-socket";
 import * as clientModule from "../src/api/client";
 
@@ -512,6 +513,36 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
 
       const idRes = await authService.getIdentities();
       expect(idRes.identities[0].identifier).toBe("pasien@seraphany.id");
+    });
+
+    it("enforces backend password complexity rules and extracts field messages from 422 Validation Failed responses", () => {
+      expect(validateStrongPassword("1234567")).toContain("minimal 8 karakter");
+      expect(validateStrongPassword("abcdefgh")).toContain("huruf besar");
+      expect(validateStrongPassword("ABCDEFGH")).toContain("huruf kecil");
+      expect(validateStrongPassword("Abcdefgh")).toContain("angka");
+      expect(validateStrongPassword("Abcdefg1")).toContain("simbol");
+      expect(validateStrongPassword("Seraphany1!")).toBeNull();
+
+      const err = clientModule.toSafeHttpError(422, {
+        success: false,
+        statusCode: 422,
+        error: "Validation Failed",
+        messages: {
+          password: {
+            message:
+              "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
+          },
+        },
+      });
+      expect(err.statusCode).toBe(422);
+      expect(err.error).toBe("Validation Failed");
+      expect(err.message).toContain("at least one uppercase letter");
+      expect(err.message).not.toBe("Validation Failed");
+
+      const fallbackErr = clientModule.toSafeHttpError(422, {
+        error: "Validation Failed",
+      });
+      expect(fallbackErr.message).toBe("Validation Failed");
     });
   });
 });

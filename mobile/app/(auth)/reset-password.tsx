@@ -32,6 +32,7 @@ import {
 } from "@/components/ui";
 import { OtpDigitInput } from "@/components/auth";
 import { haptics } from "@/utils/haptics";
+import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
 import { useAuth, parseServerSession, getHomeRouteForRole } from "@/hooks/useAuth";
 import { authService } from "@/api/auth.service";
 import { setAuthTokens, ApiError, WEB_BASE_URL } from "@/api/client";
@@ -175,8 +176,9 @@ export default function ResetPasswordScreen() {
     haptics.medium();
     setErrorMsg(null);
 
-    if (!newPassword || newPassword.length < 8) {
-      setErrorMsg("Kata sandi baru wajib memiliki minimal 8 karakter.");
+    const passwordError = validateStrongPassword(newPassword);
+    if (passwordError) {
+      setErrorMsg(passwordError);
       haptics.error();
       return;
     }
@@ -404,7 +406,7 @@ export default function ResetPasswordScreen() {
                   </FormControlLabel>
                   <Input className="h-[52px] rounded-xl border-border bg-card px-4">
                     <InputField
-                      placeholder="Minimal 8 karakter"
+                      placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
                       placeholderTextColor="#8C829D"
                       value={newPassword}
                       onChangeText={(val) => {
@@ -425,6 +427,9 @@ export default function ResetPasswordScreen() {
                       />
                     </InputSlot>
                   </Input>
+                  <Text className="text-sm text-muted-foreground mt-1.5">
+                    {PASSWORD_REQUIREMENT_HINT}
+                  </Text>
                 </FormControl>
 
                 {/* Konfirmasi Password Baru */}

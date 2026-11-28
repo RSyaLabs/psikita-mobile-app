@@ -335,22 +335,42 @@ function isEmptyResponse(response: Response): boolean {
   );
 }
 
-function toSafeHttpError(statusCode: number, data: unknown): ApiError {
+function extractErrorMessages(raw: unknown, depth = 0): string[] {
+  if (depth > 4 || raw == null) return [];
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (Array.isArray(raw)) {
+    return raw.flatMap((item) => extractErrorMessages(item, depth + 1));
+  }
+  if (typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    if ("message" in obj || "messages" in obj) {
+      return [
+        ...extractErrorMessages(obj.message, depth + 1),
+        ...extractErrorMessages(obj.messages, depth + 1),
+      ];
+    }
+    return Object.values(obj).flatMap((val) =>
+      extractErrorMessages(val, depth + 1),
+    );
+  }
+  return [];
+}
+
+export function toSafeHttpError(statusCode: number, data: unknown): ApiError {
   let message = `HTTP ${statusCode}`;
   let errorName: string | undefined;
 
   if (typeof data === "object" && data !== null && !Array.isArray(data)) {
     const record = data as Record<string, unknown>;
-    const rawMessage = record.message;
-    if (Array.isArray(rawMessage)) {
-      const messages = rawMessage.filter(
-        (item): item is string => typeof item === "string",
-      );
-      if (messages.length > 0) {
-        message = messages.join(", ");
-      }
-    } else if (typeof rawMessage === "string" && rawMessage.trim()) {
-      message = rawMessage;
+    const primaryMessages = extractErrorMessages(record.message);
+    const dictMessages =
+      primaryMessages.length > 0 ? [] : extractErrorMessages(record.messages);
+    const combined = Array.from(new Set([...primaryMessages, ...dictMessages]));
+    if (combined.length > 0) {
+      message = combined.join(", ");
     }
 
     if (typeof record.error === "string") {

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView } from "react-native";
 import { ChevronLeft, Check } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
+import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
 import { AppIcon } from "@/components/common/AppIcon";
 
 interface ChangePasswordViewProps {
@@ -31,9 +32,10 @@ export function ChangePasswordView({
       setErrorMsg("Semua kolom kata sandi wajib diisi.");
       return;
     }
-    if (newPass.trim().length < 8) {
+    const passwordError = validateStrongPassword(newPass);
+    if (passwordError) {
       haptics.error();
-      setErrorMsg("Kata sandi baru minimal 8 karakter.");
+      setErrorMsg(passwordError);
       return;
     }
     if (newPass !== confirmPass) {
@@ -92,6 +94,7 @@ export function ChangePasswordView({
           accessibilityLabel="Kata sandi baru"
           className="h-[52px] border-[1.5px] border-[#333333] rounded-[10px] px-4 text-[16px] text-[#222222] bg-white"
         />
+        <Text className="text-sm text-[#555555]">{PASSWORD_REQUIREMENT_HINT}</Text>
       </View>
 
       <View className="gap-1.5">

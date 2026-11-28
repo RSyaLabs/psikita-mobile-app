@@ -30,6 +30,7 @@ import {
   ScrollView,
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
+import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
 import { useRegisterPatient } from "@/hooks/useApiQueries";
 import { ApiError, WEB_BASE_URL } from "@/api/client";
 
@@ -67,8 +68,9 @@ export default function RegisterScreen() {
       return;
     }
 
-    if (password.length < 8) {
-      setErrorMsg("Kata sandi wajib memiliki minimal 8 karakter.");
+    const passwordError = validateStrongPassword(password);
+    if (passwordError) {
+      setErrorMsg(passwordError);
       haptics.error();
       return;
     }
@@ -304,7 +306,7 @@ export default function RegisterScreen() {
                   </FormControlLabel>
                   <Input className="h-[52px] rounded-xl border-border bg-card px-4">
                     <InputField
-                      placeholder="Minimal 8 karakter"
+                      placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
                       placeholderTextColor="#8C829D"
                       value={password}
                       onChangeText={(val) => {
@@ -326,6 +328,9 @@ export default function RegisterScreen() {
                       />
                     </InputSlot>
                   </Input>
+                  <Text className="text-sm text-muted-foreground mt-1.5">
+                    {PASSWORD_REQUIREMENT_HINT}
+                  </Text>
                 </FormControl>
 
                 {/* Checkbox Persetujuan (Wireframe MS5) */}
