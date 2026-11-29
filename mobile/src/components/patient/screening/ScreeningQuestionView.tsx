@@ -121,11 +121,11 @@ export function ScreeningQuestionView({
   const isLastQuestion = safeIndex === total - 1;
 
   const handleSelectOption = (value: number) => {
-    haptics.selection();
     setAnswers((prev) => ({
       ...prev,
       [currentQ.id]: value,
     }));
+    haptics.selection();
   };
 
   const handleNext = () => {

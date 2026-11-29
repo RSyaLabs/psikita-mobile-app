@@ -8,14 +8,16 @@ const ALIGNMENT_GUARD_MARKER =
 
 // RN 0.76's JdkConfiguratorUtils was compiled against Kotlin 1.9 (class KotlinTopLevelExtension)
 // and crashes under Kotlin 2.1.20 required by @didit-protocol/sdk-react-native.
-// Disabling RN's internal alignment and applying Java/Kotlin 17 in Groovy avoids the binary clash.
+// Disabling RN's internal alignment and applying Java 17 in AGP finalizeDsl avoids both the
+// binary crash and -source 8 fallback in modules like react-native-reanimated.
 const JAVA17_GROOVY_BLOCK = `${ALIGNMENT_GUARD_MARKER}
 subprojects { subproject ->
     def configureJava17 = {
-        subproject.android {
-            compileOptions {
-                sourceCompatibility JavaVersion.VERSION_17
-                targetCompatibility JavaVersion.VERSION_17
+        def androidComponents = subproject.extensions.findByType(com.android.build.api.variant.AndroidComponentsExtension)
+        if (androidComponents != null) {
+            androidComponents.finalizeDsl { ext ->
+                ext.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                ext.compileOptions.targetCompatibility = JavaVersion.VERSION_17
             }
         }
     }

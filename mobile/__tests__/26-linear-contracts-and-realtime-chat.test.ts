@@ -14,6 +14,8 @@ import { followUpService } from "../src/api/followup.service";
 import { prescriptionService } from "../src/api/prescription.service";
 import { formatRupiah } from "../src/utils/format";
 import { validateStrongPassword } from "../src/utils/validation";
+import { normalizePsychometricCode } from "../src/api/psychometrics.service";
+import { savePendingDisplayName, getPendingDisplayName } from "../src/utils/profile-name";
 import { chatSocketClient } from "../src/services/chat-socket";
 import * as clientModule from "../src/api/client";
 
@@ -543,6 +545,30 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         error: "Validation Failed",
       });
       expect(fallbackErr.message).toBe("Validation Failed");
+    });
+
+    it("normalizes psychometric codes, persists pending display names, uses forgotPassword for reset mode, and distinguishes missing patient profile on 403 triage", async () => {
+      expect(normalizePsychometricCode("DASS-21")).toBe("DASS21");
+      expect(normalizePsychometricCode("PHQ-9")).toBe("PHQ9");
+      expect(normalizePsychometricCode("GAD-7")).toBe("GAD7");
+
+      await savePendingDisplayName("Marsal.Test@Gmail.com ", "Marsal");
+      expect(await getPendingDisplayName("marsal.test@gmail.com")).toBe("Marsal");
+
+      const forgotSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(auth)/forgot-password.tsx"),
+        "utf-8",
+      );
+      expect(forgotSrc).toContain("useForgotPassword");
+      expect(forgotSrc).toContain("Cek Email Kamu");
+
+      const triageSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/triage.tsx"),
+        "utf-8",
+      );
+      expect(triageSrc).toContain('usePsychometricForm(\n    isGuest ? undefined : "PHQ9"');
+      expect(triageSrc).toContain("setOnboardingModalOpen(true)");
+      expect(triageSrc).toContain("already been completed");
     });
   });
 });

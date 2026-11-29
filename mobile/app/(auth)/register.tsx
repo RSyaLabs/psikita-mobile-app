@@ -31,6 +31,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
+import { savePendingDisplayName } from "@/utils/profile-name";
 import { useRegisterPatient } from "@/hooks/useApiQueries";
 import { ApiError, WEB_BASE_URL } from "@/api/client";
 
@@ -81,16 +82,24 @@ export default function RegisterScreen() {
       return;
     }
 
-    // Auto-generate a clean, conformant username from email/name
+    // Prefer sanitized full name prefix (e.g. "marsal") over raw email prefix for readable username.
+    const namePrefix = trimmedName
+      .toLowerCase()
+      .replace(/\s+/g, ".")
+      .replace(/[^a-z0-9._-]/g, "")
+      .replace(/[._-]{2,}/g, ".")
+      .replace(/^[._-]+|[._-]+$/g, "");
     const mailPrefix = trimmedEmail
       .split("@")[0]
       .replace(/[^a-zA-Z0-9._-]/g, "")
       .replace(/^[._-]+|[._-]+$/g, "")
       .toLowerCase();
     const cleanUsername =
-      mailPrefix.length >= 3
-        ? mailPrefix.slice(0, 24)
-        : `user_${Date.now().toString().slice(-6)}`;
+      namePrefix.length >= 3
+        ? namePrefix.slice(0, 24)
+        : mailPrefix.length >= 3
+          ? mailPrefix.slice(0, 24)
+          : `user_${Date.now().toString().slice(-6)}`;
 
     const attemptRegister = async (candidateUsername: string) => {
       await registerMutation.mutateAsync({
@@ -102,6 +111,7 @@ export default function RegisterScreen() {
 
     try {
       await attemptRegister(cleanUsername);
+      await savePendingDisplayName(trimmedEmail, trimmedName);
       haptics.success();
       setRegisteredEmail(trimmedEmail);
     } catch (err: unknown) {
@@ -113,6 +123,7 @@ export default function RegisterScreen() {
         try {
           const suffix = Math.random().toString(36).slice(2, 6);
           await attemptRegister(`${cleanUsername.slice(0, 19)}_${suffix}`);
+          await savePendingDisplayName(trimmedEmail, trimmedName);
           haptics.success();
           setRegisteredEmail(trimmedEmail);
           return;
@@ -226,8 +237,8 @@ export default function RegisterScreen() {
               </VStack>
             ) : (
               /* Registration Form (Wireframe MS5) */
-              <VStack space="md">
-                <VStack space="xs" className="pb-2">
+              <VStack space="md" className="bg-card border border-border rounded-2xl p-5">
+                <VStack space="sm" className="pb-2">
                   <Heading
                     level={1}
                     size="2xl"

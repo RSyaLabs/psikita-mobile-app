@@ -19,7 +19,10 @@ import {
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
-import { PsychometricInstrumentDto } from "@/api/psychometrics.service";
+import {
+  PsychometricInstrumentDto,
+  normalizePsychometricCode,
+} from "@/api/psychometrics.service";
 import { safeNavigateBack } from "@/utils/navigation";
 
 function resolveScreeningStep(step?: string): "catalog" | "form" | "result" {
@@ -42,7 +45,9 @@ export default function SelfScreeningScreen() {
   const [currentStep, setCurrentStep] = useState<"catalog" | "form" | "result">(
     () => resolveScreeningStep(params.step),
   );
-  const [selectedCode, setSelectedCode] = useState<string>(params.code || "DASS-21");
+  const [selectedCode, setSelectedCode] = useState<string>(() =>
+    normalizePsychometricCode(params.code || "DASS21"),
+  );
 
   useEffect(() => {
     setCurrentStep(resolveScreeningStep(params.step));
@@ -50,7 +55,7 @@ export default function SelfScreeningScreen() {
 
   useEffect(() => {
     if (params.code) {
-      setSelectedCode(params.code);
+      setSelectedCode(normalizePsychometricCode(params.code));
     }
   }, [params.code]);
 
@@ -79,7 +84,9 @@ export default function SelfScreeningScreen() {
       : FALLBACK_INSTRUMENTS;
 
   const currentInstrument =
-    instruments.find((i) => i.code === selectedCode) || instruments[0];
+    instruments.find(
+      (i) => normalizePsychometricCode(i.code) === normalizePsychometricCode(selectedCode),
+    ) || instruments[0];
 
   const questions =
     formData && formData.questions && formData.questions.length > 0
@@ -87,12 +94,12 @@ export default function SelfScreeningScreen() {
       : FALLBACK_QUESTIONS;
 
   const handleSelectInstrument = (inst: PsychometricInstrumentDto) => {
-    setSelectedCode(inst.code);
+    setSelectedCode(normalizePsychometricCode(inst.code));
     setCurrentStep("form");
   };
 
   const handleViewHistoryItem = (item: ScreeningHistoryItem) => {
-    setSelectedCode(item.code);
+    setSelectedCode(normalizePsychometricCode(item.code));
     setTestResult({
       score: item.score,
       maxScore: item.maxScore,

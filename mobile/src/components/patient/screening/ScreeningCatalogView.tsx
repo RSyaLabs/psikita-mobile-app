@@ -36,7 +36,7 @@ export interface ScreeningCatalogViewProps {
 
 export const FALLBACK_INSTRUMENTS: PsychometricInstrumentDto[] = [
   {
-    code: "DASS-21",
+    code: "DASS21",
     title: "DASS-21 (Depresi, Cemas, Stres)",
     description: "Evaluasi menyeluruh terhadap tingkat depresi, kecemasan, dan stres.",
     category: "Emosional & Suasana Hati",
@@ -44,7 +44,7 @@ export const FALLBACK_INSTRUMENTS: PsychometricInstrumentDto[] = [
     estimatedMinutes: 5,
   },
   {
-    code: "PHQ-9",
+    code: "PHQ9",
     title: "PHQ-9 (Skrining Depresi)",
     description: "Kuesioner klinis untuk menilai gejala depresi dalam 2 minggu terakhir.",
     category: "Depresi",
@@ -52,7 +52,7 @@ export const FALLBACK_INSTRUMENTS: PsychometricInstrumentDto[] = [
     estimatedMinutes: 3,
   },
   {
-    code: "GAD-7",
+    code: "GAD7",
     title: "GAD-7 (Skrining Kecemasan)",
     description: "Alat ukur terstandarisasi untuk mendeteksi gangguan kecemasan umum.",
     category: "Kecemasan",

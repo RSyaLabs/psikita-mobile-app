@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
 import { Image as RNImage, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -52,6 +52,8 @@ import {
   usePatientConsultations,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
+import { useAuth } from "@/hooks/useAuth";
+import { getPendingDisplayName } from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
 
@@ -95,7 +97,23 @@ export default function PatientDashboard() {
   const activeConsultation = activeConsultations?.[0];
   const hasActiveConsultation = isWaitingRoomActive || Boolean(activeConsultation);
 
-  const patientFirstName = patient?.fullName?.split(" ")[0] || "Pasien";
+  const { user } = useAuth();
+  const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getPendingDisplayName(user?.email).then((name) => {
+      if (mounted) setSavedDisplayName(name);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.email]);
+
+  const patientFirstName =
+    patient?.fullName?.split(" ")[0] ||
+    savedDisplayName?.split(" ")[0] ||
+    "Pasien";
 
   // Handlers
   const handleLaunchDidit = async () => {
@@ -158,6 +176,26 @@ export default function PatientDashboard() {
         err instanceof Error
           ? err.message
           : "Gagal memulai sesi verifikasi identitas.";
+      if (msg.toLowerCase().includes("already been completed")) {
+        await refetchKyc();
+        setKycModalOpen(false);
+        if (!patient?.id) {
+          router.push(ROUTES.PATIENT.ONBOARDING as never);
+        } else {
+          toast.show({
+            placement: "top",
+            render: ({ id }) => (
+              <Toast nativeID={id} action="info">
+                <ToastTitle>Identitas Sudah Terverifikasi</ToastTitle>
+                <ToastDescription>
+                  Akun Anda sudah terverifikasi dan siap digunakan.
+                </ToastDescription>
+              </Toast>
+            ),
+          });
+        }
+        return;
+      }
       toast.show({
         placement: "top",
         render: ({ id }) => (

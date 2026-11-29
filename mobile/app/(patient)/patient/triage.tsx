@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ShieldCheck } from "lucide-react-native";
+import { ShieldCheck, UserCheck } from "lucide-react-native";
 import {
   Box,
   Button,
@@ -37,63 +38,78 @@ import {
   useSubmitTriage,
   useStartDiditVerification,
   useMyVerificationStatus,
+  usePatientProfile,
+  usePsychometricForm,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
 
-export const TRIAGE_QUESTIONS: TriageQuestion[] = [
+// Canonical PHQ-9 fallback matching core-api's SubmitTriageHandler (q1..q9, numeric 0..3).
+const FALLBACK_PHQ9_QUESTIONS: TriageQuestion[] = [
   {
-    id: "question_1",
+    id: "q1",
     number: 1,
-    title:
-      "Dalam 2 minggu terakhir, seberapa sering kamu merasa kurang bersemangat atau sulit menikmati hal-hal yang biasanya kamu sukai?",
-    shortTitle: "Kurang bersemangat atau sulit menikmati aktivitas harian",
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu kurang berminat atau bergairah dalam melakukan apapun?",
+    shortTitle: "Kurang berminat atau bergairah dalam aktivitas harian",
   },
   {
-    id: "question_2",
+    id: "q2",
     number: 2,
-    title:
-      "Dalam 2 minggu terakhir, seberapa sering kamu merasa sedih, murung, atau merasa putus asa?",
-    shortTitle: "Merasa sedih, murung, atau putus asa",
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu merasa murung, sedih, atau putus asa?",
+    shortTitle: "Merasa murung, sedih, atau putus asa",
   },
   {
-    id: "question_3",
+    id: "q3",
     number: 3,
-    title:
-      "Dalam 2 minggu terakhir, seberapa sering kamu merasa cemas sampai susah tidur?",
-    shortTitle: "Cemas sampai susah tidur dalam 2 minggu terakhir",
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu sulit tidur, mudah terbangun, atau terlalu banyak tidur?",
+    shortTitle: "Gangguan tidur (sulit tidur atau tidur berlebih)",
   },
   {
-    id: "question_4",
+    id: "q4",
     number: 4,
-    title:
-      "Dalam 2 minggu terakhir, seberapa sering kamu merasa lelah berlebihan atau tidak bertenaga?",
-    shortTitle: "Lelah berlebihan atau kekurangan energi fisik & emosional",
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu merasa lelah atau kurang bertenaga?",
+    shortTitle: "Merasa lelah atau kurang bertenaga",
   },
   {
-    id: "question_5",
+    id: "q5",
     number: 5,
-    title:
-      "Dalam 2 minggu terakhir, seberapa sering kamu merasa kewalahan menghadapi beban pikiran atau aktivitas sehari-hari?",
-    shortTitle: "Kewalahan menghadapi beban pikiran atau aktivitas",
+    title: "Dalam 2 minggu terakhir, seberapa sering nafsu makanmu berkurang atau justru berlebih?",
+    shortTitle: "Perubahan nafsu makan",
+  },
+  {
+    id: "q6",
+    number: 6,
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu merasa kurang percaya diri atau mengecewakan diri/keluarga?",
+    shortTitle: "Kurang percaya diri atau menyalahkan diri",
+  },
+  {
+    id: "q7",
+    number: 7,
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu sulit berkonsentrasi pada suatu hal?",
+    shortTitle: "Sulit berkonsentrasi dalam aktivitas",
+  },
+  {
+    id: "q8",
+    number: 8,
+    title: "Dalam 2 minggu terakhir, seberapa sering kamu bergerak/berbicara sangat lambat atau merasa resah/gelisah?",
+    shortTitle: "Perubahan gerak tubuh atau merasa gelisah",
+  },
+  {
+    id: "q9",
+    number: 9,
+    title: "Dalam 2 minggu terakhir, seberapa sering muncul pikiran untuk menyakiti diri sendiri atau lebih baik tidak ada?",
+    shortTitle: "Pikiran menyakiti diri atau keputusasaan berat",
   },
 ];
 
-export const TRIAGE_OPTIONS = [
-  "Tidak pernah",
-  "Beberapa hari",
-  "Sering, hampir tiap minggu",
-  "Hampir setiap hari",
+const FALLBACK_PHQ9_OPTIONS = [
+  { value: 0, label: "Tidak sama sekali" },
+  { value: 1, label: "Beberapa hari" },
+  { value: 2, label: "Lebih dari separuh waktu yang dimaksud" },
+  { value: 3, label: "Hampir setiap hari" },
 ];
-
-const SCORE_MAP: Record<string, number> = {
-  "Tidak pernah": 0,
-  "Beberapa hari": 1,
-  "Sering, hampir tiap minggu": 2,
-  "Hampir setiap hari": 3,
-};
 
 export default function TriageScreen() {
   const router = useRouter();
@@ -107,43 +123,99 @@ export default function TriageScreen() {
   const isGuest = guest === "true";
   const isAssessment = mode === "assessment" || isGuest;
 
-  // Step state: 0 = Intro (Screen 24), 1..5 = Questions (Screen 25), 6 = Review (Screen 26), 7 = Confirmation (Screen 27)
-  const parseStepParam = (rawStep?: string): number => {
-    if (rawStep === "review") return 6;
-    if (rawStep === "emergency") return 0;
-    const parsed = rawStep ? parseInt(rawStep, 10) : 0;
-    return isNaN(parsed) ? 0 : Math.min(Math.max(parsed, 0), 7);
-  };
+  const { data: phq9Form, isLoading: isFormLoading } = usePsychometricForm(
+    isGuest ? undefined : "PHQ9",
+  );
+
+  const activeQuestions = useMemo<TriageQuestion[]>(() => {
+    if (phq9Form?.questions && phq9Form.questions.length > 0) {
+      return [...phq9Form.questions]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .map((q, idx) => ({
+          id: q.id,
+          number: idx + 1,
+          title: q.questionText,
+          shortTitle: q.questionText,
+        }));
+    }
+    return FALLBACK_PHQ9_QUESTIONS;
+  }, [phq9Form]);
+
+  const totalQuestions = activeQuestions.length;
+  const reviewStepNumber = totalQuestions + 1;
+  const successStepNumber = totalQuestions + 2;
+
+  const optionScale = useMemo(() => {
+    const serverOpts = phq9Form?.questions?.[0]?.options;
+    if (serverOpts && serverOpts.length > 0) {
+      return [...serverOpts].sort((a, b) => a.value - b.value);
+    }
+    return FALLBACK_PHQ9_OPTIONS;
+  }, [phq9Form]);
+
+  const optionLabels = useMemo(() => optionScale.map((o) => o.label), [optionScale]);
+
+  const parseStepParam = useCallback(
+    (rawStep?: string): number => {
+      if (rawStep === "review") return reviewStepNumber;
+      if (rawStep === "emergency") return 0;
+      const parsed = rawStep ? parseInt(rawStep, 10) : 0;
+      return isNaN(parsed)
+        ? 0
+        : Math.min(Math.max(parsed, 0), successStepNumber);
+    },
+    [reviewStepNumber, successStepNumber],
+  );
+
   const [currentStep, setCurrentStep] = useState<number>(() => parseStepParam(step));
   const [submittedTriageId, setSubmittedTriageId] = useState<string | undefined>(undefined);
 
-  const [answers, setAnswers] = useState<Record<string, string>>((): Record<string, string> =>
-    isGuest && step === "review"
-      ? {
-          question_1: "Beberapa hari",
-          question_2: "Beberapa hari",
-          question_3: "Sering, hampir tiap minggu",
-          question_4: "Beberapa hari",
-          question_5: "Beberapa hari",
-        }
-      : {},
-  );
+  const [answers, setAnswers] = useState<Record<string, number>>(() => {
+    if (isGuest && step === "review") {
+      const preset: Record<string, number> = {};
+      FALLBACK_PHQ9_QUESTIONS.forEach((q, idx) => {
+        preset[q.id] = idx === 2 ? 2 : 1;
+      });
+      return preset;
+    }
+    return {};
+  });
 
   const [kycModalOpen, setKycModalOpen] = useState(false);
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
   const [isKycLaunching, setIsKycLaunching] = useState(false);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(step === "emergency");
   const [exitModalOpen, setExitModalOpen] = useState(false);
 
   useEffect(() => {
-    setCurrentStep(parseStepParam(step));
+    if (step) {
+      setCurrentStep(parseStepParam(step));
+    }
     if (step === "emergency") {
       setEmergencyModalOpen(true);
     }
-  }, [step]);
+  }, [step, parseStepParam]);
 
   const submitTriageMutation = useSubmitTriage();
   const startKycMutation = useStartDiditVerification();
-  const { refetch: refetchKyc } = useMyVerificationStatus();
+  const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
+  const { data: patient } = usePatientProfile({ enabled: !isGuest });
+
+  const isKycVerified =
+    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const hasPatientProfile = Boolean(patient?.id);
+
+  const handleSelectOption = useCallback(
+    (questionId: string, label: string) => {
+      const matched = optionScale.find((o) => o.label === label);
+      const numericValue = matched ? matched.value : 0;
+      setAnswers((prev) => ({
+        ...prev,
+        [questionId]: numericValue,
+      }));
+    },
+    [optionScale],
+  );
 
   const handleLaunchDidit = async () => {
     haptics.selection();
@@ -155,13 +227,17 @@ export default function TriageScreen() {
           haptics.success();
           setKycModalOpen(false);
           refetchKyc();
+          if (!hasPatientProfile) {
+            setOnboardingModalOpen(true);
+            return;
+          }
           toast.show({
             placement: "top",
             render: ({ id }) => (
               <Toast nativeID={id} action="success">
                 <ToastTitle>Verifikasi Berhasil</ToastTitle>
                 <ToastDescription>
-                  Identitas Anda telah terverifikasi. Silakan tekan Lanjut untuk memproses triase klinis.
+                  Identitas Anda telah terverifikasi. Silakan kirim jawaban triase Anda.
                 </ToastDescription>
               </Toast>
             ),
@@ -185,6 +261,26 @@ export default function TriageScreen() {
     } catch (err: unknown) {
       haptics.error();
       const msg = err instanceof Error ? err.message : "Gagal memulai sesi verifikasi identitas.";
+      if (msg.toLowerCase().includes("already been completed")) {
+        await refetchKyc();
+        setKycModalOpen(false);
+        if (!hasPatientProfile) {
+          setOnboardingModalOpen(true);
+        } else {
+          toast.show({
+            placement: "top",
+            render: ({ id }) => (
+              <Toast nativeID={id} action="info">
+                <ToastTitle>Identitas Sudah Terverifikasi</ToastTitle>
+                <ToastDescription>
+                  Silakan tekan Kirim & Cari Psikolog kembali untuk melanjutkan.
+                </ToastDescription>
+              </Toast>
+            ),
+          });
+        }
+        return;
+      }
       toast.show({
         placement: "top",
         render: ({ id }) => (
@@ -209,11 +305,12 @@ export default function TriageScreen() {
 
     let totalScore = 0;
     let hasSevere = false;
-    for (const q of TRIAGE_QUESTIONS) {
-      const ans = answers[q.id] || "Tidak pernah";
-      const s = SCORE_MAP[ans] ?? 0;
-      totalScore += s;
-      if (s === 3) hasSevere = true;
+    const numericAnswers: Record<string, number> = {};
+    for (const q of activeQuestions) {
+      const val = typeof answers[q.id] === "number" ? answers[q.id] : 0;
+      numericAnswers[q.id] = val;
+      totalScore += val;
+      if (val === 3) hasSevere = true;
     }
 
     submitTriageMutation.mutate(
@@ -221,7 +318,7 @@ export default function TriageScreen() {
         score: totalScore,
         hasRedFlags: totalScore >= 10 || hasSevere,
         assessmentType: "SELF_ASSESSMENT",
-        answers,
+        answers: numericAnswers,
       },
       {
         onSuccess: (data) => {
@@ -237,7 +334,7 @@ export default function TriageScreen() {
               },
             } as never);
           } else {
-            setCurrentStep(7);
+            setCurrentStep(successStepNumber);
           }
         },
         onError: (err) => {
@@ -251,7 +348,24 @@ export default function TriageScreen() {
           }
           if (err instanceof ApiError && err.statusCode === 403) {
             haptics.error();
-            setKycModalOpen(true);
+            // Do not falsely prompt KYC again when identity is already verified
+            if (isKycVerified && !hasPatientProfile) {
+              setOnboardingModalOpen(true);
+            } else if (!isKycVerified) {
+              setKycModalOpen(true);
+            } else {
+              toast.show({
+                placement: "top",
+                render: ({ id }) => (
+                  <Toast nativeID={id} action="error">
+                    <ToastTitle>Akses Ditolak</ToastTitle>
+                    <ToastDescription>
+                      {err.message || "Status profil pasien belum aktif untuk triase."}
+                    </ToastDescription>
+                  </Toast>
+                ),
+              });
+            }
             return;
           }
           haptics.error();
@@ -272,6 +386,29 @@ export default function TriageScreen() {
       },
     );
   };
+
+  const reviewAnswerLabels = useMemo(() => {
+    const mapped: Record<string, string> = {};
+    for (const q of activeQuestions) {
+      const val = answers[q.id];
+      if (typeof val === "number") {
+        const matched = optionScale.find((o) => o.value === val);
+        mapped[q.id] = matched ? matched.label : String(val);
+      }
+    }
+    return mapped;
+  }, [activeQuestions, answers, optionScale]);
+
+  const currentQuestion =
+    currentStep >= 1 && currentStep <= totalQuestions
+      ? activeQuestions[currentStep - 1]
+      : undefined;
+
+  const selectedLabel = currentQuestion
+    ? typeof answers[currentQuestion.id] === "number"
+      ? optionScale.find((o) => o.value === answers[currentQuestion.id])?.label || ""
+      : ""
+    : "";
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -294,19 +431,29 @@ export default function TriageScreen() {
             />
           )}
 
-          {/* SCREEN 25: Pertanyaan Triase 1..5 */}
-          {currentStep >= 1 && currentStep <= 5 && (
+          {/* Loading live psychometric form */}
+          {currentStep >= 1 &&
+            currentStep <= totalQuestions &&
+            !isGuest &&
+            isFormLoading &&
+            !phq9Form && (
+              <VStack className="flex-1 items-center justify-center py-20 gap-3">
+                <ActivityIndicator size="large" color="#4A3B6B" />
+                <Text size="sm" className="text-muted-foreground">
+                  Memuat instrumen triase klinis...
+                </Text>
+              </VStack>
+            )}
+
+          {/* SCREEN 25: Pertanyaan Triase (Dynamic PHQ9 from server / offline fallback) */}
+          {currentQuestion && !( !isGuest && isFormLoading && !phq9Form ) && (
             <TriageQuestionStep
               currentStep={currentStep}
-              question={TRIAGE_QUESTIONS[currentStep - 1]}
-              options={TRIAGE_OPTIONS}
-              selectedOption={answers[TRIAGE_QUESTIONS[currentStep - 1].id] || ""}
-              onSelectOption={(val) =>
-                setAnswers((prev) => ({
-                  ...prev,
-                  [TRIAGE_QUESTIONS[currentStep - 1].id]: val,
-                }))
-              }
+              totalSteps={totalQuestions}
+              question={currentQuestion}
+              options={optionLabels}
+              selectedOption={selectedLabel}
+              onSelectOption={(val) => handleSelectOption(currentQuestion.id, val)}
               onNext={() => setCurrentStep((prev) => prev + 1)}
               onBack={() => setCurrentStep((prev) => prev - 1)}
               onOpenExit={() => setExitModalOpen(true)}
@@ -314,19 +461,19 @@ export default function TriageScreen() {
           )}
 
           {/* SCREEN 26: Periksa Jawaban Triase */}
-          {currentStep === 6 && (
+          {currentStep === reviewStepNumber && (
             <TriageReviewStep
-              questions={TRIAGE_QUESTIONS}
-              answers={answers}
+              questions={activeQuestions}
+              answers={reviewAnswerLabels}
               isSubmitting={submitTriageMutation.isPending}
               onEditQuestion={(stepNum) => setCurrentStep(stepNum)}
-              onBack={() => setCurrentStep(5)}
+              onBack={() => setCurrentStep(totalQuestions)}
               onSubmit={handleSubmitTriage}
             />
           )}
 
           {/* SCREEN 27: Jawaban Triase Diterima */}
-          {currentStep === 7 && (
+          {currentStep === successStepNumber && (
             <TriageSuccessStep
               onGoToMatching={() =>
                 router.push(
@@ -358,7 +505,7 @@ export default function TriageScreen() {
       {/* Exit Confirmation Modal */}
       <Modal isOpen={exitModalOpen} onClose={() => setExitModalOpen(false)}>
         <ModalBackdrop />
-        <ModalContent className="w-full max-w-[380px] p-5 rounded-3xl bg-card border border-border/80 shadow-lg">
+        <ModalContent className="w-full max-w-[380px] p-5 rounded-3xl bg-card border border-border/80">
           <ModalHeader className="pb-2">
             <Heading size="md" bold className="text-foreground">
               Keluar dari Pertanyaan?
@@ -400,10 +547,67 @@ export default function TriageScreen() {
         </ModalContent>
       </Modal>
 
-      {/* Verifikasi Identitas Gate Modal */}
+      {/* Lengkapi Profil Pasien Modal (when KYC already VERIFIED but Patient profile missing) */}
+      <Modal
+        isOpen={onboardingModalOpen}
+        onClose={() => setOnboardingModalOpen(false)}
+      >
+        <ModalBackdrop />
+        <ModalContent className="w-full max-w-[420px] p-5 rounded-3xl bg-card border border-border/80">
+          <ModalHeader className="pb-3 border-b border-border/70">
+            <HStack space="sm" className="items-center">
+              <Box className="w-10 h-10 rounded-xl bg-emerald-500/10 items-center justify-center">
+                <UserCheck size={22} color="#10B981" />
+              </Box>
+              <VStack className="flex-1">
+                <Heading size="md" bold className="text-foreground">
+                  Lengkapi Profil Pasien
+                </Heading>
+                <Text size="sm" className="text-muted-foreground font-medium">
+                  Identitas e-KTP Sudah Terverifikasi
+                </Text>
+              </VStack>
+              <ModalCloseButton />
+            </HStack>
+          </ModalHeader>
+          <ModalBody className="py-4">
+            <VStack space="sm">
+              <Text size="sm" className="text-foreground leading-relaxed">
+                Identitas e-KTP Anda sudah <Text bold className="text-emerald-700">TERVERIFIKASI</Text>. Silakan lengkapi nomor telepon & alamat domisili untuk mengaktifkan rekam medis sebelum mengirim triase.
+              </Text>
+            </VStack>
+          </ModalBody>
+          <ModalFooter className="flex-col gap-2 pt-3 border-t border-border/70">
+            <Button
+              onPress={() => {
+                haptics.medium();
+                setOnboardingModalOpen(false);
+                router.push(ROUTES.PATIENT.ONBOARDING as never);
+              }}
+              className="w-full bg-primary rounded-xl h-11 flex-row items-center justify-center"
+            >
+              <ButtonText className="text-sm font-bold text-primary-foreground">
+                Lengkapi Profil Sekarang
+              </ButtonText>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => setOnboardingModalOpen(false)}
+              className="w-full border-border/80 rounded-xl h-11"
+            >
+              <ButtonText className="text-sm font-semibold text-foreground">
+                Nanti Saja
+              </ButtonText>
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Verifikasi Identitas Gate Modal (when KYC NOT verified yet) */}
       <Modal isOpen={kycModalOpen} onClose={() => setKycModalOpen(false)}>
         <ModalBackdrop />
-        <ModalContent className="w-full max-w-[420px] p-5 rounded-3xl bg-card border border-border/80 shadow-lg">
+        <ModalContent className="w-full max-w-[420px] p-5 rounded-3xl bg-card border border-border/80">
           <ModalHeader className="pb-3 border-b border-border/70">
             <HStack space="sm" className="items-center">
               <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center">
@@ -436,7 +640,7 @@ export default function TriageScreen() {
             <Button
               onPress={handleLaunchDidit}
               disabled={isKycLaunching}
-              className="w-full bg-primary rounded-xl h-11 flex-row items-center justify-center shadow-xs"
+              className="w-full bg-primary rounded-xl h-11 flex-row items-center justify-center"
             >
               {isKycLaunching ? (
                 <ButtonSpinner color="#FFFFFF" />

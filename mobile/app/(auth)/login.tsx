@@ -198,8 +198,8 @@ export default function LoginScreen() {
               </Box>
             )}
 
-            {/* Clean Form Inputs (No inner icon clutter, generous touch targets) */}
-            <VStack space="md">
+            {/* Clean Form Inputs Card (Wireframe MS2) */}
+            <VStack space="md" className="bg-card border border-border rounded-2xl p-5">
               {/* Username / Email */}
               <FormControl isRequired>
                 <FormControlLabel>
@@ -207,7 +207,7 @@ export default function LoginScreen() {
                     Username atau Email
                   </FormControlLabelText>
                 </FormControlLabel>
-                <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                <Input className="h-[52px] rounded-xl border-border bg-background px-4">
                   <InputField
                     placeholder="nama@email.com atau username"
                     placeholderTextColor="#8C829D"
@@ -247,7 +247,7 @@ export default function LoginScreen() {
                     </Text>
                   </Pressable>
                 </HStack>
-                <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                <Input className="h-[52px] rounded-xl border-border bg-background px-4">
                   <InputField
                     placeholder="Masukkan kata sandi"
                     placeholderTextColor="#8C829D"

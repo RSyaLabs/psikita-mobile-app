@@ -45,6 +45,20 @@ export interface ScoreResultResponseDto {
   normalizedAnswers: Record<string, number>;
 }
 
+const INSTRUMENT_CODE_ALIASES: Record<string, string> = {
+  "DASS-21": "DASS21",
+  DASS21: "DASS21",
+  "PHQ-9": "PHQ9",
+  PHQ9: "PHQ9",
+  "GAD-7": "GAD7",
+  GAD7: "GAD7",
+};
+
+export function normalizePsychometricCode(code: string): string {
+  const upper = code.trim().toUpperCase();
+  return INSTRUMENT_CODE_ALIASES[upper] || upper.replace(/[^A-Z0-9_]/g, "");
+}
+
 const INSTRUMENT_COUNTS: Record<string, { questions: number; minutes: number }> = {
   DASS21: { questions: 21, minutes: 5 },
   "DASS-21": { questions: 21, minutes: 5 },
@@ -94,8 +108,9 @@ export const psychometricsService = {
   },
 
   getInstrumentForm: async (code: string, signal?: AbortSignal): Promise<PsychometricFormDto> => {
+    const canonicalCode = normalizePsychometricCode(code);
     const raw = await apiRequest<Record<string, unknown>>(
-      `/psychometrics/types/${code}/form`,
+      `/psychometrics/types/${encodeURIComponent(canonicalCode)}/form`,
       {
         signal,
         adapter: (v) => (isRecord(v) ? v : {}),
@@ -139,8 +154,9 @@ export const psychometricsService = {
     dto: ScoreAnswersRequestDto,
     signal?: AbortSignal,
   ): Promise<ScoreResultResponseDto> => {
+    const canonicalCode = normalizePsychometricCode(code);
     return apiRequest<ScoreResultResponseDto>(
-      `/psychometrics/score/dry-run/${encodeURIComponent(code)}`,
+      `/psychometrics/score/dry-run/${encodeURIComponent(canonicalCode)}`,
       {
         method: "POST",
         body: JSON.stringify(dto),

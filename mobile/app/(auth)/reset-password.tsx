@@ -217,7 +217,7 @@ export default function ResetPasswordScreen() {
 
   const handleBack = () => {
     haptics.light();
-    if (step === "new_password") {
+    if (step === "new_password" && !params.token) {
       setStep("otp");
     } else if (router.canGoBack()) {
       router.back();
@@ -393,7 +393,9 @@ export default function ResetPasswordScreen() {
                     Buat Kata Sandi Baru
                   </Heading>
                   <Text className="text-sm text-muted-foreground leading-relaxed">
-                    Kode OTP terverifikasi. Masukkan kata sandi baru untuk akun Anda (minimal 8 karakter).
+                    {params.token
+                      ? "Tautan pemulihan kata sandi terverifikasi. Buat kata sandi baru untuk akun Anda."
+                      : "Kode OTP terverifikasi. Masukkan kata sandi baru untuk akun Anda."}
                   </Text>
                 </VStack>
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,11 +45,23 @@ import {
 } from "@/hooks/useApiQueries";
 import { useAuth } from "@/hooks/useAuth";
 import { launchDiditVerification } from "@/services/didit-kyc";
+import { getPendingDisplayName } from "@/utils/profile-name";
 
 export default function PatientOnboardingScreen() {
   const router = useRouter();
   const toast = useToast();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+  const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getPendingDisplayName(user?.email).then((name) => {
+      if (mounted) setSavedDisplayName(name);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.email]);
 
   const {
     data: kycStatus,
@@ -179,13 +191,14 @@ export default function PatientOnboardingScreen() {
       return;
     }
 
+    const fallbackFullName = savedDisplayName || verifiedIdentity.fullName;
     const firstName =
       verifiedIdentity.firstName ||
-      verifiedIdentity.fullName?.split(" ")[0] ||
+      fallbackFullName?.split(" ")[0] ||
       "Pasien";
     const lastName =
       verifiedIdentity.lastName ||
-      verifiedIdentity.fullName?.split(" ").slice(1).join(" ") ||
+      fallbackFullName?.split(" ").slice(1).join(" ") ||
       "SeraPhany";
     const birthDate = verifiedIdentity.birthDate || "1995-01-01";
     const generatedMRN = `RM-${new Date().getFullYear()}-${Math.floor(
@@ -196,7 +209,7 @@ export default function PatientOnboardingScreen() {
       await createProfileMutation.mutateAsync({
         firstName,
         lastName,
-        fullName: verifiedIdentity.fullName || `${firstName} ${lastName}`,
+        fullName: verifiedIdentity.fullName || fallbackFullName || `${firstName} ${lastName}`,
         birthDate,
         gender,
         nik: verifiedIdentity.nik,

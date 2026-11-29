@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { TextInput, View } from "react-native";
 import {
   Box,
   Text,
@@ -8,8 +9,6 @@ import {
   HStack,
   Pressable,
   ScrollView,
-  Input,
-  InputField,
 } from "@/components/ui";
 import { ChevronLeft, Send, ArrowRight } from "lucide-react-native";
 import { PostDto, PostReplyDto } from "@/api/community.service";
@@ -214,19 +213,21 @@ export function CommunityDetailView({
       </ScrollView>
 
       {/* Bottom Reply Input Bar */}
-      <Box className="border-t border-border bg-card px-4 py-3">
+      <View className="border-t border-border bg-card px-4 py-3">
         <HStack className="items-center gap-2 max-w-[640px] w-full self-center">
-          <Box className="flex-1 min-h-[50px] border-[1.5px] border-border rounded-full px-4 justify-center bg-background">
-            <Input className="border-0 bg-transparent h-full">
-              <InputField
-                value={replyInput}
-                onChangeText={setReplyInput}
-                placeholder="Tulis balasan…"
-                maxLength={280}
-                className="text-sm text-foreground py-0"
-              />
-            </Input>
-          </Box>
+          <View className="flex-1 h-[48px] max-h-[48px] border-[1.5px] border-border rounded-full px-4 justify-center bg-background">
+            <TextInput
+              value={replyInput}
+              onChangeText={setReplyInput}
+              placeholder="Tulis balasan…"
+              placeholderTextColor="#8C829D"
+              maxLength={280}
+              multiline={false}
+              returnKeyType="send"
+              onSubmitEditing={handleSend}
+              className="text-sm text-foreground h-[44px] py-0"
+            />
+          </View>
 
           <Pressable
             accessibilityRole="button"
@@ -245,7 +246,7 @@ export function CommunityDetailView({
             {replyInput.length} / 280
           </Text>
         </Box>
-      </Box>
+      </View>
     </VStack>
   );
 }

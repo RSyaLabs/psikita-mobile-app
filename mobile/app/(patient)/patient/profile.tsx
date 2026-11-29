@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { Image as RNImage, Alert, ActivityIndicator, View } from "react-native";
+import { Image as RNImage, Alert, ActivityIndicator, View, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Edit3,
@@ -53,6 +53,12 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
+import { getPendingDisplayName } from "@/utils/profile-name";
+
+const PROFILE_HEADER_MAX_HEIGHT = 216;
+const PROFILE_HEADER_MIN_HEIGHT = 76;
+const PROFILE_HEADER_SCROLL_DISTANCE =
+  PROFILE_HEADER_MAX_HEIGHT - PROFILE_HEADER_MIN_HEIGHT;
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -69,10 +75,23 @@ export default function ProfileScreen() {
     kycStatus?.status === "APPROVED" || kycStatus?.status === "VERIFIED";
   const { user, signOut } = useAuth();
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let mounted = true;
+    getPendingDisplayName(user?.email).then((name) => {
+      if (mounted) setSavedDisplayName(name);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.email]);
 
   const fallbackNameFromEmail = user?.email?.split("@")[0];
   const patientName =
     patient?.fullName ||
+    savedDisplayName ||
     fallbackNameFromEmail ||
     "Pasien SeraPhany";
   const patientEmail = user?.email || "Akun terverifikasi";
@@ -711,54 +730,154 @@ export default function ProfileScreen() {
   // =========================================================================
   // Screen 14: KY1 · Akun: profil, KYC & pengaturan (Default View)
   // =========================================================================
-  return (
-    <SafeAreaView className="flex-1 bg-[#FAF8F5]">
-      {/* Profile Header */}
-      <Box className="bg-[#4A3B6B] px-5 pt-3 pb-6 rounded-b-3xl items-center">
-        <HStack space="xs" className="w-full justify-between items-center mb-1">
-          <Box className="w-8 h-8" />
-          <RNImage
-            source={require("@/../assets/icon.png")}
-            style={{ width: 32, height: 32, borderRadius: 8 }}
-            resizeMode="cover"
-          />
-        </HStack>
+  const headerHeight = scrollY.interpolate({
+    inputRange: [0, PROFILE_HEADER_SCROLL_DISTANCE],
+    outputRange: [PROFILE_HEADER_MAX_HEIGHT, PROFILE_HEADER_MIN_HEIGHT],
+    extrapolate: "clamp",
+  });
+  const expandedOpacity = scrollY.interpolate({
+    inputRange: [0, PROFILE_HEADER_SCROLL_DISTANCE * 0.65],
+    outputRange: [1, 0],
+    extrapolate: "clamp",
+  });
+  const expandedTranslateY = scrollY.interpolate({
+    inputRange: [0, PROFILE_HEADER_SCROLL_DISTANCE],
+    outputRange: [0, -28],
+    extrapolate: "clamp",
+  });
+  const compactOpacity = scrollY.interpolate({
+    inputRange: [PROFILE_HEADER_SCROLL_DISTANCE * 0.45, PROFILE_HEADER_SCROLL_DISTANCE],
+    outputRange: [0, 1],
+    extrapolate: "clamp",
+  });
 
-        <VStack space="xs" className="items-center">
-          <Avatar size="2xl" className="border-2 border-white/20 bg-[#75618E]">
-            {avatarData?.avatarUrl ? (
-              <AvatarImage source={{ uri: avatarData.avatarUrl }} />
-            ) : null}
-            <AvatarFallbackText className="text-white text-xl font-bold">
-              {getInitials(patientName)}
-            </AvatarFallbackText>
-          </Avatar>
-          <Heading size="lg" bold className="text-white mt-1">
-            {patientName}
-          </Heading>
-          <Text size="sm" className="text-white/90 font-medium">
-            {patientEmail}
-          </Text>
+  return (
+    <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "left", "right"]}>
+      {/* Collapsible Fold-on-Scroll Profile Header */}
+      <Animated.View
+        style={{
+          height: headerHeight,
+          overflow: "hidden",
+          backgroundColor: "#4A3B6B",
+          borderBottomLeftRadius: 24,
+          borderBottomRightRadius: 24,
+        }}
+      >
+        <Animated.View
+          style={{
+            opacity: expandedOpacity,
+            transform: [{ translateY: expandedTranslateY }],
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 20,
+            alignItems: "center",
+          }}
+        >
+          <HStack space="sm" className="w-full justify-between items-center mb-1">
+            <Box className="w-8 h-8" />
+            <RNImage
+              source={require("@/../assets/icon.png")}
+              style={{ width: 32, height: 32, borderRadius: 8 }}
+              resizeMode="cover"
+            />
+          </HStack>
+
+          <VStack space="sm" className="items-center">
+            <Avatar size="2xl" className="border-2 border-white/20 bg-[#75618E]">
+              {avatarData?.avatarUrl ? (
+                <AvatarImage source={{ uri: avatarData.avatarUrl }} />
+              ) : null}
+              <AvatarFallbackText className="text-white text-xl font-bold">
+                {getInitials(patientName)}
+              </AvatarFallbackText>
+            </Avatar>
+            <Heading size="lg" bold className="text-white mt-1">
+              {patientName}
+            </Heading>
+            <Text size="sm" className="text-white/90 font-medium">
+              {patientEmail}
+            </Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ubah profil dan data medis"
+              onPress={() => {
+                haptics.light();
+                router.push(ROUTES.PATIENT.EDIT_PROFILE);
+              }}
+              className="bg-white/15 px-4 py-2 rounded-full flex-row items-center gap-2 mt-1 active:opacity-80"
+            >
+              <AppIcon icon={Edit3} size={15} color="#FFFFFF" />
+              <Text size="sm" className="font-semibold text-white">
+                Ubah profil
+              </Text>
+            </Pressable>
+          </VStack>
+        </Animated.View>
+
+        {/* Compact Folded Bar shown smoothly while scrolled */}
+        <Animated.View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            opacity: compactOpacity,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 20,
+          }}
+        >
+          <HStack className="items-center gap-3 flex-1 pr-3">
+            <Avatar size="md" className="border border-white/30 bg-[#75618E]">
+              {avatarData?.avatarUrl ? (
+                <AvatarImage source={{ uri: avatarData.avatarUrl }} />
+              ) : null}
+              <AvatarFallbackText className="text-white text-sm font-bold">
+                {getInitials(patientName)}
+              </AvatarFallbackText>
+            </Avatar>
+            <VStack className="flex-1">
+              <Text size="sm" bold className="text-white text-base" numberOfLines={1}>
+                {patientName}
+              </Text>
+              <Text size="sm" className="text-white/80" numberOfLines={1}>
+                {patientEmail}
+              </Text>
+            </VStack>
+          </HStack>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ubah profil dan data medis"
+            accessibilityLabel="Ubah profil ringkas"
             onPress={() => {
               haptics.light();
               router.push(ROUTES.PATIENT.EDIT_PROFILE);
             }}
-            className="bg-white/15 px-4 py-2 rounded-full flex-row items-center gap-2 mt-2 active:opacity-80"
+            className="bg-white/15 px-3.5 py-2 rounded-full flex-row items-center gap-1.5 active:opacity-80"
           >
-            <AppIcon icon={Edit3} size={15} color="#FFFFFF" />
+            <AppIcon icon={Edit3} size={14} color="#FFFFFF" />
             <Text size="sm" className="font-semibold text-white">
-              Ubah profil
+              Ubah
             </Text>
           </Pressable>
-        </VStack>
-      </Box>
+        </Animated.View>
+      </Animated.View>
 
-      <ScrollView className="flex-1 px-4 py-4">
-        <Box className="pb-20">
+      <Animated.ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 150 }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false },
+        )}
+      >
+        <Box>
           {/* KYC Identity Verification Card (Wireframe Parity) */}
           <Card className="bg-white rounded-2xl p-4 border border-[#EBE7E0] shadow-xs mb-4">
             <VStack space="xs">
@@ -795,6 +914,20 @@ export default function ProfileScreen() {
                   ? "Identitasmu sudah terverifikasi."
                   : "Verifikasi identitasmu untuk melindungi akun dan data medismu."}
               </Text>
+
+              {isKycVerified && !patient?.id && (
+                <Button
+                  onPress={() => {
+                    haptics.selection();
+                    router.push(ROUTES.PATIENT.ONBOARDING as any);
+                  }}
+                  className="mt-3 bg-[#4A3B6B] rounded-xl h-11 flex-row items-center justify-center"
+                >
+                  <ButtonText className="text-white font-semibold text-sm">
+                    Lengkapi Profil Pasien
+                  </ButtonText>
+                </Button>
+              )}
 
               {!isKycVerified && (
                 <Button
@@ -987,7 +1120,7 @@ export default function ProfileScreen() {
             </Pressable>
           </Card>
         </Box>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Persistent Bottom Tab Bar */}
       <PatientTabBar activeTab="akun" />

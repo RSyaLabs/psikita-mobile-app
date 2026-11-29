@@ -159,3 +159,12 @@ export function useRequestOtp() {
     mutationFn: (dto: RequestOtpDto) => authService.requestOtp(dto),
   });
 }
+
+/**
+ * Mutation hook for requesting a password reset email link
+ */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) => authService.forgotPassword(email),
+  });
+}
