@@ -1,10 +1,12 @@
 import React from "react";
-import { View, Image, ActivityIndicator } from "react-native";
+import { View, Image, ActivityIndicator, Linking } from "react-native";
 import { Redirect, useRouter, useLocalSearchParams } from "expo-router";
 import { Text, Heading, VStack, HStack, Box, Button, ButtonText, ScrollView, Pressable } from "@/components/ui";
 import { useAuth, getHomeRouteForRole } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import { colors } from "@/theme/colors";
+import { WEB_BASE_URL } from "@/api/client";
+import { haptics } from "@/utils/haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, ShieldCheck, HeartHandshake, Stethoscope } from "lucide-react-native";
 
@@ -18,6 +20,11 @@ export default function IndexGatewayScreen() {
   const { status, user, isAuthenticated } = useAuth();
 
   const isPublicPreview = Boolean(__DEV__) || preview === "true" || guest === "true";
+
+  const openUrl = (url: string) => {
+    haptics.light();
+    Linking.openURL(url).catch(() => {});
+  };
 
   // Screen 1: Peta Alur Sebab-Akibat
   if (isPublicPreview && view === "peta") {
@@ -86,7 +93,6 @@ export default function IndexGatewayScreen() {
     );
   }
 
-  // Screen 2: MS1 · Halaman Awal (shown for public preview OR unauthenticated landing)
   if (!isPublicPreview && status === "loading") {
     return (
       <View
@@ -101,7 +107,7 @@ export default function IndexGatewayScreen() {
               resizeMode="contain"
             />
           </Box>
-          <VStack space="xs" className="items-center">
+          <VStack space="sm" className="items-center">
             <Heading size="2xl" bold className="text-foreground tracking-tight">
               SeraPhany
             </Heading>
@@ -125,58 +131,163 @@ export default function IndexGatewayScreen() {
     return <Redirect href={targetRoute as any} />;
   }
 
+  // Screen 2: MS1 · Halaman awal (1:1 Wireframe Layout)
   return (
-    <SafeAreaView className="flex-1 bg-[#FAF8F5] justify-between px-6 py-8">
-      <Box className="flex-1 items-center justify-center">
-        <Box className="w-24 h-24 rounded-3xl overflow-hidden items-center justify-center bg-white border border-[#EBE7E0] shadow-sm mb-6">
-          <Image
-            source={require("../assets/icon.png")}
-            style={{ width: 76, height: 76 }}
-            resizeMode="contain"
-          />
-        </Box>
-        <Heading size="2xl" bold className="text-[#262130] tracking-tight text-center">
-          SeraPhany
-        </Heading>
-        <Text size="md" className="text-[#75618E] text-center mt-2 max-w-xs">
-          Ruang aman untuk bercerita dan mendapatkan bantuan psikologis terpercaya.
-        </Text>
-      </Box>
+    <SafeAreaView className="flex-1 bg-[#FAF8F5]">
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: 22,
+          paddingTop: 20,
+          paddingBottom: 28,
+          flexGrow: 1,
+          justifyContent: "space-between",
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Box className="w-full max-w-[440px] self-center">
+          {/* MS1 Top Brand Row */}
+          <HStack space="sm" className="items-center mb-6">
+            <Box className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center bg-white border border-[#E5E0D8]">
+              <Image
+                source={require("../assets/icon.png")}
+                style={{ width: 34, height: 34 }}
+                resizeMode="contain"
+              />
+            </Box>
+            <Heading size="xl" bold className="text-[#262130] tracking-tight">
+              SeraPhany
+            </Heading>
+          </HStack>
 
-      <VStack space="sm" className="w-full max-w-sm self-center pb-4 gap-3">
-        <Button
-          className="w-full h-[52px] bg-[#4A3B6B] rounded-xl items-center justify-center"
-          onPress={() => router.push(ROUTES.AUTH.LOGIN as any)}
+          {/* MS1 Hero Illustration Card */}
+          <Box className="w-full rounded-2xl border border-[#DDD7CF] bg-white p-5 mb-6 items-center justify-center">
+            <Box className="w-20 h-20 rounded-2xl bg-[#4A3B6B]/10 items-center justify-center mb-3">
+              <Image
+                source={require("../assets/icon.png")}
+                style={{ width: 56, height: 56 }}
+                resizeMode="contain"
+              />
+            </Box>
+            <HStack space="sm" className="items-center justify-center flex-wrap gap-2">
+              <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">
+                <ShieldCheck size={14} color="#4A3B6B" />
+                <Text size="sm" className="text-[#262130] font-medium">
+                  Privat & Terenkripsi
+                </Text>
+              </Box>
+              <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">
+                <HeartHandshake size={14} color="#4A3B6B" />
+                <Text size="sm" className="text-[#262130] font-medium">
+                  Psikolog Berizin
+                </Text>
+              </Box>
+            </HStack>
+          </Box>
+
+          {/* MS1 Value Proposition */}
+          <VStack space="sm" className="mb-6">
+            <Heading size="2xl" bold className="text-[#262130] tracking-tight leading-tight">
+              Ruang aman untuk bercerita
+            </Heading>
+            <Text size="md" className="text-[#555060] leading-relaxed">
+              Kenali kondisimu, temukan psikolog atau psikiater yang sesuai, dan mulai sesi konsultasi dengan tenang.
+            </Text>
+          </VStack>
+
+          {/* MS1 Primary & Secondary CTAs */}
+          <VStack space="sm" className="gap-3">
+            <Button
+              size="lg"
+              className="w-full h-[52px] bg-[#4A3B6B] rounded-xl flex-row items-center justify-center"
+              onPress={() => {
+                haptics.medium();
+                router.push({
+                  pathname: ROUTES.PATIENT.TRIAGE,
+                  params: { guest: "true" },
+                } as any);
+              }}
+            >
+              <ButtonText className="text-white font-bold text-base mr-2">
+                Cari Tahu Kondisimu
+              </ButtonText>
+              <ArrowRight size={18} color="#FFFFFF" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full h-[52px] border-[1.5px] border-[#DDD7CF] bg-white rounded-xl items-center justify-center"
+              onPress={() => {
+                haptics.light();
+                router.push(ROUTES.AUTH.LOGIN as any);
+              }}
+            >
+              <ButtonText className="text-[#262130] font-semibold text-base">
+                Masuk dengan Akun
+              </ButtonText>
+            </Button>
+
+            <HStack space="sm" className="items-center justify-center pt-2">
+              <Text size="sm" className="text-[#555060]">
+                Belum punya akun?
+              </Text>
+              <Pressable
+                onPress={() => {
+                  haptics.light();
+                  router.push(ROUTES.AUTH.REGISTER as any);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text size="sm" bold className="text-[#4A3B6B] underline">
+                  Daftar Pasien Baru
+                </Text>
+              </Pressable>
+            </HStack>
+          </VStack>
+        </Box>
+
+        {/* MS1 Dashed Divider + Legal Footer */}
+        <VStack
+          space="sm"
+          className="w-full max-w-[440px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-4 mt-8"
         >
-          <ButtonText className="text-white font-semibold text-center text-base">
-            Masuk dengan Akun
-          </ButtonText>
-        </Button>
-        <Button
-          variant="outline"
-          className="w-full h-[52px] border-[1.5px] border-[#4A3B6B] bg-white rounded-xl items-center justify-center"
-          onPress={() => router.push(ROUTES.AUTH.REGISTER as any)}
-        >
-          <ButtonText className="text-[#4A3B6B] font-semibold text-center text-base">
-            Daftar Pasien Baru
-          </ButtonText>
-        </Button>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Coba tes mandiri sebagai tamu"
-          onPress={() =>
-            router.push({
-              pathname: ROUTES.PATIENT.SELF_SCREENING,
-              params: { guest: "true" },
-            } as any)
-          }
-          className="py-2.5 items-center justify-center active:opacity-70"
-        >
-          <Text size="sm" className="text-[#4A3B6B] font-semibold underline">
-            Coba Skrining Mandiri (Mode Tamu)
-          </Text>
-        </Pressable>
-      </VStack>
+          <HStack space="sm" className="items-center">
+            <Text
+              size="sm"
+              onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}
+              className="text-[#262130] underline"
+            >
+              Syarat Layanan
+            </Text>
+            <Text size="sm" className="text-[#75618E]">•</Text>
+            <Text
+              size="sm"
+              onPress={() => openUrl(`${WEB_BASE_URL}/kebijakan-privasi`)}
+              className="text-[#262130] underline"
+            >
+              Kebijakan Privasi
+            </Text>
+          </HStack>
+          <HStack space="sm" className="items-center">
+            <Text size="sm" className="text-[#75618E]">English:</Text>
+            <Text
+              size="sm"
+              onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
+              className="text-[#555060] underline"
+            >
+              Terms of Service
+            </Text>
+            <Text size="sm" className="text-[#75618E]">•</Text>
+            <Text
+              size="sm"
+              onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
+              className="text-[#555060] underline"
+            >
+              Privacy Policy
+            </Text>
+          </HStack>
+        </VStack>
+      </ScrollView>
     </SafeAreaView>
   );
 }

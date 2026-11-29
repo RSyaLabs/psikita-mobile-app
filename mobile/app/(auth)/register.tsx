@@ -4,9 +4,7 @@ import { useRouter } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ArrowLeft,
-  Eye,
-  EyeOff,
+  ChevronLeft,
   MailCheck,
   Check,
 } from "lucide-react-native";
@@ -23,7 +21,6 @@ import {
   Input,
   InputField,
   InputSlot,
-  InputIcon,
   FormControl,
   FormControlLabel,
   FormControlLabelText,
@@ -179,33 +176,29 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Box className="w-full max-w-[440px] md:max-w-[480px] self-center">
-            {/* Header with Back Button */}
-            <HStack className="items-center justify-between pb-6">
+            {/* Clean Minimal Back Button (Wireframe MS5) */}
+            <Box className="pb-4">
               <Pressable
                 onPress={handleBack}
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
-                className="w-10 h-10 rounded-xl bg-card border border-border/80 items-center justify-center active:bg-muted"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                className="w-10 h-10 -ml-2 items-center justify-center active:opacity-70"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <ArrowLeft size={20} color="#262130" strokeWidth={2} />
+                <ChevronLeft size={26} color="#262130" strokeWidth={2.2} />
               </Pressable>
-              <Text className="text-base font-bold text-foreground">
-                Pendaftaran Akun
-              </Text>
-              <Box className="w-10" />
-            </HStack>
+            </Box>
 
             {registeredEmail ? (
               /* Success Activation Banner */
               <VStack
                 space="lg"
-                className="pt-10 items-center bg-card border border-border p-6 rounded-2xl"
+                className="pt-8 items-center"
               >
                 <Box className="w-16 h-16 rounded-full bg-primary/10 items-center justify-center">
                   <MailCheck size={36} color="#4A3B6B" />
                 </Box>
-                <VStack space="xs" className="items-center">
+                <VStack space="sm" className="items-center">
                   <Heading
                     level={1}
                     size="2xl"
@@ -236,24 +229,19 @@ export default function RegisterScreen() {
                 </VStack>
               </VStack>
             ) : (
-              /* Registration Form (Wireframe MS5) */
-              <VStack space="md" className="bg-card border border-border rounded-2xl p-5">
-                <VStack space="sm" className="pb-2">
-                  <Heading
-                    level={1}
-                    size="2xl"
-                    bold
-                    className="text-foreground tracking-tight"
-                  >
-                    Buat Akun Baru
-                  </Heading>
-                  <Text className="text-sm text-muted-foreground leading-relaxed">
-                    Mulai perjalanan kesehatan mental Anda dengan ruang yang aman dan terpercaya.
-                  </Text>
-                </VStack>
+              /* Registration Form (Wireframe MS5 - borderless on cream canvas) */
+              <VStack space="md">
+                <Heading
+                  level={1}
+                  size="2xl"
+                  bold
+                  className="text-foreground tracking-tight pb-1"
+                >
+                  Buat Akun Baru
+                </Heading>
 
                 {errorMsg && (
-                  <Box className="bg-destructive/10 border border-destructive/20 p-3.5 rounded-xl mb-2">
+                  <Box className="bg-destructive/10 border border-destructive/20 p-3.5 rounded-xl mb-1">
                     <Text className="text-sm text-destructive font-medium leading-relaxed">
                       {errorMsg}
                     </Text>
@@ -267,7 +255,7 @@ export default function RegisterScreen() {
                       Nama lengkap
                     </FormControlLabelText>
                   </FormControlLabel>
-                  <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                  <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
                       placeholder="Contoh: Sinta Maharani"
                       placeholderTextColor="#8C829D"
@@ -290,7 +278,7 @@ export default function RegisterScreen() {
                       Email
                     </FormControlLabelText>
                   </FormControlLabel>
-                  <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                  <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
                       placeholder="nama@email.com"
                       placeholderTextColor="#8C829D"
@@ -315,7 +303,7 @@ export default function RegisterScreen() {
                       Kata sandi
                     </FormControlLabelText>
                   </FormControlLabel>
-                  <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                  <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
                       placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
                       placeholderTextColor="#8C829D"
@@ -331,12 +319,11 @@ export default function RegisterScreen() {
                     />
                     <InputSlot
                       onPress={() => setShowPassword(!showPassword)}
-                      className="pr-2"
+                      className="pl-2"
                     >
-                      <InputIcon
-                        as={showPassword ? EyeOff : Eye}
-                        color="#75618E"
-                      />
+                      <Text className="text-sm font-semibold text-foreground">
+                        {showPassword ? "Tutup" : "Lihat"}
+                      </Text>
                     </InputSlot>
                   </Input>
                   <Text className="text-sm text-muted-foreground mt-1.5">
@@ -347,12 +334,12 @@ export default function RegisterScreen() {
                 {/* Checkbox Persetujuan (Wireframe MS5) */}
                 <Pressable
                   onPress={() => setAgreed(!agreed)}
-                  className="flex-row items-center gap-2.5 pt-2"
+                  className="flex-row items-start gap-2.5 pt-2"
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Box
-                    className={`w-5 h-5 rounded-md border items-center justify-center ${
-                      agreed ? "bg-primary border-primary" : "border-border bg-card"
+                    className={`w-5 h-5 mt-0.5 rounded-md border-[1.5px] items-center justify-center ${
+                      agreed ? "bg-primary border-primary" : "border-[#D6CFC7] bg-white"
                     }`}
                   >
                     {agreed && <Check size={14} color="#FFFFFF" />}
@@ -381,7 +368,7 @@ export default function RegisterScreen() {
                   size="lg"
                   disabled={isLoading}
                   onPress={handleRegister}
-                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-3 shadow-sm"
+                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-2 shadow-sm"
                 >
                   {isLoading ? (
                     <ButtonSpinner className="text-primary-foreground" />
@@ -393,7 +380,7 @@ export default function RegisterScreen() {
                 </Button>
 
                 {/* Sudah punya akun */}
-                <HStack space="xs" className="justify-center items-center pt-3">
+                <HStack space="sm" className="justify-center items-center pt-4">
                   <Text className="text-sm text-muted-foreground font-medium">
                     Sudah punya akun?
                   </Text>
@@ -410,24 +397,25 @@ export default function RegisterScreen() {
             )}
           </Box>
 
-          {/* Official Legal Footer */}
+          {/* Dashed Legal Footer (Wireframe MS5) */}
           <VStack
-            space="xs"
-            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center pt-8"
+            space="sm"
+            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-5 mt-8"
           >
-            <HStack space="xs" className="items-center">
+            <HStack space="sm" className="items-center flex-wrap justify-center">
+              <Text className="text-sm text-muted-foreground">English:</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
                 className="text-sm text-muted-foreground underline"
               >
-                Terms of Service (EN)
+                Terms of Service
               </Text>
               <Text className="text-sm text-muted-foreground">•</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
                 className="text-sm text-muted-foreground underline"
               >
-                Privacy Policy (EN)
+                Privacy Policy
               </Text>
             </HStack>
           </VStack>

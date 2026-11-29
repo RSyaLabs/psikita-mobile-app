@@ -4,12 +4,6 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ArrowLeft,
-  Eye,
-  EyeOff,
-  Mail,
-} from "lucide-react-native";
-import {
   Box,
   Text,
   Heading,
@@ -22,7 +16,6 @@ import {
   Input,
   InputField,
   InputSlot,
-  InputIcon,
   FormControl,
   FormControlLabel,
   FormControlLabelText,
@@ -63,15 +56,6 @@ export default function LoginScreen() {
       }
     }
   }, [status, homeRoute, redirect, triageId, router]);
-
-  const handleBack = () => {
-    haptics.light();
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(ROUTES.INDEX as any);
-    }
-  };
 
   const handleCredentialLogin = async () => {
     haptics.medium();
@@ -132,62 +116,64 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-[#FAF8F5]">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
         <ScrollView
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 16,
-            paddingBottom: 40,
+            paddingHorizontal: 22,
+            paddingTop: 20,
+            paddingBottom: 28,
             flexGrow: 1,
             justifyContent: "space-between",
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Main Card Container */}
-          <Box className="w-full max-w-[440px] md:max-w-[480px] self-center">
-            {/* Header with Back Button and Brand */}
-            <HStack className="items-center justify-between pb-6">
-              <Pressable
-                onPress={handleBack}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-                className="w-10 h-10 rounded-xl bg-card border border-border/80 items-center justify-center active:bg-muted"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <ArrowLeft size={20} color="#262130" strokeWidth={2} />
-              </Pressable>
-              <HStack space="xs" className="items-center">
+          {/* Main Container matching MS2 Wireframe */}
+          <Box className="w-full max-w-[440px] self-center">
+            {/* MS2 Top Brand Lockup (Left aligned, Logo + SeraPhany + Ruang aman untuk bercerita) */}
+            <Pressable
+              onPress={() => {
+                haptics.light();
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace(ROUTES.INDEX as any);
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Kembali ke halaman awal"
+              className="flex-row items-center gap-3 pb-7"
+            >
+              <Box className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center bg-white border border-[#E5E0D8]">
                 <Image
                   source={require("../../assets/icon.png")}
-                  style={{ width: 28, height: 28, borderRadius: 8 }}
+                  style={{ width: 34, height: 34 }}
                   resizeMode="contain"
                 />
-                <Text className="text-base font-bold text-foreground">
+              </Box>
+              <VStack>
+                <Heading size="xl" bold className="text-[#262130] tracking-tight">
                   SeraPhany
+                </Heading>
+                <Text size="sm" className="text-[#75618E]">
+                  Ruang aman untuk bercerita
                 </Text>
-              </HStack>
-              <Box className="w-10" />
-            </HStack>
+              </VStack>
+            </Pressable>
 
-            {/* Title & Context */}
-            <VStack space="xs" className="pt-1 pb-6">
-              <Heading
-                level={1}
-                size="2xl"
-                bold
-                className="text-foreground tracking-tight"
-              >
-                Masuk ke Akun
-              </Heading>
-              <Text className="text-sm text-muted-foreground leading-relaxed">
-                Ruang aman untuk bercerita dan berkonsultasi.
-              </Text>
-            </VStack>
+            {/* Title */}
+            <Heading
+              level={1}
+              size="2xl"
+              bold
+              className="text-[#262130] tracking-tight pb-5"
+            >
+              Masuk ke Akun
+            </Heading>
 
             {/* Error Banner */}
             {loginErrorMsg && (
@@ -198,18 +184,18 @@ export default function LoginScreen() {
               </Box>
             )}
 
-            {/* Clean Form Inputs Card (Wireframe MS2) */}
-            <VStack space="md" className="bg-card border border-border rounded-2xl p-5">
-              {/* Username / Email */}
+            {/* Clean Wireframe Form Inputs (No enclosing card box) */}
+            <VStack space="md">
+              {/* Email atau username */}
               <FormControl isRequired>
                 <FormControlLabel>
-                  <FormControlLabelText className="text-sm font-semibold text-foreground mb-1">
-                    Username atau Email
+                  <FormControlLabelText className="text-sm font-semibold text-[#262130] mb-1.5">
+                    Email atau username
                   </FormControlLabelText>
                 </FormControlLabel>
-                <Input className="h-[52px] rounded-xl border-border bg-background px-4">
+                <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                   <InputField
-                    placeholder="nama@email.com atau username"
+                    placeholder="username atau email"
                     placeholderTextColor="#8C829D"
                     value={username}
                     onChangeText={(val) => {
@@ -225,12 +211,12 @@ export default function LoginScreen() {
                 </Input>
               </FormControl>
 
-              {/* Password */}
+              {/* Kata sandi + Lupa kata sandi? inline */}
               <FormControl isRequired>
-                <HStack className="items-center justify-between mb-1">
+                <HStack className="items-center justify-between mb-1.5">
                   <FormControlLabel>
-                    <FormControlLabelText className="text-sm font-semibold text-foreground">
-                      Kata Sandi
+                    <FormControlLabelText className="text-sm font-semibold text-[#262130]">
+                      Kata sandi
                     </FormControlLabelText>
                   </FormControlLabel>
                   <Pressable
@@ -242,12 +228,12 @@ export default function LoginScreen() {
                     }
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Text className="text-sm text-primary font-bold">
+                    <Text className="text-sm text-[#262130] font-semibold underline">
                       Lupa kata sandi?
                     </Text>
                   </Pressable>
                 </HStack>
-                <Input className="h-[52px] rounded-xl border-border bg-background px-4">
+                <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                   <InputField
                     placeholder="Masukkan kata sandi"
                     placeholderTextColor="#8C829D"
@@ -263,12 +249,11 @@ export default function LoginScreen() {
                   />
                   <InputSlot
                     onPress={() => setShowPassword(!showPassword)}
-                    className="pr-2"
+                    className="pl-2"
                   >
-                    <InputIcon
-                      as={showPassword ? EyeOff : Eye}
-                      color="#75618E"
-                    />
+                    <Text className="text-sm font-semibold text-[#4A3B6B]">
+                      {showPassword ? "Tutup" : "Lihat"}
+                    </Text>
                   </InputSlot>
                 </Input>
               </FormControl>
@@ -278,12 +263,12 @@ export default function LoginScreen() {
                 size="lg"
                 disabled={isLoading}
                 onPress={handleCredentialLogin}
-                className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-2 shadow-sm"
+                className="w-full h-[52px] rounded-xl bg-[#4A3B6B] active:opacity-90 flex-row items-center justify-center mt-2"
               >
                 {isLoading ? (
                   <ButtonSpinner className="text-primary-foreground" />
                 ) : (
-                  <ButtonText className="text-primary-foreground font-bold text-base">
+                  <ButtonText className="text-white font-bold text-base">
                     Masuk
                   </ButtonText>
                 )}
@@ -291,13 +276,11 @@ export default function LoginScreen() {
             </VStack>
 
             {/* Divider (Wireframe MS2) */}
-            <VStack space="sm" className="pt-6 items-center">
+            <VStack space="sm" className="pt-5 items-center">
               <HStack space="sm" className="items-center w-full">
-                <Box className="flex-1 h-[1px] bg-border" />
-                <Text className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2">
-                  atau
-                </Text>
-                <Box className="flex-1 h-[1px] bg-border" />
+                <Box className="flex-1 h-[1px] bg-[#D6CFC7]" />
+                <Text className="text-sm text-[#75618E] px-2">atau</Text>
+                <Box className="flex-1 h-[1px] bg-[#D6CFC7]" />
               </HStack>
 
               <Pressable
@@ -308,71 +291,69 @@ export default function LoginScreen() {
                     params: { mode: "otp" },
                   } as any);
                 }}
-                className="w-full h-[52px] rounded-xl bg-card border border-border items-center justify-center flex-row gap-2.5 active:bg-muted mt-2 shadow-sm"
+                className="w-full h-[52px] rounded-xl bg-white border-[1.5px] border-[#D6CFC7] items-center justify-center active:bg-muted mt-2"
               >
-                <Mail size={18} color="#4A3B6B" />
-                <Text className="text-base font-bold text-foreground">
+                <Text className="text-base font-bold text-[#262130]">
                   Masuk dengan Kode OTP
                 </Text>
               </Pressable>
             </VStack>
 
             {/* Register Link */}
-            <VStack space="xs" className="items-center pt-6">
-              <HStack space="xs" className="items-center">
-                <Text className="text-sm text-muted-foreground font-medium">
-                  Belum punya akun?
+            <HStack space="sm" className="items-center justify-center pt-6">
+              <Text className="text-sm text-[#555060]">
+                Belum punya akun?
+              </Text>
+              <Pressable
+                onPress={() => {
+                  haptics.light();
+                  router.push(ROUTES.AUTH.REGISTER as any);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text className="text-sm font-bold text-[#262130] underline">
+                  Daftar
                 </Text>
-                <Pressable
-                  onPress={() => {
-                    haptics.light();
-                    router.push(ROUTES.AUTH.REGISTER as any);
-                  }}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text className="text-sm font-bold text-primary underline">
-                    Daftar
-                  </Text>
-                </Pressable>
-              </HStack>
-            </VStack>
+              </Pressable>
+            </HStack>
           </Box>
 
-          {/* Official Legal Footer */}
+          {/* Dashed Divider + Legal Footer */}
           <VStack
-            space="xs"
-            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center pt-8"
+            space="sm"
+            className="w-full max-w-[440px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-4 mt-8"
           >
-            <Text className="text-sm text-muted-foreground text-center leading-relaxed">
-              Dengan masuk, Anda menyetujui{" "}
+            <Text className="text-sm text-[#555060] text-center leading-relaxed">
+              Dengan melanjutkan, Anda menyetujui{" "}
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}
-                className="text-sm text-primary font-bold underline"
+                className="text-sm text-[#262130] underline"
               >
                 Syarat Layanan
               </Text>{" "}
               dan{" "}
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/kebijakan-privasi`)}
-                className="text-sm text-primary font-bold underline"
+                className="text-sm text-[#262130] underline"
               >
                 Kebijakan Privasi
-              </Text>{" "}
-              SeraPhany.
+              </Text>
+              .
             </Text>
-            <HStack space="xs" className="items-center mt-1">
+            <HStack space="sm" className="items-center">
+              <Text className="text-sm text-[#75618E]">English:</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-                className="text-sm text-muted-foreground underline"
+                className="text-sm text-[#555060] underline"
               >
-                Terms of Service (EN)
+                Terms of Service
               </Text>
-              <Text className="text-sm text-muted-foreground">•</Text>
+              <Text className="text-sm text-[#75618E]">•</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-                className="text-sm text-muted-foreground underline"
+                className="text-sm text-[#555060] underline"
               >
-                Privacy Policy (EN)
+                Privacy Policy
               </Text>
             </HStack>
           </VStack>

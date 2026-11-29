@@ -560,7 +560,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         "utf-8",
       );
       expect(forgotSrc).toContain("useForgotPassword");
-      expect(forgotSrc).toContain("Cek Email Kamu");
+      expect(forgotSrc).toContain("Cek Emailmu");
 
       const triageSrc = fs.readFileSync(
         path.resolve(__dirname, "../app/(patient)/patient/triage.tsx"),

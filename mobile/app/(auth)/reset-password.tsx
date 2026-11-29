@@ -4,12 +4,8 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ArrowLeft,
-  Eye,
-  EyeOff,
+  ChevronLeft,
   CheckCircle2,
-  RotateCcw,
-  ArrowRight,
 } from "lucide-react-native";
 import {
   Box,
@@ -24,7 +20,6 @@ import {
   Input,
   InputField,
   InputSlot,
-  InputIcon,
   FormControl,
   FormControlLabel,
   FormControlLabelText,
@@ -244,26 +239,18 @@ export default function ResetPasswordScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Box className="w-full max-w-[440px] md:max-w-[480px] self-center">
-            {/* Header with Back Button */}
-            <HStack className="items-center justify-between pb-6">
+            {/* Clean Minimal Back Button (Wireframe MS4) */}
+            <Box className="pb-4">
               <Pressable
                 onPress={handleBack}
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
-                className="w-10 h-10 rounded-xl bg-card border border-border/80 items-center justify-center active:bg-muted"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                className="w-10 h-10 -ml-2 items-center justify-center active:opacity-70"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <ArrowLeft size={20} color="#262130" strokeWidth={2} />
+                <ChevronLeft size={26} color="#262130" strokeWidth={2.2} />
               </Pressable>
-              <Text className="text-base font-bold text-foreground">
-                {step === "new_password"
-                  ? "Kata Sandi Baru"
-                  : step === "success"
-                  ? "Sandi Diperbarui"
-                  : "Verifikasi Kode OTP"}
-              </Text>
-              <Box className="w-10" />
-            </HStack>
+            </Box>
 
             {/* Error & Feedback Banner */}
             {errorMsg && (
@@ -287,7 +274,7 @@ export default function ResetPasswordScreen() {
                * WIREFRAME MS4: STANDALONE OTP SCREEN (6 DISCRETE DIGIT BOXES)
                * ======================================================== */
               <VStack space="md">
-                <VStack space="xs" className="pb-2">
+                <VStack space="sm" className="pb-2">
                   <Heading
                     level={1}
                     size="2xl"
@@ -301,7 +288,7 @@ export default function ResetPasswordScreen() {
                     <Text className="text-sm font-bold text-foreground">
                       {email || "email Anda"}
                     </Text>
-                    . Kode berlaku 5 menit.
+                    .{"\n"}Kode berlaku 5 menit.
                   </Text>
                   <Pressable
                     onPress={() =>
@@ -310,19 +297,17 @@ export default function ResetPasswordScreen() {
                         params: { mode: isResetMode ? "reset" : "otp", email },
                       } as any)
                     }
-                    className="pt-1.5 self-start"
+                    className="pt-1 self-start"
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Text className="text-sm font-bold text-primary underline">
+                    <Text className="text-sm font-bold text-foreground underline">
                       Ganti email
                     </Text>
                   </Pressable>
                 </VStack>
 
                 {/* 6 Individual Discrete Digit Input Boxes (Wireframe MS4) */}
-                <VStack space="xs" className="py-2">
-                  <Text className="text-sm font-semibold text-foreground">
-                    Kode Verifikasi (6 Digit)
-                  </Text>
+                <Box className="py-2">
                   <OtpDigitInput
                     value={otp}
                     onChange={(val) => {
@@ -332,48 +317,42 @@ export default function ResetPasswordScreen() {
                     disabled={isSubmitting}
                     autoFocus={true}
                   />
-                </VStack>
+                </Box>
 
                 {/* Submit Button */}
                 <Button
                   size="lg"
                   disabled={isSubmitting || otp.length !== 6}
                   onPress={handleVerifyOtp}
-                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-2 shadow-sm"
+                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-1 shadow-sm"
                 >
                   {isSubmitting ? (
                     <ButtonSpinner className="text-primary-foreground" />
                   ) : (
-                    <HStack space="xs" className="items-center">
-                      <ButtonText className="text-primary-foreground font-bold text-base">
-                        {isResetMode ? "Verifikasi Kode" : "Verifikasi & Masuk"}
-                      </ButtonText>
-                      <ArrowRight size={18} color="#FFFFFF" />
-                    </HStack>
+                    <ButtonText className="text-primary-foreground font-bold text-base">
+                      {isResetMode ? "Verifikasi Kode" : "Verifikasi & Masuk"}
+                    </ButtonText>
                   )}
                 </Button>
 
                 {/* Resend Countdown (Wireframe MS4) */}
-                <VStack space="xs" className="items-center pt-5">
-                  {!canResend ? (
-                    <Text className="text-sm text-muted-foreground font-medium">
-                      Kirim ulang kode dalam{" "}
-                      <Text className="text-sm font-bold text-foreground">
-                        00:{countdown < 10 ? `0${countdown}` : countdown}
-                      </Text>
+                <VStack space="sm" className="items-center pt-4">
+                  <Text className="text-sm text-muted-foreground font-medium">
+                    Kirim ulang kode dalam{" "}
+                    <Text className="text-sm font-bold text-foreground">
+                      00:{countdown < 10 ? `0${countdown}` : countdown}
                     </Text>
-                  ) : (
-                    <Pressable
-                      onPress={handleResendOtp}
-                      className="flex-row items-center gap-1.5 active:opacity-80 py-1"
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <RotateCcw size={16} color="#4A3B6B" />
-                      <Text className="text-sm font-bold text-primary underline">
-                        Kirim ulang kode
-                      </Text>
-                    </Pressable>
-                  )}
+                  </Text>
+                  <Pressable
+                    disabled={!canResend}
+                    onPress={handleResendOtp}
+                    className={`py-1 ${canResend ? "active:opacity-80" : "opacity-50"}`}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Text className="text-sm font-semibold text-muted-foreground underline">
+                      Kirim ulang kode
+                    </Text>
+                  </Pressable>
                 </VStack>
               </VStack>
             )}
@@ -383,7 +362,7 @@ export default function ResetPasswordScreen() {
                * STEP 2 (KHUSUS RESET SANDI): BUAT KATA SANDI BARU
                * ======================================================== */
               <VStack space="md">
-                <VStack space="xs" className="pb-3">
+                <VStack space="sm" className="pb-2">
                   <Heading
                     level={1}
                     size="2xl"
@@ -406,7 +385,7 @@ export default function ResetPasswordScreen() {
                       Kata Sandi Baru
                     </FormControlLabelText>
                   </FormControlLabel>
-                  <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                  <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
                       placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
                       placeholderTextColor="#8C829D"
@@ -421,12 +400,11 @@ export default function ResetPasswordScreen() {
                     />
                     <InputSlot
                       onPress={() => setShowPassword(!showPassword)}
-                      className="pr-2"
+                      className="pl-2"
                     >
-                      <InputIcon
-                        as={showPassword ? EyeOff : Eye}
-                        color="#75618E"
-                      />
+                      <Text className="text-sm font-semibold text-foreground">
+                        {showPassword ? "Tutup" : "Lihat"}
+                      </Text>
                     </InputSlot>
                   </Input>
                   <Text className="text-sm text-muted-foreground mt-1.5">
@@ -441,7 +419,7 @@ export default function ResetPasswordScreen() {
                       Konfirmasi Kata Sandi Baru
                     </FormControlLabelText>
                   </FormControlLabel>
-                  <Input className="h-[52px] rounded-xl border-border bg-card px-4">
+                  <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
                       placeholder="Ulangi kata sandi baru"
                       placeholderTextColor="#8C829D"
@@ -457,12 +435,11 @@ export default function ResetPasswordScreen() {
                     />
                     <InputSlot
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="pr-2"
+                      className="pl-2"
                     >
-                      <InputIcon
-                        as={showConfirmPassword ? EyeOff : Eye}
-                        color="#75618E"
-                      />
+                      <Text className="text-sm font-semibold text-foreground">
+                        {showConfirmPassword ? "Tutup" : "Lihat"}
+                      </Text>
                     </InputSlot>
                   </Input>
                 </FormControl>
@@ -472,7 +449,7 @@ export default function ResetPasswordScreen() {
                   size="lg"
                   disabled={isSubmitting}
                   onPress={handleSaveNewPassword}
-                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-3 shadow-sm"
+                  className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-2 shadow-sm"
                 >
                   {isSubmitting ? (
                     <ButtonSpinner className="text-primary-foreground" />
@@ -491,12 +468,12 @@ export default function ResetPasswordScreen() {
                * ======================================================== */
               <VStack
                 space="lg"
-                className="pt-10 items-center bg-card border border-border p-6 rounded-2xl"
+                className="pt-8 items-center"
               >
                 <Box className="w-16 h-16 rounded-full bg-primary/10 items-center justify-center">
                   <CheckCircle2 size={36} color="#4A3B6B" />
                 </Box>
-                <VStack space="xs" className="items-center">
+                <VStack space="sm" className="items-center">
                   <Heading
                     level={1}
                     size="2xl"
@@ -525,10 +502,10 @@ export default function ResetPasswordScreen() {
             )}
           </Box>
 
-          {/* Official Legal Footer */}
+          {/* Dashed Legal Footer (Wireframe MS4) */}
           <VStack
-            space="xs"
-            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center pt-8"
+            space="sm"
+            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-5 mt-12"
           >
             <Text className="text-sm text-muted-foreground text-center leading-relaxed">
               Dengan melanjutkan, Anda menyetujui{" "}
@@ -544,22 +521,23 @@ export default function ResetPasswordScreen() {
                 className="text-sm text-primary font-bold underline"
               >
                 Kebijakan Privasi
-              </Text>{" "}
-              SeraPhany.
+              </Text>
+              .
             </Text>
-            <HStack space="xs" className="items-center mt-1">
+            <HStack space="sm" className="items-center flex-wrap justify-center">
+              <Text className="text-sm text-muted-foreground">English:</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
                 className="text-sm text-muted-foreground underline"
               >
-                Terms of Service (EN)
+                Terms of Service
               </Text>
               <Text className="text-sm text-muted-foreground">•</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
                 className="text-sm text-muted-foreground underline"
               >
-                Privacy Policy (EN)
+                Privacy Policy
               </Text>
             </HStack>
           </VStack>

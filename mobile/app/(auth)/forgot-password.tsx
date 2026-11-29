@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Linking } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ArrowRight, MailCheck, RotateCcw } from "lucide-react-native";
+import { ChevronLeft, Mail, RotateCcw } from "lucide-react-native";
 import {
   Box,
   Text,
@@ -28,7 +28,7 @@ import { ApiError, WEB_BASE_URL } from "@/api/client";
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ mode?: string; email?: string }>();
-  const initialMode = params.mode === "reset" ? "reset" : "otp";
+  const initialMode = params.mode === "otp" ? "otp" : "reset";
   const [mode, setMode] = useState<"otp" | "reset">(initialMode);
 
   const requestOtpMutation = useRequestOtp();
@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen() {
   const [countdown, setCountdown] = useState(0);
 
   useEffect(() => {
-    setMode(params.mode === "reset" ? "reset" : "otp");
+    setMode(params.mode === "otp" ? "otp" : "reset");
     setResetEmailSent(null);
   }, [params.mode]);
 
@@ -73,7 +73,7 @@ export default function ForgotPasswordScreen() {
 
     try {
       if (isResetMode) {
-        // Wireframe MS6 -> MS7: use /auth/password/forgot and open Check Email screen
+        // Wireframe MS6 -> MS7: POST /auth/password/forgot -> Cek Emailmu
         await forgotPasswordMutation.mutateAsync(trimmedEmail);
         haptics.success();
         setResetEmailSent(trimmedEmail);
@@ -81,7 +81,7 @@ export default function ForgotPasswordScreen() {
         return;
       }
 
-      // Wireframe MS3 -> MS4: OTP Login uses /auth/otp/request and goes to 6-digit OTP entry
+      // Wireframe MS3 -> MS4: OTP Login uses /auth/otp/request -> 6-digit OTP entry
       await requestOtpMutation.mutateAsync({ email: trimmedEmail });
       haptics.success();
       router.push({
@@ -125,128 +125,119 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-[#FAF8F5]">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
         <ScrollView
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 16,
-            paddingBottom: 40,
+            paddingHorizontal: 22,
+            paddingTop: 18,
+            paddingBottom: 28,
             flexGrow: 1,
             justifyContent: "space-between",
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Box className="w-full max-w-[440px] md:max-w-[480px] self-center">
-            {/* Header with Back button */}
-            <HStack className="items-center justify-between pb-6">
-              <Pressable
-                onPress={handleBack}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-                className="w-10 h-10 rounded-xl bg-card border border-border/80 items-center justify-center active:bg-muted"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <ArrowLeft size={20} color="#262130" strokeWidth={2} />
-              </Pressable>
-              <Text className="text-base font-bold text-foreground">
-                {resetEmailSent
-                  ? "Cek Email"
-                  : isResetMode
-                    ? "Lupa Kata Sandi"
-                    : "Masuk dengan OTP"}
-              </Text>
-              <Box className="w-10" />
-            </HStack>
+          <Box className="w-full max-w-[440px] self-center">
+            {/* Clean Top Back Chevron (Wireframe MS3 & MS6) */}
+            {!resetEmailSent && (
+              <HStack className="pb-5">
+                <Pressable
+                  onPress={handleBack}
+                  accessibilityRole="button"
+                  accessibilityLabel="Kembali"
+                  className="w-10 h-10 -ml-2 rounded-full items-center justify-center active:bg-muted"
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <ChevronLeft size={24} color="#262130" strokeWidth={2} />
+                </Pressable>
+              </HStack>
+            )}
 
             {resetEmailSent ? (
-              /* WIREFRAME MS7: LUPA KATA SANDI - CEK EMAIL */
-              <VStack
-                space="lg"
-                className="pt-8 items-center bg-card border border-border p-6 rounded-2xl"
-              >
-                <Box className="w-16 h-16 rounded-full bg-primary/10 items-center justify-center">
-                  <MailCheck size={34} color="#4A3B6B" />
+              /* WIREFRAME MS7: LUPA KATA SANDI - TERKIRIM (CEK EMAILMU) */
+              <VStack space="md" className="pt-12 items-center">
+                <Box className="w-20 h-20 rounded-full border border-dashed border-[#ACA49B] bg-white items-center justify-center mb-2">
+                  <Mail size={32} color="#4A3B6B" />
                 </Box>
-                <VStack space="sm" className="items-center">
-                  <Heading
-                    level={1}
-                    size="2xl"
-                    bold
-                    className="text-foreground text-center"
-                  >
-                    Cek Email Kamu
-                  </Heading>
-                  <Text className="text-sm text-muted-foreground text-center leading-relaxed mt-1">
-                    Jika akun{" "}
-                    <Text className="text-sm font-bold text-foreground">
-                      {resetEmailSent}
-                    </Text>{" "}
-                    terdaftar, kami telah mengirimkan tautan untuk mengatur ulang kata sandimu. Periksa inbox atau folder spam.
+
+                <Heading
+                  level={1}
+                  size="2xl"
+                  bold
+                  className="text-[#262130] text-center"
+                >
+                  Cek Emailmu
+                </Heading>
+
+                <Text className="text-sm text-[#555060] text-center leading-relaxed max-w-[340px]">
+                  Tautan untuk mengatur ulang kata sandi sudah dikirim ke{" "}
+                  <Text className="text-sm font-bold text-[#262130]">
+                    {resetEmailSent}
                   </Text>
-                </VStack>
+                  . Tautan berlaku 30 menit.
+                </Text>
 
-                <VStack space="sm" className="w-full pt-2 gap-2.5">
-                  <Button
-                    size="lg"
-                    onPress={() => openUrl("mailto:")}
-                    className="w-full h-[52px] rounded-xl bg-primary flex-row items-center justify-center"
-                  >
-                    <ButtonText className="text-primary-foreground font-bold text-base">
-                      Buka Aplikasi Email
-                    </ButtonText>
-                  </Button>
+                <Button
+                  size="lg"
+                  onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                  className="w-full h-[52px] rounded-xl bg-[#4A3B6B] items-center justify-center mt-4"
+                >
+                  <ButtonText className="text-white font-bold text-base">
+                    Kembali ke Masuk
+                  </ButtonText>
+                </Button>
 
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
-                    className="w-full h-[50px] rounded-xl border-border bg-background flex-row items-center justify-center"
-                  >
-                    <ButtonText className="text-foreground font-semibold text-base">
-                      Kembali ke Masuk
-                    </ButtonText>
-                  </Button>
-                </VStack>
-
-                <VStack className="items-center pt-2">
+                <HStack space="sm" className="items-center justify-center pt-2">
+                  <Text className="text-sm text-[#555060]">
+                    Tidak menerima email?
+                  </Text>
                   {countdown > 0 ? (
-                    <Text className="text-sm text-muted-foreground font-medium">
-                      Kirim ulang tautan dalam 00:{countdown < 10 ? `0${countdown}` : countdown}
+                    <Text className="text-sm font-semibold text-[#75618E]">
+                      00:{countdown < 10 ? `0${countdown}` : countdown}
                     </Text>
                   ) : (
                     <Pressable
                       onPress={handleSubmit}
                       disabled={isLoading}
-                      className="flex-row items-center gap-1.5 py-1 active:opacity-80"
+                      className="flex-row items-center gap-1 active:opacity-80"
                     >
-                      <RotateCcw size={16} color="#4A3B6B" />
-                      <Text className="text-sm font-bold text-primary underline">
-                        Kirim ulang email reset
+                      <RotateCcw size={14} color="#262130" />
+                      <Text className="text-sm font-bold text-[#262130] underline">
+                        Kirim ulang
                       </Text>
                     </Pressable>
                   )}
-                </VStack>
+                </HStack>
+
+                <Pressable
+                  onPress={() => setResetEmailSent(null)}
+                  className="py-1 active:opacity-80"
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text className="text-sm font-bold text-[#262130] underline">
+                    Salah email? Ganti email
+                  </Text>
+                </Pressable>
               </VStack>
             ) : (
-              /* WIREFRAME MS3 & MS6: FORM EMAIL */
-              <VStack className="bg-card border border-border rounded-2xl p-5">
-                <VStack space="sm" className="pb-4">
+              /* WIREFRAME MS3 (Masuk OTP) & MS6 (Lupa Kata Sandi) */
+              <VStack>
+                <VStack space="sm" className="pb-5">
                   <Heading
                     level={1}
                     size="2xl"
                     bold
-                    className="text-foreground tracking-tight"
+                    className="text-[#262130] tracking-tight"
                   >
                     {isResetMode ? "Lupa Kata Sandi?" : "Masuk dengan Kode OTP"}
                   </Heading>
-                  <Text className="text-sm text-muted-foreground leading-relaxed">
+                  <Text className="text-sm text-[#555060] leading-relaxed">
                     {isResetMode
-                      ? "Masukkan email akunmu. Kami akan mengirimkan tautan pemulihan kata sandi ke email tersebut."
+                      ? "Masukkan email akunmu. Kami akan mengirim tautan untuk mengatur ulang kata sandi."
                       : "Masukkan email akunmu. Kami akan mengirim kode 6 digit ke email tersebut."}
                   </Text>
                 </VStack>
@@ -262,11 +253,11 @@ export default function ForgotPasswordScreen() {
                 <VStack space="md">
                   <FormControl isRequired>
                     <FormControlLabel>
-                      <FormControlLabelText className="text-sm font-semibold text-foreground mb-1">
-                        Alamat Email
+                      <FormControlLabelText className="text-sm font-semibold text-[#262130] mb-1.5">
+                        Email
                       </FormControlLabelText>
                     </FormControlLabel>
-                    <Input className="h-[52px] rounded-xl border-border bg-background px-4">
+                    <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                       <InputField
                         placeholder="nama@email.com"
                         placeholderTextColor="#8C829D"
@@ -289,21 +280,18 @@ export default function ForgotPasswordScreen() {
                     size="lg"
                     disabled={isLoading}
                     onPress={handleSubmit}
-                    className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center mt-3"
+                    className="w-full h-[52px] rounded-xl bg-[#4A3B6B] active:opacity-90 flex-row items-center justify-center mt-2"
                   >
                     {isLoading ? (
                       <ButtonSpinner className="text-primary-foreground" />
                     ) : (
-                      <HStack space="sm" className="items-center">
-                        <ButtonText className="text-primary-foreground font-bold text-base">
-                          {isResetMode ? "Kirim Tautan Reset" : "Kirim Kode OTP"}
-                        </ButtonText>
-                        <ArrowRight size={18} color="#FFFFFF" />
-                      </HStack>
+                      <ButtonText className="text-white font-bold text-base">
+                        {isResetMode ? "Kirim Tautan Reset" : "Kirim Kode OTP"}
+                      </ButtonText>
                     )}
                   </Button>
 
-                  <VStack space="sm" className="items-center pt-4">
+                  <VStack space="sm" className="items-center pt-5 gap-2">
                     {isResetMode ? (
                       <>
                         <Pressable
@@ -315,34 +303,30 @@ export default function ForgotPasswordScreen() {
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           className="py-1"
                         >
-                          <Text className="text-sm font-bold text-primary underline">
+                          <Text className="text-sm font-bold text-[#262130] underline">
                             Masuk dengan Kode OTP saja
                           </Text>
                         </Pressable>
                         <Pressable
                           onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          className="pt-1"
+                          className="py-1"
                         >
-                          <Text className="text-sm text-muted-foreground font-medium">
+                          <Text className="text-sm font-bold text-[#262130] underline">
                             Kembali ke Masuk
                           </Text>
                         </Pressable>
                       </>
                     ) : (
-                      <HStack space="sm" className="items-center py-1">
-                        <Text className="text-sm text-muted-foreground font-medium">
-                          Ingin masuk dengan kata sandi?
+                      <Pressable
+                        onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        className="py-1"
+                      >
+                        <Text className="text-sm font-bold text-[#262130] underline">
+                          Masuk dengan kata sandi
                         </Text>
-                        <Pressable
-                          onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <Text className="text-sm font-bold text-primary underline">
-                            Masuk
-                          </Text>
-                        </Pressable>
-                      </HStack>
+                      </Pressable>
                     )}
                   </VStack>
                 </VStack>
@@ -350,41 +334,42 @@ export default function ForgotPasswordScreen() {
             )}
           </Box>
 
-          {/* Official Legal Footer */}
+          {/* Dashed Divider + Legal Footer */}
           <VStack
             space="sm"
-            className="w-full max-w-[440px] md:max-w-[480px] self-center items-center pt-8"
+            className="w-full max-w-[440px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-4 mt-8"
           >
-            <Text className="text-sm text-muted-foreground text-center leading-relaxed">
+            <Text className="text-sm text-[#555060] text-center leading-relaxed">
               Dengan melanjutkan, Anda menyetujui{" "}
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}
-                className="text-sm text-primary font-bold underline"
+                className="text-sm text-[#262130] underline"
               >
                 Syarat Layanan
               </Text>{" "}
               dan{" "}
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/kebijakan-privasi`)}
-                className="text-sm text-primary font-bold underline"
+                className="text-sm text-[#262130] underline"
               >
                 Kebijakan Privasi
-              </Text>{" "}
-              SeraPhany.
+              </Text>
+              .
             </Text>
-            <HStack space="sm" className="items-center mt-1">
+            <HStack space="sm" className="items-center">
+              <Text className="text-sm text-[#75618E]">English:</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-                className="text-sm text-muted-foreground underline"
+                className="text-sm text-[#555060] underline"
               >
-                Terms of Service (EN)
+                Terms of Service
               </Text>
-              <Text className="text-sm text-muted-foreground">•</Text>
+              <Text className="text-sm text-[#75618E]">•</Text>
               <Text
                 onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-                className="text-sm text-muted-foreground underline"
+                className="text-sm text-[#555060] underline"
               >
-                Privacy Policy (EN)
+                Privacy Policy
               </Text>
             </HStack>
           </VStack>
