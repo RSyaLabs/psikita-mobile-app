@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Alert } from "react-native";
+import { Alert, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Box, Spinner, Text } from "@/components/ui";
+import { Text, VStack } from "@/components/ui";
 import {
   ScreeningCatalogView,
   ScreeningQuestionView,
@@ -178,7 +178,14 @@ export default function SelfScreeningScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
-      {currentStep === "form" ? (
+      {currentStep === "form" && !isGuest && isFormLoading && !formData ? (
+        <VStack className="flex-1 items-center justify-center gap-3 px-6">
+          <ActivityIndicator size="large" color="#4A3B6B" />
+          <Text size="sm" className="text-muted-foreground text-center">
+            Memuat instrumen {currentInstrument.title}...
+          </Text>
+        </VStack>
+      ) : currentStep === "form" ? (
         <ScreeningQuestionView
           testTitle={currentInstrument.title}
           questions={questions}

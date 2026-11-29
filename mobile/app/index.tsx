@@ -143,9 +143,9 @@ export default function IndexGatewayScreen() {
         </Text>
       </Box>
 
-      <VStack space="md" className="w-full max-w-sm self-center pb-4">
+      <VStack space="sm" className="w-full max-w-sm self-center pb-4 gap-3">
         <Button
-          className="w-full bg-[#4A3B6B] rounded-xl py-3.5"
+          className="w-full h-[52px] bg-[#4A3B6B] rounded-xl items-center justify-center"
           onPress={() => router.push(ROUTES.AUTH.LOGIN as any)}
         >
           <ButtonText className="text-white font-semibold text-center text-base">
@@ -154,13 +154,28 @@ export default function IndexGatewayScreen() {
         </Button>
         <Button
           variant="outline"
-          className="w-full border-[#4A3B6B] rounded-xl py-3.5"
+          className="w-full h-[52px] border-[1.5px] border-[#4A3B6B] bg-white rounded-xl items-center justify-center"
           onPress={() => router.push(ROUTES.AUTH.REGISTER as any)}
         >
           <ButtonText className="text-[#4A3B6B] font-semibold text-center text-base">
             Daftar Pasien Baru
           </ButtonText>
         </Button>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Coba tes mandiri sebagai tamu"
+          onPress={() =>
+            router.push({
+              pathname: ROUTES.PATIENT.SELF_SCREENING,
+              params: { guest: "true" },
+            } as any)
+          }
+          className="py-2.5 items-center justify-center active:opacity-70"
+        >
+          <Text size="sm" className="text-[#4A3B6B] font-semibold underline">
+            Coba Skrining Mandiri (Mode Tamu)
+          </Text>
+        </Pressable>
       </VStack>
     </SafeAreaView>
   );

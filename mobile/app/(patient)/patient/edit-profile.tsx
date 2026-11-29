@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,6 +14,7 @@ import { ApiError } from "@/api/client";
 import { useToast, Toast, ToastTitle, ToastDescription } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
+import { getPendingDisplayName } from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
 
 function formatBirthDateForDisplay(raw?: string): string {
@@ -42,6 +43,17 @@ export default function EditProfileScreen() {
   const { data: kycStatus } = useMyVerificationStatus();
   const updateProfileMutation = useUpdatePatientProfile();
   const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getPendingDisplayName(user?.email).then((name) => {
+      if (mounted) setSavedDisplayName(name);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.email]);
 
   const isKycVerified =
     kycStatus?.status === "APPROVED" ||
@@ -69,9 +81,17 @@ export default function EditProfileScreen() {
     }
 
     if (!profile?.id) {
-      showErrorToast(
-        "Profil Belum Terdaftar",
-        "Silakan lengkapi data pasien awal melalui halaman verifikasi terlebih dahulu.",
+      haptics.error();
+      Alert.alert(
+        "Profil Belum Aktif",
+        "Lengkapi data pasien awal melalui halaman onboarding sebelum memperbarui data diri.",
+        [
+          { text: "Nanti", style: "cancel" },
+          {
+            text: "Lengkapi Sekarang",
+            onPress: () => router.push(ROUTES.PATIENT.ONBOARDING as never),
+          },
+        ],
       );
       return;
     }
@@ -123,7 +143,7 @@ export default function EditProfileScreen() {
     <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "bottom"]}>
       <PersonalDataView
         initialData={{
-          fullName: profile?.fullName || "",
+          fullName: profile?.fullName || savedDisplayName || "",
           email: user?.email || "",
           phone: profile?.phoneNumber || "",
           birthDate: formatBirthDateForDisplay(profile?.birthDate),
