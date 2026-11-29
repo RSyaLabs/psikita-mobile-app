@@ -55,7 +55,7 @@ import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
 import { getPendingDisplayName } from "@/utils/profile-name";
 
-const PROFILE_HEADER_MAX_HEIGHT = 216;
+const PROFILE_HEADER_MAX_HEIGHT = 240;
 const PROFILE_HEADER_MIN_HEIGHT = 76;
 const PROFILE_HEADER_SCROLL_DISTANCE =
   PROFILE_HEADER_MAX_HEIGHT - PROFILE_HEADER_MIN_HEIGHT;

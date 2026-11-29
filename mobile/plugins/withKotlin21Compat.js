@@ -1,15 +1,19 @@
 const {
   withGradleProperties,
   withProjectBuildGradle,
+  withAppBuildGradle,
 } = require("@expo/config-plugins");
 
 const ALIGNMENT_GUARD_MARKER =
   "// [seraphany] Java 17 alignment without KGP 1.9 bytecode";
 
+const APP_COMPILE_OPTIONS_MARKER =
+  "// [seraphany] enforce Java 17 target on :app";
+
 // RN 0.76's JdkConfiguratorUtils was compiled against Kotlin 1.9 (class KotlinTopLevelExtension)
 // and crashes under Kotlin 2.1.20 required by @didit-protocol/sdk-react-native.
-// Disabling RN's internal alignment and applying Java 17 in AGP finalizeDsl avoids both the
-// binary crash and -source 8 fallback in modules like react-native-reanimated.
+// Disabling RN's internal alignment and applying Java 17 in Groovy avoids both the
+// binary crash and -source 8 fallback across :app and library modules.
 const JAVA17_GROOVY_BLOCK = `${ALIGNMENT_GUARD_MARKER}
 subprojects { subproject ->
     def configureJava17 = {
@@ -48,6 +52,21 @@ function withKotlin21Compat(config) {
   config = withProjectBuildGradle(config, (mod) => {
     if (!mod.modResults.contents.includes(ALIGNMENT_GUARD_MARKER)) {
       mod.modResults.contents = `${mod.modResults.contents}\n${JAVA17_GROOVY_BLOCK}\n`;
+    }
+    return mod;
+  });
+
+  config = withAppBuildGradle(config, (mod) => {
+    if (!mod.modResults.contents.includes(APP_COMPILE_OPTIONS_MARKER)) {
+      mod.modResults.contents = mod.modResults.contents.replace(
+        /android\s*\{/,
+        (match) => `${match}
+    ${APP_COMPILE_OPTIONS_MARKER}
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }`,
+      );
     }
     return mod;
   });
