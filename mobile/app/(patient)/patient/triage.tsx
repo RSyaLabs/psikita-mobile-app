@@ -45,6 +45,7 @@ import { launchDiditVerification } from "@/services/didit-kyc";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
+import { isKycVerifiedStatus } from "@/utils/profile-name";
 
 // Canonical PHQ-9 fallback matching core-api's SubmitTriageHandler (q1..q9, numeric 0..3).
 const FALLBACK_PHQ9_QUESTIONS: TriageQuestion[] = [
@@ -199,10 +200,11 @@ export default function TriageScreen() {
   const submitTriageMutation = useSubmitTriage();
   const startKycMutation = useStartDiditVerification();
   const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
-  const { data: patient } = usePatientProfile({ enabled: !isGuest });
+  const { data: patient, refetch: refetchPatient } = usePatientProfile({
+    enabled: !isGuest,
+  });
 
-  const isKycVerified =
-    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const isKycVerified = isKycVerifiedStatus(kycStatus?.status);
   const hasPatientProfile = Boolean(patient?.id);
 
   const handleSelectOption = useCallback(
@@ -337,7 +339,7 @@ export default function TriageScreen() {
             setCurrentStep(successStepNumber);
           }
         },
-        onError: (err) => {
+        onError: async (err) => {
           if (isGuest) {
             haptics.medium();
             router.push({
@@ -348,10 +350,23 @@ export default function TriageScreen() {
           }
           if (err instanceof ApiError && err.statusCode === 403) {
             haptics.error();
-            // Do not falsely prompt KYC again when identity is already verified
-            if (isKycVerified && !hasPatientProfile) {
+            // Refresh live KYC & patient status so stale cache never re-prompts verified KYC
+            const [latestKycRes, latestPatientRes] = await Promise.allSettled([
+              refetchKyc(),
+              refetchPatient(),
+            ]);
+            const resolvedKycVerified =
+              (latestKycRes.status === "fulfilled" &&
+                isKycVerifiedStatus(latestKycRes.value.data?.status)) ||
+              isKycVerified;
+            const resolvedHasPatient =
+              (latestPatientRes.status === "fulfilled" &&
+                Boolean(latestPatientRes.value.data?.id)) ||
+              hasPatientProfile;
+
+            if (resolvedKycVerified && !resolvedHasPatient) {
               setOnboardingModalOpen(true);
-            } else if (!isKycVerified) {
+            } else if (!resolvedKycVerified) {
               setKycModalOpen(true);
             } else {
               toast.show({

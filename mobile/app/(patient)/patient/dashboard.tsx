@@ -53,7 +53,11 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
-import { getPendingDisplayName } from "@/utils/profile-name";
+import {
+  getPendingDisplayName,
+  isKycVerifiedStatus,
+  resolvePatientDisplayName,
+} from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
 
@@ -84,8 +88,7 @@ export default function PatientDashboard() {
   const startKycMutation = useStartDiditVerification();
 
   // Verification state: Wireframe BR1 (unverified) vs BR2/BR3 (verified)
-  const isVerified =
-    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const isVerified = isKycVerifiedStatus(kycStatus?.status);
 
   // Active consultation state: Wireframe BR3
   const isWaitingRoomActive = Boolean(
@@ -110,10 +113,12 @@ export default function PatientDashboard() {
     };
   }, [user?.email]);
 
-  const patientFirstName =
-    patient?.fullName?.split(" ")[0] ||
-    savedDisplayName?.split(" ")[0] ||
-    "Pasien";
+  const patientFirstName = resolvePatientDisplayName({
+    patientFullName: patient?.fullName,
+    verifiedFullName: kycStatus?.identity?.fullName,
+    savedDisplayName,
+    fallback: "Pasien",
+  }).split(" ")[0];
 
   // Handlers
   const handleLaunchDidit = async () => {
@@ -535,7 +540,7 @@ export default function PatientDashboard() {
                       <Pressable
                         key={mood.id}
                         onPress={() => handleMoodSelect(mood.id)}
-                        className={`flex-1 py-3 px-1 rounded-xl items-center justify-center border transition-all ${
+                        className={`flex-1 py-3 px-1 rounded-xl items-center justify-center border ${
                           isSelected
                             ? "bg-primary/10 border-primary"
                             : "bg-card border-border/80 active:bg-muted"

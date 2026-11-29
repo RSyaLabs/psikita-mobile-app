@@ -14,7 +14,12 @@ import { ApiError } from "@/api/client";
 import { useToast, Toast, ToastTitle, ToastDescription } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
-import { getPendingDisplayName } from "@/utils/profile-name";
+import {
+  getPendingDisplayName,
+  isKycVerifiedStatus,
+  resolvePatientDisplayName,
+  savePendingDisplayName,
+} from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
 
 function formatBirthDateForDisplay(raw?: string): string {
@@ -56,9 +61,8 @@ export default function EditProfileScreen() {
   }, [user?.email]);
 
   const isKycVerified =
-    kycStatus?.status === "APPROVED" ||
-    kycStatus?.status === "VERIFIED" ||
-    profile?.status === "VERIFIED";
+    isKycVerifiedStatus(kycStatus?.status) ||
+    isKycVerifiedStatus(profile?.status);
 
   const showErrorToast = (title: string, description: string) => {
     haptics.error();
@@ -73,7 +77,7 @@ export default function EditProfileScreen() {
     });
   };
 
-  const handleSave = (data: { fullName: string; phone: string; birthDate: string }) => {
+  const handleSave = async (data: { fullName: string; phone: string; birthDate: string }) => {
     if (isGuest) {
       haptics.success();
       safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
@@ -81,6 +85,31 @@ export default function EditProfileScreen() {
     }
 
     if (!profile?.id) {
+      const trimmedName = data.fullName.trim();
+      if (
+        trimmedName &&
+        user?.email &&
+        !isKycVerified &&
+        !data.phone.trim() &&
+        !data.birthDate.trim()
+      ) {
+        await savePendingDisplayName(user.email, trimmedName);
+        haptics.success();
+        toast.show({
+          placement: "top",
+          render: ({ id }) => (
+            <Toast nativeID={id} action="success">
+              <ToastTitle>Nama Tampilan Disimpan</ToastTitle>
+              <ToastDescription>
+                Nama tampilan profil Anda telah diperbarui.
+              </ToastDescription>
+            </Toast>
+          ),
+        });
+        safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
+        return;
+      }
+
       haptics.error();
       Alert.alert(
         "Profil Belum Aktif",
@@ -143,7 +172,12 @@ export default function EditProfileScreen() {
     <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "bottom"]}>
       <PersonalDataView
         initialData={{
-          fullName: profile?.fullName || savedDisplayName || "",
+          fullName: resolvePatientDisplayName({
+            patientFullName: profile?.fullName,
+            verifiedFullName: kycStatus?.identity?.fullName,
+            savedDisplayName,
+            fallback: "",
+          }),
           email: user?.email || "",
           phone: profile?.phoneNumber || "",
           birthDate: formatBirthDateForDisplay(profile?.birthDate),

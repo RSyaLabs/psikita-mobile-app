@@ -137,7 +137,7 @@ export function FollowUpSchedulePickerView({
                   accessibilityRole="button"
                   accessibilityLabel={`${date.dayName} ${date.dayNumber}`}
                   accessibilityState={{ selected: isSelected }}
-                  className={`flex-1 min-h-[64px] rounded-2xl items-center justify-center border transition-all ${
+                  className={`flex-1 min-h-[64px] rounded-2xl items-center justify-center border ${
                     isSelected
                       ? "bg-muted border-[2.5px] border-primary"
                       : "bg-card border-border active:bg-muted"
@@ -186,7 +186,7 @@ export function FollowUpSchedulePickerView({
                   accessibilityRole="button"
                   accessibilityLabel={`Jam ${time} WIB`}
                   accessibilityState={{ selected: isSelected }}
-                  className={`w-[31%] min-h-[52px] rounded-2xl items-center justify-center border transition-all ${
+                  className={`w-[31%] min-h-[52px] rounded-2xl items-center justify-center border ${
                     isSelected
                       ? "bg-muted border-[2.5px] border-primary"
                       : "bg-card border-border active:bg-muted"

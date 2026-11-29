@@ -53,7 +53,11 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
-import { getPendingDisplayName } from "@/utils/profile-name";
+import {
+  getPendingDisplayName,
+  isKycVerifiedStatus,
+  resolvePatientDisplayName,
+} from "@/utils/profile-name";
 
 const PROFILE_HEADER_MAX_HEIGHT = 240;
 const PROFILE_HEADER_MIN_HEIGHT = 76;
@@ -71,8 +75,7 @@ export default function ProfileScreen() {
   const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
   const startKycMutation = useStartDiditVerification();
   const isKycStarting = startKycMutation.isPending;
-  const isKycVerified =
-    kycStatus?.status === "APPROVED" || kycStatus?.status === "VERIFIED";
+  const isKycVerified = isKycVerifiedStatus(kycStatus?.status);
   const { user, signOut } = useAuth();
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
@@ -88,12 +91,13 @@ export default function ProfileScreen() {
     };
   }, [user?.email]);
 
-  const fallbackNameFromEmail = user?.email?.split("@")[0];
-  const patientName =
-    patient?.fullName ||
-    savedDisplayName ||
-    fallbackNameFromEmail ||
-    "Pasien SeraPhany";
+  const patientName = resolvePatientDisplayName({
+    patientFullName: patient?.fullName,
+    verifiedFullName: kycStatus?.identity?.fullName,
+    savedDisplayName,
+    email: user?.email,
+    fallback: "Pasien SeraPhany",
+  });
   const patientEmail = user?.email || "Akun terverifikasi";
   const rmNumber = patient?.medicalRecordNumber || "Belum tersedia";
 

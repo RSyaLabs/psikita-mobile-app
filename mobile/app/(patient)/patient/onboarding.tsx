@@ -45,7 +45,7 @@ import {
 } from "@/hooks/useApiQueries";
 import { useAuth } from "@/hooks/useAuth";
 import { launchDiditVerification } from "@/services/didit-kyc";
-import { getPendingDisplayName } from "@/utils/profile-name";
+import { getPendingDisplayName, isKycVerifiedStatus } from "@/utils/profile-name";
 
 export default function PatientOnboardingScreen() {
   const router = useRouter();
@@ -73,8 +73,7 @@ export default function PatientOnboardingScreen() {
   const startKycMutation = useStartDiditVerification();
   const createProfileMutation = useCreatePatientProfile();
 
-  const isVerified =
-    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const isVerified = isKycVerifiedStatus(kycStatus?.status);
   const verifiedIdentity = kycStatus?.identity;
 
   // Form Fields

@@ -45,3 +45,29 @@ export async function getPendingDisplayName(
     return null;
   }
 }
+
+export function isKycVerifiedStatus(status?: string | null): boolean {
+  const normalized = status?.trim().toUpperCase();
+  return normalized === "VERIFIED" || normalized === "APPROVED";
+}
+
+export function resolvePatientDisplayName(params: {
+  patientFullName?: string | null;
+  verifiedFullName?: string | null;
+  savedDisplayName?: string | null;
+  email?: string | null;
+  fallback?: string;
+}): string {
+  const candidates = [
+    params.patientFullName,
+    params.verifiedFullName,
+    params.savedDisplayName,
+    params.email?.split("@")[0],
+  ];
+  for (const item of candidates) {
+    if (typeof item === "string" && item.trim().length > 0) {
+      return item.trim();
+    }
+  }
+  return params.fallback ?? "Pasien SeraPhany";
+}
