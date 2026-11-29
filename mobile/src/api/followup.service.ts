@@ -78,6 +78,9 @@ export const followUpService = {
     if (Array.isArray(response)) {
       return response as FollowUpSlotDto[];
     }
+    if (isRecord(response) && Array.isArray((response as any).slots)) {
+      return (response as any).slots as FollowUpSlotDto[];
+    }
     if (isRecord(response) && Array.isArray((response as any).data)) {
       return (response as any).data as FollowUpSlotDto[];
     }

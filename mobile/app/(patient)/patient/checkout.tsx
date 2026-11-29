@@ -87,7 +87,7 @@ export default function CheckoutScreen() {
 
   const [appliedPromo, setAppliedPromo] = useState<string | undefined>(undefined);
   const [promoDiscount, setPromoDiscount] = useState<number>(0);
-  const [selectedMethod, setSelectedMethod] = useState<string>("va-bca");
+  const [selectedMethod, setSelectedMethod] = useState<string>("VA_BCA");
   const [selectedItem, setSelectedItem] = useState<PaymentMethodItemDto | null>(null);
   const [isCreatingOrder, setIsCreatingOrder] = useState<boolean>(false);
 
@@ -139,10 +139,23 @@ export default function CheckoutScreen() {
         !consultationId &&
         !serverContext));
 
+  const resolvedMethodItem =
+    selectedItem ??
+    paymentMethodsQuery.data?.groups
+      ?.flatMap((g) => g.methods)
+      .find((m) => m.available) ??
+    null;
+  const resolvedGatewayChannel =
+    resolvedMethodItem?.channelCode || resolvedMethodItem?.key || selectedMethod || "VA_BCA";
+
   const effectiveDiscount = billingOrder?.discountAmount ?? promoDiscount;
   const adminFee =
-    selectedItem?.fee?.amount ??
-    (selectedMethod === "qris" ? 1050 : selectedMethod === "shopeepay" ? 1500 : 4000);
+    resolvedMethodItem?.fee?.amount ??
+    (resolvedGatewayChannel.toUpperCase().includes("QRIS")
+      ? 1050
+      : resolvedGatewayChannel.toUpperCase().includes("SHOPEEPAY")
+        ? 1500
+        : 4000);
   const totalAmount = Math.max(0, basePrice - effectiveDiscount + adminFee);
 
   const handleApplyPromo = async (code: string) => {
@@ -173,7 +186,7 @@ export default function CheckoutScreen() {
         durationMinutes,
         payerType: "SELF_PAY",
         discountCode: cleanCode,
-        gatewayChannel: selectedItem?.key || selectedItem?.channelCode,
+        gatewayChannel: resolvedGatewayChannel,
       });
       if (preview.discountEligible === false) {
         haptics.error();
@@ -236,7 +249,7 @@ export default function CheckoutScreen() {
             payerType: "SELF_PAY",
             practitionerType,
             discountCode: appliedPromo,
-            gatewayChannel: selectedItem?.key || selectedItem?.channelCode,
+            gatewayChannel: resolvedGatewayChannel,
             idempotencyKey,
           });
           targetConsultationId = created.consultationId;
@@ -259,15 +272,16 @@ export default function CheckoutScreen() {
 
     haptics.medium();
 
-    // Determine target payment mode from selected method
+    // Determine target payment mode from selected method (handle both uppercase server keys and legacy lowercase keys)
+    const upperChannel = resolvedGatewayChannel.toUpperCase();
     let targetMode = "va";
-    if (selectedMethod.startsWith("va")) {
+    if (upperChannel.startsWith("VA")) {
       targetMode = "va";
-    } else if (selectedMethod === "qris") {
+    } else if (upperChannel.includes("QRIS")) {
       targetMode = "qris";
-    } else if (selectedMethod === "shopeepay") {
+    } else if (upperChannel.includes("SHOPEEPAY")) {
       targetMode = "shopeepay";
-    } else if (selectedMethod === "dana") {
+    } else if (upperChannel.includes("DANA")) {
       targetMode = "dana";
     } else {
       targetMode = "ewallet-select";
@@ -280,7 +294,7 @@ export default function CheckoutScreen() {
         doctorName,
         method: selectedMethod,
         mode: targetMode,
-        channelCode: selectedItem?.channelCode || selectedMethod,
+        channelCode: resolvedGatewayChannel,
         total: String(totalAmount),
         ...(isGuest ? { guest: "true" } : {}),
       },

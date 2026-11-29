@@ -30,14 +30,14 @@ export interface BankAccountFormViewProps {
 }
 
 const SUPPORTED_BANKS = [
-  { code: "BCA", name: "Bank Central Asia (BCA)" },
-  { code: "MANDIRI", name: "Bank Mandiri" },
-  { code: "BNI", name: "Bank Negara Indonesia (BNI)" },
-  { code: "BRI", name: "Bank Rakyat Indonesia (BRI)" },
+  { code: "014", name: "Bank Central Asia (BCA)" },
+  { code: "008", name: "Bank Mandiri" },
+  { code: "009", name: "Bank Negara Indonesia (BNI)" },
+  { code: "002", name: "Bank Rakyat Indonesia (BRI)" },
 ];
 
 export function BankAccountFormView({
-  initialBankCode = "BCA",
+  initialBankCode = "014",
   initialAccountNumber = "",
   initialAccountName = "",
   isVerified = false,

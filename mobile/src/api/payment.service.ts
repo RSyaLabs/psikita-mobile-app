@@ -389,17 +389,64 @@ const paymentAdapter = (
   };
 };
 
-/** Validates a payment response without minting or authorizing a context. */
+/** Validates a payment response (supports both full PaymentResponseDto and CreatePaymentHandler instruction DTO). */
 function parsePaymentResponse(
   value: unknown,
   expectedContextId: string,
 ): PaymentResponseDto {
-  return paymentAdapter(value, {
-    methodType: "E_WALLET",
-    channelCode: "response-adapter",
-    contextType: "BILLING_ORDER",
-    contextId: expectedContextId,
-  });
+  const fullParsed = paymentSchema.safeParse(value);
+  if (fullParsed.success) {
+    return paymentAdapter(value, {
+      methodType: "E_WALLET",
+      channelCode: "response-adapter",
+      contextType: "BILLING_ORDER",
+      contextId: expectedContextId,
+    });
+  }
+
+  // CreatePaymentHandler in core-api returns the raw payment instruction object directly
+  // without wrapper `{ id, status, amount }` fields.
+  const instruction = paymentInstructionSchema.parse(value);
+  const rawRecord = isRecord(value) ? value : {};
+  const metaRecord = isRecord(rawRecord.metadata) ? rawRecord.metadata : undefined;
+  const resolvedId =
+    typeof rawRecord.id === "string" && rawRecord.id.trim()
+      ? rawRecord.id
+      : typeof metaRecord?.paymentId === "string" && metaRecord.paymentId.trim()
+        ? metaRecord.paymentId
+        : expectedContextId;
+  const resolvedAmount =
+    typeof rawRecord.amount === "number" && Number.isFinite(rawRecord.amount)
+      ? rawRecord.amount
+      : typeof metaRecord?.amount === "number" && Number.isFinite(metaRecord.amount)
+        ? metaRecord.amount
+        : 0;
+
+  return {
+    id: resolvedId,
+    status: "PENDING",
+    billingOrderId: expectedContextId,
+    transactionStatus: "PENDING",
+    paymentType: instruction.methodType,
+    grossAmount: resolvedAmount,
+    vaNumber:
+      instruction.methodType === "VIRTUAL_ACCOUNT" &&
+      "accountNumber" in instruction &&
+      typeof instruction.accountNumber === "string"
+        ? instruction.accountNumber
+        : undefined,
+    paymentUrl:
+      "checkoutUrl" in instruction &&
+      typeof instruction.checkoutUrl === "string"
+        ? instruction.checkoutUrl
+        : undefined,
+    qrCodeUrl:
+      "qrUrl" in instruction && typeof instruction.qrUrl === "string"
+        ? instruction.qrUrl
+        : "qrString" in instruction && typeof instruction.qrString === "string"
+          ? instruction.qrString
+          : undefined,
+  };
 }
 
 const feedbackRequestSchema = z
@@ -455,8 +502,17 @@ export function isPaymentSettled(
   );
 }
 
+const latestBillingOrderCache = new Map<string, BrandedBillingOrderDto>();
+
 export const paymentService = {
   serverPaymentContextFromApiResponse,
+
+  getCachedBillingOrder(
+    consultationId?: string,
+  ): BrandedBillingOrderDto | undefined {
+    const key = consultationId?.trim();
+    return key ? latestBillingOrderCache.get(key) : undefined;
+  },
 
   /**
    * Mengambil katalog metode pembayaran Duitku dan kalkulasi biaya resmi dari server.
@@ -466,7 +522,7 @@ export const paymentService = {
     currency = "IDR",
   ): Promise<PaymentMethodsDto> {
     assertCapabilityLive("payment");
-    const intAmount = Math.max(0, Math.floor(amount));
+    const intAmount = Math.max(1, Math.floor(amount));
     const endpoint = `/payments/methods?amount=${encodeURIComponent(intAmount)}&currency=${encodeURIComponent(currency)}`;
     return apiRequest<PaymentMethodsDto>(endpoint, {
       method: "GET",
@@ -538,7 +594,7 @@ export const paymentService = {
       "consultationId",
     );
 
-    return apiRequest<BrandedBillingOrderDto>(
+    const order = await apiRequest<BrandedBillingOrderDto>(
       `/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders`,
       {
         method: "POST",
@@ -546,6 +602,8 @@ export const paymentService = {
         adapter: billingOrderWithContextAdapter,
       },
     );
+    latestBillingOrderCache.set(normalizedConsultationId, order);
+    return order;
   },
 
   /**

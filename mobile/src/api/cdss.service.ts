@@ -64,11 +64,71 @@ export const cdssService = {
       method: "POST",
       body: JSON.stringify({
         metrics,
-        subjectRef: payload.patientId,
-        ...(payload.consultationId ? { contextRef: payload.consultationId } : {}),
-        ...(payload.observedSymptoms ? { frameworkPayloads: { symptoms: payload.observedSymptoms } } : {}),
+        subjectRef: { type: "patient", id: payload.patientId },
+        ...(payload.consultationId
+          ? { contextRef: { type: "consultation", id: payload.consultationId } }
+          : {}),
       }),
-      adapter: (v) => v as CdssInsightDto,
+      adapter: (raw) => {
+        if (!isRecord(raw)) {
+          return {
+            evaluatedSeverity: "LOW",
+            suggestedDiagnoses: [],
+            alerts: [],
+            cautionNotes: [],
+          };
+        }
+        const rawAlerts = Array.isArray(raw.alerts) ? raw.alerts.filter(isRecord) : [];
+        const alerts: CdssAlertDto[] = rawAlerts.map((a, idx) => {
+          const sev = String(a.severity ?? "LOW").toUpperCase();
+          return {
+            id: String(a.id ?? `alert-${idx + 1}`),
+            patientId: String(a.patientId ?? payload.patientId),
+            ruleId: String(a.ruleId ?? ""),
+            ruleTitle: typeof a.ruleTitle === "string" ? a.ruleTitle : undefined,
+            severity:
+              sev === "CRITICAL"
+                ? "CRITICAL"
+                : sev === "HIGH"
+                  ? "HIGH"
+                  : sev === "MEDIUM" || sev === "MODERATE"
+                    ? "MODERATE"
+                    : "LOW",
+            category: typeof a.category === "string" ? a.category : undefined,
+            message: String(a.message ?? ""),
+            recommendations: Array.isArray(a.recommendations)
+              ? a.recommendations.map(String)
+              : [],
+            status:
+              a.status === "ACKNOWLEDGED" || a.status === "RESOLVED"
+                ? a.status
+                : "OPEN",
+            createdAt: String(a.createdAt ?? ""),
+          };
+        });
+        const maxSev = alerts.some((a) => a.severity === "CRITICAL")
+          ? "CRITICAL"
+          : alerts.some((a) => a.severity === "HIGH")
+            ? "HIGH"
+            : alerts.some((a) => a.severity === "MODERATE")
+              ? "MODERATE"
+              : (raw.evaluatedSeverity as CdssInsightDto["evaluatedSeverity"]) || "LOW";
+        const recs = Array.isArray(raw.recommendations)
+          ? raw.recommendations.map((r) =>
+              isRecord(r) ? String(r.message ?? r.title ?? JSON.stringify(r)) : String(r),
+            )
+          : Array.isArray(raw.cautionNotes)
+            ? raw.cautionNotes.map(String)
+            : [];
+        return {
+          evaluatedSeverity: maxSev,
+          suggestedDiagnoses: Array.isArray(raw.suggestedDiagnoses)
+            ? (raw.suggestedDiagnoses as CdssInsightDto["suggestedDiagnoses"])
+            : [],
+          alerts,
+          cautionNotes: recs,
+        };
+      },
     });
   },
 

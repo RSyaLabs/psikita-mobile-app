@@ -42,7 +42,7 @@ const experienceSchema = z
     facilityName: z.string(),
     position: z.string(),
     startDate: z.string(),
-    endDate: z.string().optional(),
+    endDate: z.string().nullish().transform((v) => v ?? undefined),
   })
   .transform((e) => ({
     id: e.id,

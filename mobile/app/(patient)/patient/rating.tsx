@@ -45,7 +45,11 @@ export default function RatingScreen() {
       return;
     }
     feedbackMutation.mutate(
-      { context, star: star, comment: comment },
+      {
+        context,
+        star: star,
+        comment: comment.trim() || "Penilaian layanan konsultasi.",
+      },
       {
         onSuccess: () => {
           haptics.success();

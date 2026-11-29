@@ -54,7 +54,7 @@ export function PaymentMethodSelector({
       methodType: "VIRTUAL_ACCOUNT",
       methods: [
         {
-          key: "va-bca",
+          key: "VA_BCA",
           name: "BCA Virtual Account",
           methodType: "VIRTUAL_ACCOUNT",
           channelCode: "VA_BCA",
@@ -65,7 +65,7 @@ export function PaymentMethodSelector({
           totalPayable: { amount: 154000, currency: "IDR" },
         },
         {
-          key: "va-mandiri",
+          key: "VA_MANDIRI",
           name: "Mandiri Virtual Account",
           methodType: "VIRTUAL_ACCOUNT",
           channelCode: "VA_MANDIRI",
@@ -82,10 +82,10 @@ export function PaymentMethodSelector({
       methodType: "QRIS",
       methods: [
         {
-          key: "qris",
+          key: "QRIS_NOBU",
           name: "QRIS (Semua Pembayaran)",
           methodType: "QRIS",
-          channelCode: "QRIS",
+          channelCode: "QRIS_NOBU",
           available: true,
           providerVerified: true,
           fee: { amount: 1050, currency: "IDR" },
@@ -99,10 +99,10 @@ export function PaymentMethodSelector({
       methodType: "E_WALLET",
       methods: [
         {
-          key: "shopeepay",
+          key: "EWALLET_SHOPEEPAY",
           name: "ShopeePay",
           methodType: "E_WALLET",
-          channelCode: "SHOPEEPAY",
+          channelCode: "EWALLET_SHOPEEPAY",
           available: true,
           providerVerified: true,
           fee: { amount: 1500, currency: "IDR" },
@@ -110,10 +110,10 @@ export function PaymentMethodSelector({
           totalPayable: { amount: 151500, currency: "IDR" },
         },
         {
-          key: "dana",
+          key: "EWALLET_DANA",
           name: "DANA",
           methodType: "E_WALLET",
-          channelCode: "DANA",
+          channelCode: "EWALLET_DANA",
           available: true,
           providerVerified: true,
           fee: { amount: 0, currency: "IDR" },

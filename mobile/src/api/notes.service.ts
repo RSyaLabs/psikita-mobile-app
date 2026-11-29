@@ -18,8 +18,8 @@ const noteSchema = z
         plan: z.string().trim().min(1),
       })
       .optional(),
-    createdAt: z.string().min(1),
-    updatedAt: z.string().min(1),
+    createdAt: z.string().optional(),
+    updatedAt: z.string().optional(),
   })
   .superRefine((note, ctx) => {
     if (note.contentType === "soap" && !note.soap) {
@@ -53,8 +53,8 @@ function noteAdapter(expectedConsultationId: string) {
       contentType: note.contentType,
       text: note.text,
       soap: note.soap,
-      createdAt: note.createdAt,
-      updatedAt: note.updatedAt,
+      createdAt: note.createdAt ?? "",
+      updatedAt: note.updatedAt ?? "",
       // Compatibility projections are derived only from validated response data.
       type,
       content: note.text,

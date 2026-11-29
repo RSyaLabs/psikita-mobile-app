@@ -7,7 +7,14 @@ import {
 } from "@/types/api";
 
 export const payoutBankAccountStatusSchema = z.object({
-  status: z.enum(["NOT_CONFIGURED", "PENDING", "VERIFIED", "BLOCKED"]),
+  status: z.enum([
+    "NOT_CONFIGURED",
+    "PENDING",
+    "VERIFIED",
+    "BLOCKED",
+    "REJECTED",
+    "REVOKED",
+  ]),
   bankCode: z.string().optional(),
   accountNumber: z.string().optional(),
   accountName: z.string().optional(),

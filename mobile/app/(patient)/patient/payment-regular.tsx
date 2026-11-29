@@ -85,10 +85,11 @@ export default function PaymentRegularScreen() {
     const statusMode = resolveStatusMode(initialStatus);
     if (statusMode) return statusMode;
     if (initialMode) return initialMode;
-    if (method.startsWith("va")) return "va";
-    if (method === "qris") return "qris";
-    if (method === "shopeepay") return "shopeepay";
-    if (method === "dana") return "dana";
+    const upperMethod = method.toUpperCase();
+    if (upperMethod.startsWith("VA")) return "va";
+    if (upperMethod.includes("QRIS")) return "qris";
+    if (upperMethod.includes("SHOPEEPAY")) return "shopeepay";
+    if (upperMethod.includes("DANA")) return "dana";
     return "va";
   });
 
@@ -160,13 +161,14 @@ export default function PaymentRegularScreen() {
             ? "VIRTUAL_ACCOUNT"
             : "E_WALLET";
       const targetChan =
-        activeMode === "qris"
-          ? "QRIS"
+        channelCode ||
+        (activeMode === "qris"
+          ? "QRIS_NOBU"
           : activeMode === "shopeepay"
-            ? "SHOPEEPAY"
+            ? "EWALLET_SHOPEEPAY"
             : activeMode === "dana"
-              ? "DANA"
-              : channelCode;
+              ? "EWALLET_DANA"
+              : "VA_BCA");
       void handleCreatePayment(targetType, targetChan);
     }
   }, [isGuest, initialStatus, serverContext, paymentResult, activeMode, channelCode]);

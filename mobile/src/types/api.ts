@@ -529,7 +529,13 @@ export interface RefundDestinationsDto {
 }
 
 export interface PayoutBankAccountStatusDto {
-  status: "NOT_CONFIGURED" | "PENDING" | "VERIFIED" | "BLOCKED";
+  status:
+    | "NOT_CONFIGURED"
+    | "PENDING"
+    | "VERIFIED"
+    | "BLOCKED"
+    | "REJECTED"
+    | "REVOKED";
   bankCode?: string;
   accountNumber?: string;
   accountName?: string;

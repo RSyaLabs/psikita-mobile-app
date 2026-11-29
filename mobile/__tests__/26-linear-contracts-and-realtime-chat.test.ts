@@ -504,7 +504,8 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       );
       const cdssBody = JSON.parse(String(cdssCall?.[1]?.body));
       expect(cdssBody.metrics).toEqual({ phq9_score: 14, gad7_score: 10 });
-      expect(cdssBody.subjectRef).toBe("pat-1");
+      expect(cdssBody.subjectRef).toEqual({ type: "patient", id: "pat-1" });
+      expect(cdssBody.contextRef).toEqual({ type: "consultation", id: "cons-1" });
 
       const fus = await followUpService.getMyFollowUps();
       expect(fus[0].status).toBe("PENDING");

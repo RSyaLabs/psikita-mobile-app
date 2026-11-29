@@ -67,13 +67,19 @@ export function useValidatedServerPaymentContext(consultationId?: string) {
     },
   });
 
+  const effectiveBillingOrder =
+    billingQuery.data ??
+    (isRealConsultationId
+      ? paymentService.getCachedBillingOrder(normalizedId)
+      : undefined);
+
   const context =
-    paymentService.serverPaymentContextFromApiResponse(billingQuery.data) ??
+    paymentService.serverPaymentContextFromApiResponse(effectiveBillingOrder) ??
     paymentService.serverPaymentContextFromApiResponse(consultationQuery.data);
 
   return {
     context,
-    billingOrder: billingQuery.data ?? null,
+    billingOrder: effectiveBillingOrder ?? null,
     isLoading: billingQuery.isLoading || consultationQuery.isLoading,
     isFetching: billingQuery.isFetching || consultationQuery.isFetching,
     isSuccess: billingQuery.isSuccess || consultationQuery.isSuccess,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONSULTATION_STATUSES } from "@/constants/enums";
-import { ApiError, apiRequest } from "./client";
+import { ApiError, apiRequest, getAuthToken } from "./client";
+import { decodeAccessToken } from "@/utils/jwt";
 import {
   paginatedAdapter,
   requireServerId,
@@ -191,6 +192,7 @@ function messageAdapter(expectedRoomId: string) {
 
 const createConsultationRequestSchema = z.object({
   practitionerId: z.string().trim().min(1),
+  patientId: z.string().trim().min(1).optional(),
   matchingRequestId: z.string().trim().min(1).optional(),
   durationMinutes: z.number().int().min(30).max(60).optional(),
 });
@@ -199,6 +201,7 @@ function parseCreateRequest(dto: CreateConsultationDto) {
   try {
     return createConsultationRequestSchema.parse({
       practitionerId: dto.practitionerId,
+      ...(dto.patientId === undefined ? {} : { patientId: dto.patientId }),
       ...(dto.matchingRequestId === undefined
         ? {}
         : { matchingRequestId: dto.matchingRequestId }),
@@ -258,7 +261,18 @@ const patientConsultationItemAdapter = (value: unknown): ConsultationResponseDto
 export const consultationService = {
   /** Create a consultation and accept only a validated server response. */
   async create(dto: CreateConsultationDto): Promise<ConsultationResponseDto> {
-    const payload = parseCreateRequest(dto);
+    let resolvedPatientId = dto.patientId;
+    if (!resolvedPatientId) {
+      const token = await getAuthToken();
+      const claims = token ? decodeAccessToken(token) : null;
+      if (claims?.role === "USER" && claims.sub) {
+        resolvedPatientId = claims.sub;
+      }
+    }
+    const payload = parseCreateRequest({
+      ...dto,
+      ...(resolvedPatientId ? { patientId: resolvedPatientId } : {}),
+    });
     return apiRequest<ConsultationResponseDto>("/consultations", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -319,12 +333,34 @@ export const consultationService = {
   async getConsultations(
     params?: {
       status?: "WAITING" | "ACTIVE" | "FINISHED" | "CANCELLED";
+      patientId?: string;
+      practitionerId?: string;
       page?: number;
       limit?: number;
     },
     signal?: AbortSignal,
   ): Promise<ConsultationResponseDto[]> {
-    const query = params ? withQueryParams("/consultations", params) : "/consultations";
+    const queryParams: Record<string, string | number | undefined> = {
+      ...(params ?? {}),
+    };
+    if (!queryParams.patientId && !queryParams.practitionerId) {
+      const token = await getAuthToken();
+      const claims = token ? decodeAccessToken(token) : null;
+      if (claims?.sub) {
+        if (claims.role === "USER") {
+          queryParams.patientId = claims.sub;
+        } else if (
+          claims.role === "PSYCHOLOGIST" ||
+          claims.role === "PSYCHIATRIST"
+        ) {
+          queryParams.practitionerId = claims.sub;
+        }
+      }
+    }
+    const query =
+      Object.keys(queryParams).length > 0
+        ? withQueryParams("/consultations", queryParams)
+        : "/consultations";
     const response = await apiRequest<unknown>(query, { signal, adapter: (v) => v });
     if (Array.isArray(response)) {
       return response.map((item) => consultationAdapter(undefined, undefined, false)(item));

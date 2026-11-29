@@ -56,14 +56,14 @@ const prescriptionAdapter = (value: unknown): PrescriptionResponseDto => {
 const referralReasonSchema = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().optional(),
+  description: z.string().nullish().transform((v) => v ?? undefined),
 });
 
 const referralHistorySchema = z.object({
   id: z.string(),
   status: z.string(),
   timestamp: z.string(),
-  comment: z.string().optional(),
+  comment: z.string().nullish().transform((v) => v ?? undefined),
 });
 
 const referralSchema = z.object({
