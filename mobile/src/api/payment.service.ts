@@ -532,6 +532,8 @@ export const paymentService = {
 
   /**
    * Fetch current active billing order for a consultation and mint validated context.
+   * Returns locally cached order immediately when createBillingOrder already ran in-session,
+   * avoiding redundant GET /billing-orders/current requests.
    */
   async getCurrentBillingOrder(
     consultationId: string,
@@ -542,7 +544,11 @@ export const paymentService = {
       consultationId,
       "consultationId",
     );
-    return apiRequest<BrandedBillingOrderDto>(
+    const cached = latestBillingOrderCache.get(normalizedConsultationId);
+    if (cached) {
+      return cached;
+    }
+    const order = await apiRequest<BrandedBillingOrderDto>(
       `/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders/current`,
       {
         method: "GET",
@@ -550,6 +556,8 @@ export const paymentService = {
         adapter: billingOrderWithContextAdapter,
       },
     );
+    latestBillingOrderCache.set(normalizedConsultationId, order);
+    return order;
   },
 
   /**

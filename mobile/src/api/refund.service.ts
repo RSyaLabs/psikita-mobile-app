@@ -134,6 +134,7 @@ export function maskBeneficiaryAccount(accountNumber?: string): string {
 export const refundService = {
   /**
    * Mengambil daftar destinasi bank dan e-wallet yang didukung untuk pencairan refund.
+   * @internal Admin-only endpoint (`GET /refunds/destinations` dibatasi ke role ADMIN di BE); jangan dipanggil dari screen pasien.
    */
   async getDestinations(): Promise<RefundDestinationsDto> {
     return apiRequest<RefundDestinationsDto>("/refunds/destinations", {

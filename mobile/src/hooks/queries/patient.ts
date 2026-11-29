@@ -69,15 +69,23 @@ export function useUpdatePatientProfile() {
 }
 
 /**
+ * Hook to retrieve all finished consultation results (advice, referrals, prescription codes)
+ * via GET /patient/me/results.
+ */
+export function usePatientResults(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.patient.results(),
+    enabled: options?.enabled ?? true,
+    queryFn: ({ signal }) => patientService.getMyResults(signal),
+  });
+}
+
+/**
  * Hook to retrieve specific consultation result detail
  */
 export function usePatientResultDetail(consultationId?: string) {
   return useQuery({
-    queryKey: [
-      ...queryKeys.patient.all,
-      "results",
-      consultationId ?? "",
-    ] as const,
+    queryKey: queryKeys.patient.resultDetail(consultationId ?? ""),
     queryFn: ({ signal }) =>
       patientService.getResultDetail(consultationId!, signal),
     enabled: Boolean(consultationId),

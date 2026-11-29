@@ -12,6 +12,7 @@ import { carePlanService } from "../src/api/careplan.service";
 import { cdssService } from "../src/api/cdss.service";
 import { followUpService } from "../src/api/followup.service";
 import { prescriptionService } from "../src/api/prescription.service";
+import { patientService } from "../src/api/patient.service";
 import { formatRupiah } from "../src/utils/format";
 import { validateStrongPassword } from "../src/utils/validation";
 import { normalizePsychometricCode } from "../src/api/psychometrics.service";
@@ -570,6 +571,77 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(triageSrc).toContain('usePsychometricForm(\n    isGuest ? undefined : "PHQ9"');
       expect(triageSrc).toContain("setOnboardingModalOpen(true)");
       expect(triageSrc).toContain("already been completed");
+    });
+
+    it("aligns patient prescription screen, session logout, and billing order cache with BE/Web rules", async () => {
+      const fetchSpy = global.fetch as jest.Mock;
+      fetchSpy.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => [
+          {
+            consultationId: "cons-res-1",
+            sessionDate: "2026-11-30T08:00:00.000Z",
+            practitionerName: "Dr. Sarah, Sp.KJ",
+            patientFacingAdvice: "Minum sesuai anjuran apoteker.",
+            prescriptionCode: "psikita_rx_abc123",
+            prescriptionStatus: "ACTIVE",
+            prescriptionExpiresAt: "2026-12-30T08:00:00.000Z",
+          },
+        ],
+      }));
+
+      const results = await patientService.getMyResults();
+      expect(results).toHaveLength(1);
+      expect(results[0].prescriptionCode).toBe("psikita_rx_abc123");
+      expect(results[0].prescriptionStatus).toBe("ACTIVE");
+
+      fetchSpy.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 201,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "order-cached-1",
+          consultationId: "cons-cache-1",
+          patientId: "patient-cache-1",
+          orderType: "INITIAL",
+          payerType: "SELF_PAY",
+          durationMinutes: 60,
+          grossAmount: 150000,
+          discountAmount: 0,
+          totalAmount: 150000,
+          currency: "IDR",
+          paymentStatus: "PENDING",
+          createdAt: "2026-11-30T08:00:00.000Z",
+          updatedAt: "2026-11-30T08:00:00.000Z",
+        }),
+      }));
+
+      await paymentService.createBillingOrder("cons-cache-1", {
+        orderType: "INITIAL",
+        durationMinutes: 60,
+        payerType: "SELF_PAY",
+        idempotencyKey: "order-cache-key-1",
+      });
+      const callCountAfterCreate = fetchSpy.mock.calls.length;
+      const cachedOrder = await paymentService.getCurrentBillingOrder("cons-cache-1");
+      expect(cachedOrder.id).toBe("order-cached-1");
+      expect(fetchSpy.mock.calls.length).toBe(callCountAfterCreate);
+
+      const prescriptionSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/prescription.tsx"),
+        "utf-8",
+      );
+      expect(prescriptionSrc).toContain("usePatientResults");
+      expect(prescriptionSrc).not.toContain("usePrescriptions");
+
+      const securitySrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/security.tsx"),
+        "utf-8",
+      );
+      expect(securitySrc).toContain("await signOut()");
+      expect(securitySrc).not.toContain("revokeAllUserSessions");
     });
   });
 });

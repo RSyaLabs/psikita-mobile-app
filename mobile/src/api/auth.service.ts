@@ -304,7 +304,8 @@ export const authService = {
   },
 
   /**
-   * Akhiri seluruh sesi aktif milik pengguna
+   * Akhiri seluruh sesi aktif milik pengguna tertentu.
+   * @internal Admin-only endpoint (`DELETE /user/:userId/sessions` di BE); pasien memakai `logout()` (`POST /auth/logout`).
    */
   async revokeAllUserSessions(userId: string): Promise<void> {
     await apiRequest<void>(`/user/${encodeURIComponent(userId)}/sessions`, {

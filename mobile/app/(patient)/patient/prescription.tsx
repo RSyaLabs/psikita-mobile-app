@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -28,19 +29,174 @@ import {
 } from "@/components/ui";
 import { PharmacyPartnerModal } from "@/components/modals";
 import { AppIcon } from "@/components/common/AppIcon";
-import { usePrescriptions } from "@/hooks/useApiQueries";
+import type { PatientConsultationResultDto } from "@/api/patient.service";
+import { usePatientResults } from "@/hooks/useApiQueries";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants";
 import { safeNavigateBack } from "@/utils/navigation";
+
+const PRESCRIPTION_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: "Aktif",
+  CLAIMED: "Diklaim",
+  USED: "Sudah Ditebus",
+  EXPIRED: "Kedaluwarsa",
+  REVOKED: "Dicabut",
+};
+
+function formatDateLabel(rawDate?: string | null): string {
+  if (!rawDate) return "-";
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return "-";
+  return parsed.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function PrescriptionResultCard({
+  result,
+  isPrimary,
+}: {
+  result: PatientConsultationResultDto;
+  isPrimary?: boolean;
+}) {
+  const statusLabel = result.prescriptionStatus
+    ? (PRESCRIPTION_STATUS_LABELS[result.prescriptionStatus] ?? result.prescriptionStatus)
+    : "Tersedia";
+
+  return (
+    <Card
+      className={
+        isPrimary
+          ? "bg-primary rounded-3xl p-4 mb-3.5 border-0"
+          : "bg-card rounded-3xl p-4 mb-3.5 border border-border"
+      }
+    >
+      <VStack space="md">
+        <HStack space="xs" className="items-center justify-between">
+          <HStack space="xs" className="items-center flex-1 mr-2">
+            <AppIcon
+              icon={FileText}
+              size={18}
+              color={isPrimary ? "#FFFFFF" : undefined}
+              tone={isPrimary ? undefined : "primary"}
+            />
+            <Text
+              size="sm"
+              className={`font-bold text-sm flex-shrink ${
+                isPrimary ? "text-primary-foreground" : "text-foreground"
+              }`}
+              numberOfLines={1}
+            >
+              {result.prescriptionCode || `Konsultasi ${result.consultationId}`}
+            </Text>
+          </HStack>
+          <Box
+            className={`px-2.5 py-1 rounded-full ${
+              isPrimary ? "bg-primary-foreground/20" : "bg-muted"
+            }`}
+          >
+            <Text
+              size="sm"
+              className={`font-semibold ${
+                isPrimary ? "text-primary-foreground" : "text-foreground"
+              }`}
+            >
+              {statusLabel}
+            </Text>
+          </Box>
+        </HStack>
+
+        <VStack space="xs">
+          <Text
+            size="sm"
+            className={`font-semibold ${
+              isPrimary ? "text-primary-foreground/95" : "text-foreground"
+            }`}
+          >
+            {result.practitionerName}
+          </Text>
+          <Text
+            size="sm"
+            className={isPrimary ? "text-primary-foreground/80" : "text-muted-foreground"}
+          >
+            Sesi {formatDateLabel(result.sessionDate)}
+            {result.prescriptionExpiresAt
+              ? ` · Berlaku s/d ${formatDateLabel(result.prescriptionExpiresAt)}`
+              : ""}
+          </Text>
+        </VStack>
+
+        <Box
+          className={`rounded-2xl p-3 ${
+            isPrimary ? "bg-primary-foreground/10" : "bg-muted"
+          }`}
+        >
+          <Text
+            size="sm"
+            className={`leading-relaxed ${
+              isPrimary ? "text-primary-foreground/95" : "text-foreground"
+            }`}
+          >
+            {result.patientFacingAdvice ||
+              "Tunjukkan kode resep di bawah ini kepada apoteker untuk penebusan obat."}
+          </Text>
+        </Box>
+
+        {result.prescriptionCode && (
+          <Box
+            className={`rounded-2xl p-3 ${
+              isPrimary ? "bg-primary-foreground/10" : "bg-muted"
+            }`}
+          >
+            <HStack space="md" className="items-center">
+              <Box className="p-2 bg-card rounded-xl">
+                <AppIcon icon={QrCode} size={36} tone="foreground" />
+              </Box>
+              <VStack space="xs" className="flex-1">
+                <Text
+                  size="sm"
+                  bold
+                  className={isPrimary ? "text-primary-foreground" : "text-foreground"}
+                >
+                  Kode tebus apotek: {result.prescriptionCode}
+                </Text>
+                <Text
+                  size="sm"
+                  className={`font-medium ${
+                    isPrimary ? "text-primary-foreground/80" : "text-muted-foreground"
+                  }`}
+                >
+                  Tunjukkan kode ini di RS atau apotek rekanan SeraPhany
+                </Text>
+              </VStack>
+            </HStack>
+          </Box>
+        )}
+      </VStack>
+    </Card>
+  );
+}
 
 export default function PrescriptionScreen() {
   const router = useRouter();
   const [showPharmacyModal, setShowPharmacyModal] = useState(false);
 
-  // TanStack Query for Digital Prescriptions
-  const { data: prescriptions, isLoading } = usePrescriptions();
-  const rx = prescriptions?.[0];
-  const medications = rx?.medications || [];
+  // Pasien membaca kode resep melalui endpoint patient-safe GET /patient/me/results
+  const { data: results, isLoading, isError, error } = usePatientResults();
+
+  const prescriptionResults = useMemo(() => {
+    const withCode = (results ?? []).filter((item) =>
+      Boolean(item.prescriptionCode && item.prescriptionCode.trim().length > 0),
+    );
+    return [...withCode].sort((a, b) => {
+      const aActive = a.prescriptionStatus === "ACTIVE" ? 1 : 0;
+      const bActive = b.prescriptionStatus === "ACTIVE" ? 1 : 0;
+      if (aActive !== bActive) return bActive - aActive;
+      return new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime();
+    });
+  }, [results]);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -72,8 +228,25 @@ export default function PrescriptionScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Rx Card / Empty State */}
-        {medications.length === 0 ? (
+        {/* Loading / Error / Empty / Prescription Results */}
+        {isLoading ? (
+          <Box className="bg-card rounded-3xl p-8 items-center justify-center border border-border my-6">
+            <ActivityIndicator size="small" />
+            <Text size="sm" className="text-muted-foreground text-center mt-3">
+              Memuat resep digital Anda...
+            </Text>
+          </Box>
+        ) : isError ? (
+          <Box className="bg-card rounded-3xl p-6 items-center justify-center border border-border my-6">
+            <AppIcon icon={AlertTriangle} size={24} tone="foreground" />
+            <Heading size="sm" bold className="text-foreground text-center mt-2">
+              Gagal Memuat Resep
+            </Heading>
+            <Text size="sm" className="text-muted-foreground text-center mt-1">
+              {error?.message || "Silakan coba beberapa saat lagi."}
+            </Text>
+          </Box>
+        ) : prescriptionResults.length === 0 ? (
           <Box className="bg-card rounded-3xl p-8 items-center justify-center border border-border my-6">
             <Box className="w-14 h-14 rounded-2xl bg-muted items-center justify-center mb-3">
               <Pill size={24} className="text-secondary" />
@@ -90,86 +263,13 @@ export default function PrescriptionScreen() {
             </Text>
           </Box>
         ) : (
-          <Card className="bg-primary rounded-3xl p-4 mb-3.5 border-0">
-            <VStack space="md">
-              <HStack space="xs" className="items-center justify-between">
-                <HStack space="xs" className="items-center">
-                  <AppIcon icon={FileText} size={18} color="#FFFFFF" />
-                  <Text
-                    size="sm"
-                    className="font-bold text-primary-foreground text-sm"
-                  >
-                    {rx?.prescriptionNumber ||
-                      (rx?.id ? `Resep ${rx.id}` : "Nomor resep belum tersedia")}
-                  </Text>
-                </HStack>
-                {rx?.doctorName ? (
-                  <Text
-                    size="sm"
-                    className="text-primary-foreground/90 text-sm font-semibold"
-                  >
-                    {rx.doctorName}
-                  </Text>
-                ) : rx?.practitionerId ? (
-                  <Text
-                    size="sm"
-                    className="text-primary-foreground/90 text-sm font-medium"
-                  >
-                    Praktisi {rx.practitionerId}
-                  </Text>
-                ) : null}
-              </HStack>
-
-              {/* Meds List */}
-              {medications.map((med, idx) => (
-                <Box
-                  key={`${med.name}|${med.dosage}|${med.frequency}`}
-                  className="bg-primary-foreground/10 rounded-2xl p-3"
-                >
-                  <HStack space="md" className="items-center">
-                    <Box className="w-8 h-8 rounded-full bg-primary-foreground/20 items-center justify-center">
-                      <Pill size={16} className="text-primary-foreground" />
-                    </Box>
-                    <VStack space="xs" className="flex-1">
-                      <Text size="sm" bold className="text-primary-foreground">
-                        {med.name}
-                      </Text>
-                      <Text size="sm" className="text-primary-foreground/80">
-                        {med.frequency}
-                      </Text>
-                    </VStack>
-                  </HStack>
-                </Box>
-              ))}
-
-              <Text
-                size="sm"
-                className="text-primary-foreground/90 leading-relaxed"
-              >
-                {rx?.notes || "Catatan dokter belum tersedia"}
-              </Text>
-
-              {/* QR Row */}
-              <Box className="bg-primary-foreground/10 rounded-2xl p-3">
-                <HStack space="md" className="items-center">
-                  <Box className="p-2 bg-card rounded-xl">
-                    <AppIcon icon={QrCode} size={36} tone="foreground" />
-                  </Box>
-                  <VStack space="xs" className="flex-1">
-                    <Text size="sm" bold className="text-primary-foreground">
-                      Tunjukkan kode QR ini di apotek
-                    </Text>
-                    <Text
-                      size="sm"
-                      className="text-primary-foreground/80 font-medium"
-                    >
-                      Berlaku di RS dan apotek rekanan SeraPhany
-                    </Text>
-                  </VStack>
-                </HStack>
-              </Box>
-            </VStack>
-          </Card>
+          prescriptionResults.map((item, idx) => (
+            <PrescriptionResultCard
+              key={item.consultationId}
+              result={item}
+              isPrimary={idx === 0}
+            />
+          ))
         )}
 
         {/* Dose Alert */}

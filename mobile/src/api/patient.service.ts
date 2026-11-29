@@ -66,6 +66,46 @@ export interface PatientConsultationResultDto {
   prescriptionExpiresAt?: string | null;
 }
 
+const patientReferralSummarySchema = z
+  .object({
+    referralId: z.string().optional(),
+    status: z.string().optional(),
+    destinationFacilityName: z.string().nullish(),
+    letterUrl: z.string().nullish(),
+  })
+  .passthrough();
+
+const patientConsultationResultSchema = z
+  .object({
+    consultationId: z.string(),
+    sessionDate: z.string(),
+    practitionerName: z.string(),
+    patientFacingAdvice: z.string().default(""),
+    referral: patientReferralSummarySchema.nullish(),
+    referrals: z.array(patientReferralSummarySchema).optional(),
+    prescriptionCode: z.string().nullish(),
+    prescriptionStatus: z
+      .enum(["ACTIVE", "CLAIMED", "USED", "EXPIRED", "REVOKED"])
+      .nullish(),
+    prescriptionExpiresAt: z.string().nullish(),
+  })
+  .passthrough();
+
+const patientConsultationResultAdapter = (
+  value: unknown,
+): PatientConsultationResultDto => patientConsultationResultSchema.parse(value);
+
+const patientConsultationResultListAdapter = (
+  value: unknown,
+): PatientConsultationResultDto[] => {
+  const items = Array.isArray(value)
+    ? value
+    : value && Array.isArray((value as { data?: unknown }).data)
+      ? (value as { data: unknown[] }).data
+      : [];
+  return items.map(patientConsultationResultAdapter);
+};
+
 export const patientService = {
   /**
    * Profil Pasien saat ini (me)
@@ -135,20 +175,15 @@ export const patientService = {
   },
 
   /**
-   * Hasil akhir konsultasi pasien (Results Tab)
+   * Hasil akhir konsultasi pasien (Results Tab / Patient Prescription Code)
    */
   async getMyResults(
     signal?: AbortSignal,
   ): Promise<PatientConsultationResultDto[]> {
-    const res = await apiRequest<unknown>("/patient/me/results", {
+    return apiRequest<PatientConsultationResultDto[]>("/patient/me/results", {
       signal,
-      adapter: (v) => v,
+      adapter: patientConsultationResultListAdapter,
     });
-    if (Array.isArray(res)) return res as PatientConsultationResultDto[];
-    if (res && Array.isArray((res as any).data)) {
-      return (res as any).data as PatientConsultationResultDto[];
-    }
-    return [];
   },
 
   /**
@@ -163,7 +198,7 @@ export const patientService = {
       `/patient/me/results/${encodeURIComponent(id)}`,
       {
         signal,
-        adapter: (v) => v as PatientConsultationResultDto,
+        adapter: patientConsultationResultAdapter,
       },
     );
   },

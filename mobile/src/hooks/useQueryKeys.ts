@@ -97,6 +97,9 @@ export const queryKeys = {
   patient: {
     all: ["patient"] as const,
     me: () => [...queryKeys.patient.all, "me"] as const,
+    results: () => [...queryKeys.patient.all, "results"] as const,
+    resultDetail: (consultationId: string) =>
+      [...queryKeys.patient.all, "results", privacyToken(consultationId)] as const,
     list: (params?: ListParams) =>
       [...queryKeys.patient.all, "list", privacyParams(params)] as const,
     detail: (id: string) =>

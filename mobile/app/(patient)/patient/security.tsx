@@ -29,7 +29,6 @@ export default function SecurityScreen() {
     resolveSecurityStep(params.step, params.view),
   );
   const { user, signOut } = useAuth();
-  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [activeSessionCount, setActiveSessionCount] = useState<number | undefined>(undefined);
   const [isBusy, setIsBusy] = useState(false);
   const isGuest = params.guest === "true";
@@ -45,7 +44,6 @@ export default function SecurityScreen() {
       .getMySessions()
       .then((res) => {
         if (!mounted) return;
-        setSessionUserId(res.userId);
         setActiveSessionCount(res.count);
       })
       .catch(() => {});
@@ -59,20 +57,14 @@ export default function SecurityScreen() {
     else safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
   };
 
-  const executeRevokeAllSessions = async () => {
+  const executeLogoutCurrentSession = async () => {
     if (isGuest) {
       haptics.success();
-      Alert.alert("Mode Pratinjau", "Aksi akhiri sesi tersedia setelah masuk akun.");
-      return;
-    }
-    const targetUserId = sessionUserId || user?.id;
-    if (!targetUserId) {
-      Alert.alert("Gagal Memproses", "ID pengguna aktif tidak ditemukan. Silakan masuk kembali.");
+      Alert.alert("Mode Pratinjau", "Aksi keluar akun tersedia setelah masuk akun.");
       return;
     }
     setIsBusy(true);
     try {
-      await authService.revokeAllUserSessions(targetUserId);
       haptics.success();
       await signOut();
       router.replace(ROUTES.AUTH.LOGIN as any);
@@ -88,17 +80,38 @@ export default function SecurityScreen() {
     }
   };
 
-  const handleLogoutAllDevices = () => {
+  const handleLogoutOtherDevices = () => {
     Alert.alert(
-      "Keluar dari Semua Perangkat",
-      "Seluruh sesi aktif termasuk perangkat ini akan diakhiri. Anda perlu masuk kembali.",
+      "Keluar dari Perangkat Lain",
+      "Untuk mengamankan akun dari perangkat lain, ubah kata sandi Anda atau keluar dari sesi aktif pada perangkat ini.",
       [
         { text: "Batal", style: "cancel" },
         {
-          text: "Keluar Semua",
+          text: "Ubah Kata Sandi",
+          onPress: () => setStep("change-password"),
+        },
+        {
+          text: "Keluar Sesi Ini",
           style: "destructive",
           onPress: () => {
-            void executeRevokeAllSessions();
+            void executeLogoutCurrentSession();
+          },
+        },
+      ],
+    );
+  };
+
+  const handleLogoutAllDevices = () => {
+    Alert.alert(
+      "Keluar dari Sesi Ini",
+      "Sesi aktif pada perangkat ini akan diakhiri melalui logout aman.",
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Keluar",
+          style: "destructive",
+          onPress: () => {
+            void executeLogoutCurrentSession();
           },
         },
       ],
@@ -199,7 +212,7 @@ export default function SecurityScreen() {
                 : "Masuk dengan Google tersedia di halaman login aplikasi.",
             )
           }
-          onLogoutOtherDevice={handleLogoutAllDevices}
+          onLogoutOtherDevice={handleLogoutOtherDevices}
           onLogoutAllDevices={handleLogoutAllDevices}
           onDeleteAccount={() => setStep("delete-account")}
           activeSessionCount={activeSessionCount}
