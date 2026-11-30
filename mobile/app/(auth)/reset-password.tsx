@@ -288,7 +288,7 @@ export default function ResetPasswordScreen() {
                     <Text className="text-sm font-bold text-foreground">
                       {email || "email Anda"}
                     </Text>
-                    .{"\n"}Kode berlaku 5 menit.
+                    .{"\n"}Kode berlaku 10 menit.
                   </Text>
                   <Pressable
                     onPress={() =>

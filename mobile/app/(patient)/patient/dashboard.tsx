@@ -81,10 +81,10 @@ export default function PatientDashboard() {
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
 
   // Queries
-  const { data: patient } = usePatientProfile();
+  const { data: patient, isFetched: isPatientFetched } = usePatientProfile();
   const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
   const { data: waitingRoom } = useWaitingRoomStatus();
-  const { data: activeConsultations } = usePatientConsultations({ status: "ACTIVE" });
+  const { data: allPatientConsultations } = usePatientConsultations();
   const startKycMutation = useStartDiditVerification();
 
   // Verification state: Wireframe BR1 (unverified) vs BR2/BR3 (verified)
@@ -102,7 +102,9 @@ export default function PatientDashboard() {
     waitingRoomStatus === "AUTO_ALLOCATED" ||
     waitingRoomStatus === "CLAIMED" ||
     waitingRoomStatus === "MATCHED";
-  const activeConsultation = activeConsultations?.[0];
+  const activeConsultation = (allPatientConsultations ?? []).find(
+    (c) => c.status === "ACTIVE" || c.status === "WAITING",
+  );
   const hasActiveConsultation = isWaitingRoomActive || Boolean(activeConsultation);
 
   const { user } = useAuth();
@@ -431,8 +433,11 @@ export default function PatientDashboard() {
                       haptics.medium();
                       if (isWaitingRoomActive) {
                         router.push(ROUTES.PATIENT.MATCHING as any);
-                      } else {
-                        router.push(ROUTES.PATIENT.CHAT_ROOM as any);
+                      } else if (activeConsultation?.id) {
+                        router.push({
+                          pathname: ROUTES.PATIENT.CHAT_ROOM,
+                          params: { consultationId: activeConsultation.id },
+                        } as any);
                       }
                     }}
                     className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
@@ -535,6 +540,10 @@ export default function PatientDashboard() {
                     size="lg"
                     onPress={() => {
                       haptics.medium();
+                      if (isPatientFetched && (!patient?.id || patient.status !== "ACTIVE")) {
+                        router.push(ROUTES.PATIENT.ONBOARDING as any);
+                        return;
+                      }
                       router.push({
                         pathname: ROUTES.PATIENT.TRIAGE,
                         params: { mode: "consultation" },

@@ -43,11 +43,10 @@ export function OtpDigitInput({
       return;
     }
 
-    // Single digit input
-    const newDigits = [...digits];
+    // Single digit input (preserve slot positions cleanly)
+    const newDigits = Array.from({ length }, (_, i) => digits[i] || "");
     newDigits[index] = clean;
-    const combined = newDigits.join("");
-    onChange(combined);
+    onChange(newDigits.join("").replace(/\s+$/g, ""));
 
     if (clean) {
       haptics.selection();
@@ -98,7 +97,9 @@ export function OtpDigitInput({
               }`}
             >
               <TextInput
-                ref={(el) => (inputRefs.current[index] = el)}
+                ref={(el) => {
+                  inputRefs.current[index] = el;
+                }}
                 value={digit}
                 onChangeText={(text) => handleTextChange(text, index)}
                 onKeyPress={(e) => handleKeyPress(e, index)}

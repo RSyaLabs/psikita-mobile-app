@@ -15,7 +15,10 @@ import { ROUTES } from "@/constants/routes";
 import {
   useActiveConsultation,
   useCreateSoapNote,
+  useFinalizeNote,
+  useCreateDiagnosis,
   useFinishConsultation,
+  useSubmitConsultationResult,
   useCdssPatientAlerts,
   useDiagnosisCodes,
   useCreateCarePlan,
@@ -54,7 +57,10 @@ export default function DiagnosisScreen() {
   const context = consultation.context;
 
   const soapMutation = useCreateSoapNote();
+  const finalizeNoteMutation = useFinalizeNote();
+  const createDiagnosisMutation = useCreateDiagnosis();
   const finishMutation = useFinishConsultation();
+  const submitResultMutation = useSubmitConsultationResult();
   const carePlanMutation = useCreateCarePlan();
   const { data: _cdssAlerts } = useCdssPatientAlerts(context?.patientId);
   const { data: _serverIcdCodes } = useDiagnosisCodes({ system: "ICD10" });
@@ -93,18 +99,57 @@ export default function DiagnosisScreen() {
     }
 
     try {
-      await soapMutation.mutateAsync({
+      const savedNote = await soapMutation.mutateAsync({
         context,
         dto: {
           subjective: "Keluhan pasien selama sesi konsultasi.",
           objective: "Evaluasi klinis selama sesi berlangsung.",
           assessment: diagnosis.trim() || "Evaluasi Klinis",
           plan: data.advice,
-          icd10Code: diagnosis.trim().split(/\s+/)[0] || undefined,
-          icd10Description: diagnosis.trim() || undefined,
         },
       });
-      await finishMutation.mutateAsync(context);
+      await finalizeNoteMutation.mutateAsync({ noteId: savedNote.id }).catch(() => {});
+
+      const trimmedDiagnosis = diagnosis.trim();
+      const icdMatch = trimmedDiagnosis.match(/^([A-Z]\d{2}(?:\.\d{1,2})?)\b/i);
+      await createDiagnosisMutation
+        .mutateAsync({
+          consultationId: context.consultationId,
+          dto: {
+            ...(icdMatch ? { code: icdMatch[1].toUpperCase() } : {}),
+            system: icdMatch ? "ICD10" : "MANUAL",
+            label: trimmedDiagnosis || "Evaluasi Klinis Psikologis",
+            isManual: !icdMatch,
+            clinicalNotes: data.advice.trim(),
+            needsPrescription: prescriptionOption === "prescription",
+            needsReferral: prescriptionOption === "referral",
+          },
+        })
+        .catch(() => {});
+
+      if (context.status === "ACTIVE" || context.status === "WAITING") {
+        await finishMutation.mutateAsync(context);
+      }
+
+      const trimmedAdvice =
+        data.advice.trim().length >= 5
+          ? data.advice.trim()
+          : `${data.advice.trim() || "Lanjutkan"} pemantauan kondisi dan ikuti anjuran klinis sesi ini.`;
+      await submitResultMutation.mutateAsync({
+        consultationId: context.consultationId,
+        dto: {
+          followUp: data.needFollowUp
+            ? {
+                required: true,
+                windowDays: 14,
+                durationMinutes: 60,
+                reason: "Evaluasi progres dan tindak lanjut klinis pasien.",
+              }
+            : { required: false },
+          patientFacingAdvice: trimmedAdvice,
+        },
+      });
+
       haptics.success();
       router.push({
         pathname: ROUTES.PRACTITIONER.HISTORY,
@@ -161,12 +206,21 @@ export default function DiagnosisScreen() {
       <Box className="flex-1">
         {activeView === "complete-result" && (
           <CompleteSessionResultView
-            patientName="Pasien Sesi"
+            patientName={
+              consultation.data?.patientName ||
+              (context?.patientId ? `Pasien #${context.patientId.slice(-4)}` : "Pasien Sesi")
+            }
             initialDiagnosis={diagnosis}
             initialAdvice={advice}
             initialNeedFollowUp={needFollowUp}
             hasCarePlan={carePlanTasks.length > 0}
-            isSubmitting={soapMutation.isPending || finishMutation.isPending}
+            isSubmitting={
+              soapMutation.isPending ||
+              finalizeNoteMutation.isPending ||
+              createDiagnosisMutation.isPending ||
+              finishMutation.isPending ||
+              submitResultMutation.isPending
+            }
             onOpenClinicalDecision={() => setActiveView("clinical-decision")}
             onOpenCarePlan={() => setActiveView("care-plan")}
             onViewNotes={() => {

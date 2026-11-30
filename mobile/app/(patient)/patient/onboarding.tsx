@@ -85,6 +85,7 @@ export default function PatientOnboardingScreen() {
   const [address, setAddress] = useState("");
   const [bpjsNumber, setBpjsNumber] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const hasEditedNameRef = React.useRef(false);
 
   useEffect(() => {
     if (verifiedIdentity?.nik) {
@@ -98,13 +99,13 @@ export default function PatientOnboardingScreen() {
         .trim();
     if (verifiedName) {
       setFullName(verifiedName);
-    } else if (savedDisplayName && !fullName) {
-      setFullName(savedDisplayName);
+    } else if (savedDisplayName && !hasEditedNameRef.current) {
+      setFullName((prev) => (prev.trim() ? prev : savedDisplayName));
     }
     if (verifiedIdentity?.birthDate) {
       setBirthDate(verifiedIdentity.birthDate.split("T")[0]);
     }
-  }, [verifiedIdentity, savedDisplayName, fullName]);
+  }, [verifiedIdentity, savedDisplayName]);
 
   const handleStartDidit = async () => {
     haptics.selection();
@@ -240,11 +241,11 @@ export default function PatientOnboardingScreen() {
 
     const nameParts = effectiveName.split(/\s+/);
     const firstName =
-      verifiedIdentity?.firstName || nameParts[0] || "Pasien";
+      verifiedIdentity?.firstName?.trim() || nameParts[0] || "Pasien";
     const lastName =
-      verifiedIdentity?.lastName ||
-      nameParts.slice(1).join(" ") ||
-      firstName;
+      verifiedIdentity?.lastName !== undefined && verifiedIdentity?.lastName !== null
+        ? verifiedIdentity.lastName
+        : nameParts.slice(1).join(" ") || firstName;
     const generatedMRN = `RM-${new Date().getFullYear()}-${Math.floor(
       1000 + Math.random() * 9000,
     )}`;
@@ -446,7 +447,7 @@ export default function PatientOnboardingScreen() {
                 </FormControlLabel>
                 <Input
                   className={`rounded-xl border-border h-11 ${
-                    isVerified ? "bg-muted/40" : "bg-background"
+                    isVerified && Boolean(verifiedIdentity?.nik) ? "bg-muted/40" : "bg-background"
                   }`}
                 >
                   <InputField
@@ -455,7 +456,7 @@ export default function PatientOnboardingScreen() {
                     onChangeText={setNik}
                     keyboardType="number-pad"
                     maxLength={16}
-                    editable={!isVerified}
+                    editable={!(isVerified && Boolean(verifiedIdentity?.nik))}
                     className="text-sm font-medium text-foreground"
                   />
                 </Input>
@@ -470,14 +471,17 @@ export default function PatientOnboardingScreen() {
                 </FormControlLabel>
                 <Input
                   className={`rounded-xl border-border h-11 ${
-                    isVerified ? "bg-muted/40" : "bg-background"
+                    isVerified && Boolean(verifiedIdentity?.fullName) ? "bg-muted/40" : "bg-background"
                   }`}
                 >
                   <InputField
                     placeholder="Nama lengkap Anda"
                     value={verifiedIdentity?.fullName || fullName}
-                    onChangeText={setFullName}
-                    editable={!isVerified}
+                    onChangeText={(txt) => {
+                      hasEditedNameRef.current = true;
+                      setFullName(txt);
+                    }}
+                    editable={!(isVerified && Boolean(verifiedIdentity?.fullName))}
                     className="text-sm font-medium text-foreground"
                   />
                 </Input>
@@ -492,14 +496,14 @@ export default function PatientOnboardingScreen() {
                 </FormControlLabel>
                 <Input
                   className={`rounded-xl border-border h-11 ${
-                    isVerified ? "bg-muted/40" : "bg-background"
+                    isVerified && Boolean(verifiedIdentity?.birthDate) ? "bg-muted/40" : "bg-background"
                   }`}
                 >
                   <InputField
                     placeholder="cth: 1995-05-14"
                     value={verifiedIdentity?.birthDate?.split("T")[0] || birthDate}
                     onChangeText={setBirthDate}
-                    editable={!isVerified}
+                    editable={!(isVerified && Boolean(verifiedIdentity?.birthDate))}
                     className="text-sm font-medium text-foreground"
                   />
                 </Input>

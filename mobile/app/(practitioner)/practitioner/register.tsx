@@ -9,6 +9,7 @@ import {
   Text,
   VStack,
   HStack,
+  Pressable,
   ScrollView,
   Badge,
   BadgeText,
@@ -28,6 +29,7 @@ import {
   useRegisterPractitioner,
   useMyVerificationStatus,
   useStartDiditVerification,
+  usePractitionerProfile,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { ApiError } from "@/api/client";
@@ -47,6 +49,7 @@ export default function PractitionerRegisterScreen() {
     refetch: refetchKyc,
     isRefetching: isKycRefetching,
   } = useMyVerificationStatus();
+  const { data: existingPractitioner } = usePractitionerProfile();
   const isVerified = isKycVerifiedStatus(kycStatus?.status);
   const verifiedIdentity = kycStatus?.identity;
 
@@ -260,12 +263,32 @@ export default function PractitionerRegisterScreen() {
     }
 
     const nameParts = fullName.trim().split(/\s+/);
-    const firstName = nameParts[0] || "Praktisi";
-    const lastName = nameParts.slice(1).join(" ") || firstName;
+    const firstName =
+      verifiedIdentity?.firstName?.trim() || nameParts[0] || "Praktisi";
+    const lastName =
+      verifiedIdentity?.lastName !== undefined && verifiedIdentity?.lastName !== null
+        ? verifiedIdentity.lastName
+        : nameParts.slice(1).join(" ") || firstName;
     const cleanBirthDate = birthDate.trim().includes("T")
       ? birthDate.trim()
       : `${birthDate.trim()}T00:00:00.000Z`;
     const cleanNpwp = npwp.replace(/[^\d]/g, "");
+
+    if (existingPractitioner?.id) {
+      haptics.medium();
+      toast.show({
+        placement: "top",
+        render: ({ id }) => (
+          <Toast nativeID={id} action="info">
+            <ToastTitle>Pengajuan Sudah Terdaftar</ToastTitle>
+            <ToastDescription>
+              Status pengajuan mitra Anda saat ini: {existingPractitioner.verificationStatus}.
+            </ToastDescription>
+          </Toast>
+        ),
+      });
+      return;
+    }
 
     registerMutation.mutate(
       {
@@ -356,7 +379,29 @@ export default function PractitionerRegisterScreen() {
             safeNavigateBack(router, ROUTES.AUTH.LOGIN);
           }
         }}
-        rightAction={<HelpCircle size={18} className="text-muted-foreground" />}
+        rightAction={
+          <Pressable
+            onPress={() => {
+              haptics.light();
+              toast.show({
+                placement: "top",
+                render: ({ id }) => (
+                  <Toast nativeID={id} action="info">
+                    <ToastTitle>Panduan Registrasi Mitra</ToastTitle>
+                    <ToastDescription>
+                      Lengkapi verifikasi e-KTP Didit dan data STR/SIP Kemenkes. Tim kami memverifikasi pengajuan dalam &lt; 24 jam.
+                    </ToastDescription>
+                  </Toast>
+                ),
+              });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Bantuan registrasi praktisi"
+            className="w-9 h-9 items-center justify-center rounded-lg active:bg-muted"
+          >
+            <HelpCircle size={18} color="#75618E" />
+          </Pressable>
+        }
       />
 
       <ScrollView

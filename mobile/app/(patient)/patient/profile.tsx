@@ -908,7 +908,13 @@ export default function ProfileScreen() {
                         : "text-amber-800 text-sm font-semibold"
                     }
                   >
-                    {isKycVerified ? "Terverifikasi" : "Belum diverifikasi"}
+                    {isKycVerified
+                      ? "Terverifikasi"
+                      : kycStatus?.status === "PENDING"
+                        ? "Menunggu tinjauan"
+                        : kycStatus?.status === "DECLINED"
+                          ? "Perlu verifikasi ulang"
+                          : "Belum diverifikasi"}
                   </BadgeText>
                 </Badge>
               </HStack>

@@ -79,6 +79,8 @@ export default function PractitionerProfileScreen() {
     { day: "Rabu", hours: "09:00 - 17:00", isActive: true },
     { day: "Kamis", hours: "09:00 - 17:00", isActive: true },
     { day: "Jumat", hours: "09:00 - 17:00", isActive: true },
+    { day: "Sabtu", hours: "09:00 - 17:00", isActive: false },
+    { day: "Minggu", hours: "09:00 - 17:00", isActive: false },
   ]);
 
   useEffect(() => {
@@ -102,12 +104,33 @@ export default function PractitionerProfileScreen() {
         if (!mounted || !Array.isArray(res?.schedules) || res.schedules.length === 0) {
           return;
         }
-        const mapped = res.schedules.map((item) => ({
-          day: DAY_NUMBER_TO_NAME[item.dayOfWeek] || `Hari ${item.dayOfWeek}`,
-          hours: `${item.startTime} - ${item.endTime}`,
-          isActive: item.isActive,
-        }));
-        setWeeklySchedules(mapped);
+        const slotsByDay = new Map<number, { start: string; end: string; isActive: boolean }>();
+        for (const item of res.schedules) {
+          const prev = slotsByDay.get(item.dayOfWeek);
+          if (!prev) {
+            slotsByDay.set(item.dayOfWeek, {
+              start: item.startTime,
+              end: item.endTime,
+              isActive: item.isActive,
+            });
+          } else {
+            slotsByDay.set(item.dayOfWeek, {
+              start: item.startTime < prev.start ? item.startTime : prev.start,
+              end: item.endTime > prev.end ? item.endTime : prev.end,
+              isActive: prev.isActive || item.isActive,
+            });
+          }
+        }
+        setWeeklySchedules(
+          [1, 2, 3, 4, 5, 6, 7].map((dayNum) => {
+            const slot = slotsByDay.get(dayNum);
+            return {
+              day: DAY_NUMBER_TO_NAME[dayNum],
+              hours: slot ? `${slot.start} - ${slot.end}` : "09:00 - 17:00",
+              isActive: slot ? slot.isActive : dayNum <= 5,
+            };
+          }),
+        );
       })
       .catch(() => {});
     return () => {
@@ -400,6 +423,7 @@ export default function PractitionerProfileScreen() {
             fullName={fullName}
             title={title}
             avatarUrl={avatarUrl}
+            verificationStatus={profile?.verificationStatus}
             strExpiryDate={
               profile?.verificationStatus === "VERIFIED"
                 ? "Terverifikasi"

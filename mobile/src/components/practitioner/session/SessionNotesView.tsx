@@ -22,10 +22,7 @@ export function SessionNotesView({
   initialNotes = "",
   onSaveAndClose,
 }: SessionNotesViewProps) {
-  const [notes, setNotes] = useState(
-    initialNotes ||
-      "S: Pasien mengeluhkan kecemasan tinggi dan sulit tidur dalam 3 minggu terakhir.\nO: Tampak cemas, afek terbatas. Skor GAD-7: 14 (Sedang).\nA: Generalized anxiety symptoms dengan insomnia sekunder.\nP: Edukasi sleep hygiene, cognitive reframing, dan rencana tindak lanjut minggu depan.",
-  );
+  const [notes, setNotes] = useState(initialNotes);
 
   return (
     <Box className="flex-1 bg-background">
@@ -63,7 +60,7 @@ export function SessionNotesView({
         </Textarea>
 
         <Text size="sm" className="text-muted-foreground">
-          Tersimpan otomatis · 14:15
+          Tersimpan otomatis ke catatan klinis saat Selesai ditekan.
         </Text>
       </VStack>
 

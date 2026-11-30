@@ -302,6 +302,7 @@ export function createBillingOrderIdempotencyKey(
     intent.practitionerType ?? "",
     stableSerialize(intent.level),
     intent.discountCode ?? "",
+    intent.gatewayChannel ?? "",
   ];
 
   return `billing-order:${parts.map((part) => encodeURIComponent(part ?? "")).join("|")}`;

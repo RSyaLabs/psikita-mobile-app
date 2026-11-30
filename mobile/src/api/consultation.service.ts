@@ -50,8 +50,10 @@ const consultationSchema = z.object({
   practitionerAvatar: z.string().optional(),
   patientName: z.string().optional(),
   patientAvatar: z.string().optional(),
-  icdCode: z.string().optional(),
-  note: z.string().optional(),
+  icdCode: z.string().nullish().transform((v) => v ?? undefined),
+  note: z.string().nullish().transform((v) => v ?? undefined),
+  resultStatus: z.string().trim().min(1).nullish().transform((v) => v ?? undefined),
+  patientFacingAdvice: z.string().nullish().transform((v) => v ?? undefined),
 });
 
 let trustedConsultationContexts = new WeakSet<object>();
@@ -77,7 +79,8 @@ export function isTrustedConsultationContext(value: unknown): boolean {
 function mintActiveConsultationContext(
   consultation: z.infer<typeof consultationSchema>,
 ): ActiveConsultationContext | undefined {
-  const roomId = consultation.roomId ?? consultation.room?.id;
+  // Backend derives conversation roomId from consultationId when not explicitly serialized.
+  const roomId = consultation.roomId ?? consultation.room?.id ?? consultation.id;
   if (!roomId) {
     return undefined;
   }
@@ -140,6 +143,8 @@ const consultationAdapter =
       patientAvatar: consultation.patientAvatar,
       icdCode: consultation.icdCode,
       note: consultation.note,
+      resultStatus: consultation.resultStatus,
+      patientFacingAdvice: consultation.patientFacingAdvice,
     };
 
     // No server payment context is minted from a consultation response. The
@@ -286,6 +291,18 @@ export const consultationService = {
     return this.create(dto);
   },
 
+  /** Mark practitioner/patient participant as joined (transitions WAITING -> ACTIVE when ready). */
+  async join(consultationId: string): Promise<ConsultationResponseDto> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<ConsultationResponseDto>(
+      `/consultations/${encodeURIComponent(normalizedId)}/join`,
+      {
+        method: "POST",
+        adapter: consultationAdapter(normalizedId),
+      },
+    );
+  },
+
   /** Core API responds 200 with the updated consultation, not 204. */
   async finish(consultationId: string): Promise<ConsultationResponseDto> {
     const normalizedId = requireServerId(consultationId, "consultationId");
@@ -300,6 +317,54 @@ export const consultationService = {
           }
           return response;
         },
+      },
+    );
+  },
+
+  /** Record formal diagnosis (ICD10/DSM5/MANUAL) for consultation. */
+  async createDiagnosis(
+    consultationId: string,
+    dto: {
+      code?: string;
+      system: "ICD10" | "DSM5" | "MANUAL";
+      label: string;
+      isManual: boolean;
+      clinicalNotes?: string;
+      needsPrescription: boolean;
+      needsReferral: boolean;
+    },
+  ): Promise<Record<string, unknown>> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<Record<string, unknown>>(
+      `/consultations/${encodeURIComponent(normalizedId)}/diagnosis`,
+      {
+        method: "POST",
+        body: JSON.stringify(dto),
+        adapter: (v) => (isRecord(v) ? v : {}),
+      },
+    );
+  },
+
+  /** Submit finalized post-session clinical result so resultStatus becomes RESULT_SUBMITTED. */
+  async submitResult(
+    consultationId: string,
+    dto: {
+      followUp: {
+        required: boolean;
+        windowDays?: number;
+        durationMinutes?: 30 | 60;
+        reason?: string;
+      };
+      patientFacingAdvice: string;
+    },
+  ): Promise<ConsultationResponseDto> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<ConsultationResponseDto>(
+      `/consultations/${encodeURIComponent(normalizedId)}/result/submit`,
+      {
+        method: "POST",
+        body: JSON.stringify(dto),
+        adapter: consultationAdapter(normalizedId),
       },
     );
   },

@@ -48,7 +48,7 @@ export function PractitionerSessionLobbyView({
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ padding: 24, gap: 18 }}
+      contentContainerStyle={{ padding: 24, paddingBottom: 120, gap: 18 }}
       showsVerticalScrollIndicator={false}
     >
       <VStack space="xs" className="pt-2">

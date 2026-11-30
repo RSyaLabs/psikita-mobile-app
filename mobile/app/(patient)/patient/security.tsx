@@ -13,6 +13,7 @@ import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
 import { haptics } from "@/utils/haptics";
+import { showPlatformAlert } from "@/utils/platformAlert";
 
 export type SecurityStep = "main" | "change-password" | "delete-account";
 
@@ -81,7 +82,7 @@ export default function SecurityScreen() {
   };
 
   const handleLogoutOtherDevices = () => {
-    Alert.alert(
+    showPlatformAlert(
       "Keluar dari Perangkat Lain",
       "Untuk mengamankan akun dari perangkat lain, ubah kata sandi Anda atau keluar dari sesi aktif pada perangkat ini.",
       [
@@ -102,7 +103,7 @@ export default function SecurityScreen() {
   };
 
   const handleLogoutAllDevices = () => {
-    Alert.alert(
+    showPlatformAlert(
       "Keluar dari Sesi Ini",
       "Sesi aktif pada perangkat ini akan diakhiri melalui logout aman.",
       [
@@ -164,7 +165,7 @@ export default function SecurityScreen() {
     try {
       const res = await authService.deleteMyAccount();
       haptics.success();
-      Alert.alert(
+      showPlatformAlert(
         "Penghapusan Akun Dijadwalkan",
         res.message || "Akunmu dijadwalkan untuk penghapusan permanen dalam 30 hari.",
         [

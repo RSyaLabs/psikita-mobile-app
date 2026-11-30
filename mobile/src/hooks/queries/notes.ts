@@ -64,3 +64,16 @@ export function useCreateSoapNote() {
     },
   });
 }
+
+export function useFinalizeNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ noteId, version }: { noteId: string; version?: number }) =>
+      notesService.finalizeNote(noteId, version),
+    onSuccess: (note) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.notes(note.consultationId),
+      });
+    },
+  });
+}

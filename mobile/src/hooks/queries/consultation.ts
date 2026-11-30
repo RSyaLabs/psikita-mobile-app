@@ -106,6 +106,55 @@ export function useFinishConsultation() {
   });
 }
 
+export function useJoinConsultation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (consultationId: string) => consultationService.join(consultationId),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.consultations.detail(updated.id), updated);
+      queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
+    },
+  });
+}
+
+export function useCreateDiagnosis() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      consultationId,
+      dto,
+    }: {
+      consultationId: string;
+      dto: Parameters<typeof consultationService.createDiagnosis>[1];
+    }) => consultationService.createDiagnosis(consultationId, dto),
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.detail(vars.consultationId),
+      });
+    },
+  });
+}
+
+export function useSubmitConsultationResult() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      consultationId,
+      dto,
+    }: {
+      consultationId: string;
+      dto: Parameters<typeof consultationService.submitResult>[1];
+    }) => consultationService.submitResult(consultationId, dto),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.detail(updated.id),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.practitioner.all });
+    },
+  });
+}
+
 /**
  * Hook to retrieve consultation history with native select transformation
  */

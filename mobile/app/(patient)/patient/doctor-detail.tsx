@@ -16,6 +16,7 @@ import {
   DoctorBookingBar,
 } from "@/components/patient/doctor-detail";
 import { haptics, safeNavigateBack, formatRupiah } from "@/utils";
+import { practitionerService } from "@/api/practitioner.service";
 import { usePractitioner } from "@/hooks/useApiQueries";
 import { resolveServerValue } from "@/utils/server-value";
 import { ROUTES } from "@/constants";
@@ -76,9 +77,11 @@ export default function DoctorDetailScreen() {
     (v) => `${v} Thn`,
     "Belum tersedia",
   );
-  const doctorFee = resolveServerValue(
+  const rawFeeNumber =
     remoteDoctor?.consultationFee ??
-      (params.fee ? parseInt(params.fee, 10) : null),
+    (params.fee ? parseInt(params.fee.replace(/[^\d]/g, ""), 10) || undefined : undefined);
+  const doctorFee = resolveServerValue(
+    rawFeeNumber,
     (v) => formatRupiah(v),
     "Tarif belum tersedia",
   );
@@ -88,11 +91,28 @@ export default function DoctorDetailScreen() {
 
   const [selectedSlot, setSelectedSlot] = useState("");
   const [isFavorite, setIsFavorite] = useState(false);
+  const [slots, setSlots] = useState<string[]>([]);
 
-  // There is no availability endpoint yet, so there is nothing to offer. The
-  // previous list of three fixed times looked bookable and was never the
-  // practitioner's actual schedule.
-  const slots: string[] = [];
+  React.useEffect(() => {
+    if (!doctorId) return;
+    let mounted = true;
+    practitionerService
+      .getMySchedules(doctorId)
+      .then((res) => {
+        if (!mounted || !Array.isArray(res?.schedules)) return;
+        const available = res.schedules
+          .filter((s) => s.isActive)
+          .map((s) => `${s.startTime} - ${s.endTime}`);
+        setSlots(available);
+        if (available.length > 0) {
+          setSelectedSlot((prev) => prev || available[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [doctorId]);
 
   const handleBooking = () => {
     // Without a server-issued practitioner id there is nothing to book, so no
@@ -112,7 +132,7 @@ export default function DoctorDetailScreen() {
         doctorTitle,
         doctorAvatar,
         slot: selectedSlot,
-        fee: doctorFee.toString(),
+        fee: rawFeeNumber !== undefined ? String(rawFeeNumber) : "",
       },
     });
   };

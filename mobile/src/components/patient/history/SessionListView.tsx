@@ -58,7 +58,7 @@ export function SessionListView({
       contentContainerStyle={{
         paddingHorizontal: 24,
         paddingTop: 16,
-        paddingBottom: 40,
+        paddingBottom: 120,
         gap: 18,
       }}
       showsVerticalScrollIndicator={false}

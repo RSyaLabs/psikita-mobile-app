@@ -52,7 +52,12 @@ export default function WarRoomScreen() {
     const list = consultationsQuery.data ?? [];
     return list.map((c, idx) => {
       const patientLabel = c.patientName || `Pasien #${c.patientId.slice(-4) || idx + 1}`;
-      const isPendingResult = c.status === "FINISHED" && !c.note;
+      const rs = c.resultStatus?.trim().toUpperCase();
+      const isPendingResult =
+        c.status === "FINISHED" &&
+        rs !== "SUBMITTED" &&
+        rs !== "RESULT_SUBMITTED" &&
+        (rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice));
       if (c.status === "ACTIVE" || c.status === "WAITING") {
         return {
           id: c.id,
@@ -137,9 +142,18 @@ export default function WarRoomScreen() {
     }
 
     claimMutation.mutate(selectedOffer.id, {
-      onSuccess: (res) => {
+      onSuccess: async (res) => {
         haptics.success();
-        setAcceptedConsultationId(res?.consultationId || res?.activeConsultation?.consultationId);
+        let resolvedId =
+          res?.consultationId || res?.activeConsultation?.consultationId;
+        if (!resolvedId) {
+          const refreshed = await consultationsQuery.refetch().catch(() => null);
+          const candidate = refreshed?.data?.find(
+            (c) => c.status === "WAITING" || c.status === "ACTIVE",
+          );
+          resolvedId = candidate?.id;
+        }
+        setAcceptedConsultationId(resolvedId);
         setView("accepted");
       },
       onError: (err: any) => {

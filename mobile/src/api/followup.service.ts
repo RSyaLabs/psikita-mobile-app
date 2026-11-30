@@ -94,10 +94,11 @@ export const followUpService = {
     const slotStart = slotStartOrId.includes("T")
       ? slotStartOrId
       : new Date().toISOString();
+    const deterministicSlotKey = slotStartOrId.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
     return apiRequest<{ success: boolean }>(`/follow-ups/${followUpId}/book`, {
       method: "POST",
       headers: {
-        "Idempotency-Key": `book-${followUpId}-${Date.now()}`,
+        "Idempotency-Key": `book-${followUpId}-${deterministicSlotKey}`,
       },
       body: JSON.stringify({ slotStart }),
       adapter: (v) => (isRecord(v) ? (v as any) : { success: true }),

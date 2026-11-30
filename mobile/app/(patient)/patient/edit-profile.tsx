@@ -21,6 +21,7 @@ import {
   savePendingDisplayName,
 } from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
+import { showPlatformAlert } from "@/utils/platformAlert";
 
 function formatBirthDateForDisplay(raw?: string): string {
   if (!raw) return "";
@@ -111,7 +112,7 @@ export default function EditProfileScreen() {
       }
 
       haptics.error();
-      Alert.alert(
+      showPlatformAlert(
         "Profil Belum Aktif",
         "Lengkapi data pasien awal melalui halaman onboarding sebelum memperbarui data diri.",
         [

@@ -20,6 +20,7 @@ import {
   useActiveConsultation,
   useConsultationNotes,
   useCreateSoapNote,
+  useJoinConsultation,
   useRoomMessages,
   useRoomRealtimeSync,
   useSendRoomMessage,
@@ -80,6 +81,7 @@ export default function PractitionerChatScreen() {
   const sendMessageMutation = useSendRoomMessage();
   const notesQuery = useConsultationNotes(activeConsultationId);
   const soapMutation = useCreateSoapNote();
+  const joinMutation = useJoinConsultation();
   const [guestMessages, setGuestMessages] = useState<
     Array<{ id: string; sender: "practitioner" | "patient"; text: string }>
   >([]);
@@ -89,9 +91,12 @@ export default function PractitionerChatScreen() {
     "Pasien Sesi";
 
   const pendingResultSummary = React.useMemo(() => {
-    const item = (consultationsQuery.data ?? []).find(
-      (c) => c.status === "FINISHED" && !c.note,
-    );
+    const item = (consultationsQuery.data ?? []).find((c) => {
+      if (c.status !== "FINISHED") return false;
+      const rs = c.resultStatus?.trim().toUpperCase();
+      if (rs === "SUBMITTED" || rs === "RESULT_SUBMITTED") return false;
+      return rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice);
+    });
     if (!item) return null;
     const rawTime = item.finishedAt || item.updatedAt || item.createdAt;
     const d = rawTime ? new Date(rawTime) : null;
@@ -140,7 +145,12 @@ export default function PractitionerChatScreen() {
           actionType: "session",
         };
       }
-      const needsResult = c.status === "FINISHED" && !c.note;
+      const rs = c.resultStatus?.trim().toUpperCase();
+      const needsResult =
+        c.status === "FINISHED" &&
+        rs !== "SUBMITTED" &&
+        rs !== "RESULT_SUBMITTED" &&
+        (rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice));
       return {
         id: c.id,
         patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
@@ -156,6 +166,10 @@ export default function PractitionerChatScreen() {
     haptics.light();
     setConsultationId(id);
     setActiveView("room");
+    const target = (consultationsQuery.data ?? []).find((c) => c.id === id);
+    if (!isGuest && target?.status === "WAITING") {
+      joinMutation.mutate(id);
+    }
   };
 
   const handleCompleteResult = (id: string) => {

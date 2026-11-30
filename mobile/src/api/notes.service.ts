@@ -116,4 +116,18 @@ export const notesService = {
       },
     );
   },
+
+  async finalizeNote(noteId: string, version?: number): Promise<NoteResponseDto> {
+    const normalizedNoteId = requireServerId(noteId, "noteId");
+    const response = await apiRequest<unknown>(
+      `/consultation/note/${encodeURIComponent(normalizedNoteId)}/finalize`,
+      {
+        method: "POST",
+        body: JSON.stringify(version !== undefined ? { version } : {}),
+        adapter: (v) => v,
+      },
+    );
+    const parsed = noteSchema.parse(response);
+    return noteAdapter(parsed.consultationId)(parsed);
+  },
 };

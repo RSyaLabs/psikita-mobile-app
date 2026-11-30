@@ -249,7 +249,7 @@ export function CompleteSessionResultView({
                   Durasi sesi
                 </Text>
                 <Text size="sm" bold className="text-foreground mt-0.5">
-                  50 menit
+                  60 menit
                 </Text>
               </Box>
               <Box className="flex-1 border border-dashed border-border rounded-xl p-3 bg-muted/30">

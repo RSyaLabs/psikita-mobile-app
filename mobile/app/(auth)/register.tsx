@@ -89,6 +89,7 @@ export default function RegisterScreen() {
     const mailPrefix = trimmedEmail
       .split("@")[0]
       .replace(/[^a-zA-Z0-9._-]/g, "")
+      .replace(/[._-]{2,}/g, "_")
       .replace(/^[._-]+|[._-]+$/g, "")
       .toLowerCase();
     const cleanUsername =
@@ -390,6 +391,20 @@ export default function RegisterScreen() {
                   >
                     <Text className="text-sm font-bold text-primary underline">
                       Masuk
+                    </Text>
+                  </Pressable>
+                </HStack>
+
+                <HStack space="xs" className="justify-center items-center pt-1">
+                  <Text className="text-sm text-muted-foreground font-medium">
+                    Psikolog / Psikiater?
+                  </Text>
+                  <Pressable
+                    onPress={() => router.push(ROUTES.PRACTITIONER.REGISTER as any)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Text className="text-sm font-bold text-primary underline">
+                      Daftar Mitra Praktisi
                     </Text>
                   </Pressable>
                 </HStack>

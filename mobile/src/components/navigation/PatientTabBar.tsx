@@ -54,7 +54,11 @@ export const PatientTabBar = React.memo(function PatientTabBar({
           return (
             <Pressable
               key={tab.id}
-              onPress={() => router.push(tab.route)}
+              onPress={() => {
+                if (!isActive) {
+                  router.replace(tab.route);
+                }
+              }}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={`Tab ${tab.label}`}

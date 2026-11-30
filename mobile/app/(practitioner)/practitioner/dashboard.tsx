@@ -34,9 +34,14 @@ export default function PractitionerDashboardScreen() {
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
 
   const consultationList = consultations ?? [];
-  const pendingResultSession = consultationList.find(
-    (c) => c.status === "FINISHED" && !c.note,
-  );
+  const isConsultationPendingResult = (c: (typeof consultationList)[number]) => {
+    if (c.status !== "FINISHED") return false;
+    const rs = c.resultStatus?.trim().toUpperCase();
+    if (rs === "SUBMITTED" || rs === "RESULT_SUBMITTED") return false;
+    if (rs === "PENDING_RESULT" || rs === "PENDING") return true;
+    return !c.note && !c.patientFacingAdvice;
+  };
+  const pendingResultSession = consultationList.find(isConsultationPendingResult);
   const nextActiveOrWaiting = consultationList.find(
     (c) => c.status === "ACTIVE" || c.status === "WAITING",
   );
@@ -168,6 +173,7 @@ export default function PractitionerDashboardScreen() {
       <PractitionerNotifModal
         isOpen={showNotifModal}
         onClose={() => setShowNotifModal(false)}
+        queueCount={isGuest ? undefined : (offersQuery.data?.length ?? 0)}
         onOpenWarRoom={() => {
           setShowNotifModal(false);
           router.push(ROUTES.PRACTITIONER.WAR_ROOM as any);

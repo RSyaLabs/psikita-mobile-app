@@ -33,7 +33,7 @@ export function MyCasesListView({
   return (
     <ScrollView
       className="flex-1 bg-[#FAF8F5]"
-      contentContainerStyle={{ padding: 24, gap: 18 }}
+      contentContainerStyle={{ padding: 24, paddingBottom: 120, gap: 18 }}
       showsVerticalScrollIndicator={false}
       testID="my-cases-list-scroll"
     >

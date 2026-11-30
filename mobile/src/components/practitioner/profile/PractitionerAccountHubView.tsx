@@ -8,6 +8,7 @@ export interface PractitionerAccountHubViewProps {
   fullName?: string;
   title?: string;
   avatarUrl?: string;
+  verificationStatus?: "VERIFIED" | "PENDING" | "REJECTED";
   strExpiryDate?: string;
   isReady?: boolean;
   bankStatus?: string;
@@ -25,6 +26,7 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
   fullName = "Mitra Praktisi",
   title = "Psikiater Klinis",
   avatarUrl,
+  verificationStatus = "VERIFIED",
   strExpiryDate = "-",
   isReady = true,
   bankStatus = "Menunggu verifikasi",
@@ -65,7 +67,22 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                   </Box>
                   <VStack className="flex-1">
                     <Text size="md" bold className="text-foreground">Pengajuan mitra</Text>
-                    <Text size="sm" className="text-emerald-600 font-medium">Disetujui</Text>
+                    <Text
+                      size="sm"
+                      className={
+                        verificationStatus === "REJECTED"
+                          ? "text-destructive font-medium"
+                          : verificationStatus === "PENDING"
+                            ? "text-amber-600 font-medium"
+                            : "text-emerald-600 font-medium"
+                      }
+                    >
+                      {verificationStatus === "REJECTED"
+                        ? "Perlu perbaikan"
+                        : verificationStatus === "PENDING"
+                          ? "Menunggu verifikasi"
+                          : "Disetujui"}
+                    </Text>
                   </VStack>
                 </HStack>
                 <Box className="w-6 h-6 rounded-full bg-emerald-500/15 items-center justify-center">

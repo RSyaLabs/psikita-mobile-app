@@ -118,14 +118,10 @@ export function RegisterStepRole({
           <HStack space="xs" className="items-center justify-between mb-1">
             <Brain
               size={20}
-              className={
-                practitionerType === "PSYCHOLOGIST"
-                  ? "text-primary"
-                  : "text-muted-foreground"
-              }
+              color={practitionerType === "PSYCHOLOGIST" ? "#4A3B6B" : "#75618E"}
             />
             {practitionerType === "PSYCHOLOGIST" && (
-              <CheckCircle2 size={16} className="text-primary" />
+              <CheckCircle2 size={16} color="#4A3B6B" />
             )}
           </HStack>
           <Text
