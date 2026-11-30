@@ -1,8 +1,10 @@
+import { useContext } from "react";
 import {
   useQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { AuthContext } from "@/hooks/useAuth";
 import {
   practitionerService,
 } from "@/api";
@@ -111,13 +113,39 @@ export function useChangeAvailability() {
 }
 
 /**
- * Hook to retrieve a specific practitioner by ID
+ * Hook to retrieve a specific practitioner by ID.
+ * When signed in as a patient (or if RBAC returns 403), reads from the public
+ * practitioner directory so patient screens never trigger a 403 console error.
  */
 export function usePractitioner(id?: string) {
+  const authContext = useContext(AuthContext);
+  const role = authContext?.user?.role;
   return useQuery({
-    queryKey: queryKeys.practitioner.detail(id),
-    queryFn: ({ signal }) =>
-      id ? callWithSignal(practitionerService.getById, signal, id) : null,
+    queryKey: [...queryKeys.practitioner.detail(id), role ?? "anon"] as const,
+    queryFn: async ({ signal }) => {
+      if (!id) return null;
+      if (role === "patient") {
+        const list = await callWithSignal(
+          practitionerService.getPractitioners,
+          signal,
+          { limit: 100 },
+        );
+        return list.data.find((p) => p.id === id) ?? null;
+      }
+      try {
+        return await callWithSignal(practitionerService.getById, signal, id);
+      } catch (err: unknown) {
+        if ((err as { statusCode?: number })?.statusCode === 403) {
+          const list = await callWithSignal(
+            practitionerService.getPractitioners,
+            signal,
+            { limit: 100 },
+          );
+          return list.data.find((p) => p.id === id) ?? null;
+        }
+        throw err;
+      }
+    },
     enabled: !!id,
     staleTime: 10 * 60 * 1000,
   });

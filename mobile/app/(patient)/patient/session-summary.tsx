@@ -13,6 +13,7 @@ import {
   useCarePlan,
   usePatientResultDetail,
   usePractitioner,
+  useMyFollowUps,
 } from "@/hooks/useApiQueries";
 import { haptics } from "@/utils/haptics";
 
@@ -40,6 +41,10 @@ export default function SessionSummaryScreen() {
   const notesQuery = useConsultationNotes(targetConsultationId, { enabled: false });
   const { data: carePlan } = useCarePlan(targetConsultationId, { enabled: false });
   const { data: resultDetail } = usePatientResultDetail(targetConsultationId);
+  const { data: myFollowUps } = useMyFollowUps();
+  const matchingFollowUp = myFollowUps?.find(
+    (f) => f.consultationId === targetConsultationId,
+  );
 
   // Toggle between Screen 46 ("completed") and Screen 47 ("result")
   const [activeView, setActiveView] = useState<"completed" | "result">(
@@ -119,7 +124,11 @@ export default function SessionSummaryScreen() {
           practitionerName={practitionerName}
           doctorNotes={doctorAdvice}
           carePlanItems={carePlanList}
-          followUpDeadline="Dalam 7 hari ke depan"
+          followUpDeadline={
+            matchingFollowUp?.recommendedIntervalDays
+              ? `Dalam ${matchingFollowUp.recommendedIntervalDays} hari ke depan`
+              : "-"
+          }
           onBack={() => setActiveView("completed")}
           onViewFullCarePlan={() => {
             haptics.selection();

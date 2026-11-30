@@ -137,7 +137,9 @@ export function ConsultationResultView({
               Psikolog menyarankan sesi lanjutan
             </Heading>
             <Text className="text-sm text-muted-foreground leading-relaxed mt-1">
-              Dengan psikolog yang sama. Jadwal bisa dipesan sampai {followUpDeadline}.
+              {followUpDeadline && followUpDeadline !== "-"
+                ? `Dengan psikolog yang sama. Jadwal bisa dipesan sampai ${followUpDeadline}.`
+                : "Dengan psikolog yang sama. Pilih jadwal sesi lanjutan bila disarankan."}
             </Text>
 
             {onViewFollowUpDetail && (

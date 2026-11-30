@@ -163,7 +163,9 @@ export const ProfessionalProfileView = React.memo(function ProfessionalProfileVi
                   <VStack className="flex-1 pr-2">
                     <Text size="md" bold className="text-foreground">{item.title}</Text>
                     <Text size="sm" className="text-muted-foreground">
-                      {/\d/.test(item.date) ? `Berlaku sampai ${item.date}` : `Status: ${item.date}`}
+                      {/^\d{2,4}[-/.]/.test(item.date)
+                        ? `Berlaku sampai ${item.date}`
+                        : `Status: ${item.date}`}
                     </Text>
                   </VStack>
                   <HStack space="xs" className="items-center bg-muted px-2.5 py-1 rounded-lg">

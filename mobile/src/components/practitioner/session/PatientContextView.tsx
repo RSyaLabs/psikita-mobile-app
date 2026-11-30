@@ -19,6 +19,7 @@ export interface PatientContextViewProps {
   chiefComplaint?: string;
   functionalImpact?: string;
   urgencyLevel?: string;
+  triageAnswers?: Array<{ label: string; value: string }>;
   onBack: () => void;
 }
 
@@ -28,6 +29,7 @@ export function PatientContextView({
   chiefComplaint = "Belum ada keluhan tertulis sebelum sesi",
   functionalImpact = "Belum ada catatan dampak fungsional",
   urgencyLevel = "Belum ditetapkan",
+  triageAnswers = [],
   onBack,
 }: PatientContextViewProps) {
   return (
@@ -109,34 +111,29 @@ export function PatientContextView({
           <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
             JAWABAN TRIASE
           </Heading>
-          <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                Gejala utama yang dirasakan
+          {triageAnswers.length > 0 ? (
+            <Box className="border border-border rounded-2xl bg-card overflow-hidden">
+              {triageAnswers.map((item, idx) => (
+                <React.Fragment key={`${item.label}-${idx}`}>
+                  {idx > 0 && <Box className="border-t border-dashed border-border" />}
+                  <VStack space="xs" className="p-3.5">
+                    <Text size="sm" className="text-muted-foreground">
+                      {item.label}
+                    </Text>
+                    <Text size="sm" className="text-foreground">
+                      {item.value}
+                    </Text>
+                  </VStack>
+                </React.Fragment>
+              ))}
+            </Box>
+          ) : (
+            <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
+              <Text size="sm" className="text-muted-foreground leading-relaxed">
+                Detail jawaban kuesioner triase pra-sesi belum tersedia pada endpoint ini atau pasien memilih praktisi secara langsung.
               </Text>
-              <Text size="sm" className="text-foreground">
-                Kecemasan berlebih saat menghadapi deadline dan susah tidur.
-              </Text>
-            </VStack>
-            <Box className="border-t border-dashed border-border" />
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                Berapa lama gejala dirasakan
-              </Text>
-              <Text size="sm" className="text-foreground">
-                Sekitar 3 minggu terakhir semakin memburuk.
-              </Text>
-            </VStack>
-            <Box className="border-t border-dashed border-border" />
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                Riwayat penanganan sebelumnya
-              </Text>
-              <Text size="sm" className="text-foreground">
-                Belum pernah konseling atau konsumsi obat penenang.
-              </Text>
-            </VStack>
-          </Box>
+            </Box>
+          )}
         </VStack>
 
         {/* Riwayat Sesi */}

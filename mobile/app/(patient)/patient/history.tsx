@@ -144,6 +144,7 @@ export default function HistoryScreen() {
               pathname: ROUTES.PATIENT.SESSION_SUMMARY,
               params: {
                 consultationId: selectedSession?.id || requestedId || (isGuest ? "detail-session" : ""),
+                ...(selectedSession?.resultAvailable ? { step: "result" } : {}),
                 ...(isGuest ? { guest: "true" } : {}),
               },
             } as never);

@@ -139,6 +139,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const session = parseServerSession(response);
       if (!session) {
+        const claims = decodeAccessToken(response.accessToken);
+        if (claims?.role === "ADMIN") {
+          throw new Error(
+            "Akun Admin hanya dapat mengakses Dashboard Admin Web dan tidak memiliki antarmuka di aplikasi seluler Pasien/Praktisi.",
+          );
+        }
         // The server issued a valid accessToken, but the contract documents no
         // user object on the login response and no endpoint that returns the
         // caller's role, so there is no way to learn whether this account is a

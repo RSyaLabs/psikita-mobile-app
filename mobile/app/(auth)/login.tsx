@@ -22,7 +22,12 @@ import {
   ScrollView,
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
-import { useAuth, getHomeRouteForResponse } from "@/hooks/useAuth";
+import {
+  useAuth,
+  getHomeRouteForResponse,
+  parseServerSession,
+} from "@/hooks/useAuth";
+import { decodeAccessToken } from "@/utils/jwt";
 import { useLogin } from "@/hooks/useApiQueries";
 import { ApiError, WEB_BASE_URL } from "@/api/client";
 
@@ -74,6 +79,22 @@ export default function LoginScreen() {
         password,
       });
 
+      const parsedSession = parseServerSession(response);
+      if (!parsedSession) {
+        const tokenClaims = decodeAccessToken(response.accessToken);
+        haptics.error();
+        if (tokenClaims?.role === "ADMIN") {
+          setLoginErrorMsg(
+            "Akun Admin hanya dapat mengakses Dashboard Admin Web dan tidak memiliki tampilan di aplikasi seluler Pasien/Praktisi.",
+          );
+        } else {
+          setLoginErrorMsg(
+            "Peran akun Anda tidak didukung pada aplikasi seluler ini.",
+          );
+        }
+        return;
+      }
+
       haptics.success();
       await acceptSession(response);
 
@@ -104,6 +125,12 @@ export default function LoginScreen() {
             err.message || "Gagal masuk ke akun. Silakan coba lagi.",
           );
         }
+      } else if (
+        err instanceof Error &&
+        err.message &&
+        !/network request failed|failed to fetch|timeout|aborted/i.test(err.message)
+      ) {
+        setLoginErrorMsg(err.message);
       } else {
         setLoginErrorMsg("Terjadi kendala jaringan saat menghubungi server.");
       }
