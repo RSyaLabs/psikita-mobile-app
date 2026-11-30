@@ -91,12 +91,17 @@ export default function PatientDashboard() {
   const isVerified = isKycVerifiedStatus(kycStatus?.status);
 
   // Active consultation state: Wireframe BR3
+  const waitingRoomStatus = waitingRoom?.status?.trim().toUpperCase();
   const isWaitingRoomActive = Boolean(
-    waitingRoom?.status &&
-      waitingRoom.status !== "CANCELLED" &&
-      waitingRoom.status !== "TIMEOUT" &&
-      waitingRoom.status !== "COMPLETED",
+    waitingRoomStatus &&
+      waitingRoomStatus !== "CANCELLED" &&
+      waitingRoomStatus !== "TIMEOUT" &&
+      waitingRoomStatus !== "COMPLETED",
   );
+  const isWaitingRoomMatched =
+    waitingRoomStatus === "AUTO_ALLOCATED" ||
+    waitingRoomStatus === "CLAIMED" ||
+    waitingRoomStatus === "MATCHED";
   const activeConsultation = activeConsultations?.[0];
   const hasActiveConsultation = isWaitingRoomActive || Boolean(activeConsultation);
 
@@ -371,7 +376,11 @@ export default function PatientDashboard() {
                       className="bg-primary/10 border border-primary/20 rounded-full px-3 py-1"
                     >
                       <BadgeText className="text-sm font-bold text-primary">
-                        {isWaitingRoomActive ? "Mencari psikolog" : "Sesi Aktif"}
+                        {isWaitingRoomActive
+                          ? isWaitingRoomMatched
+                            ? "Psikolog ditemukan"
+                            : "Mencari psikolog"
+                          : "Sesi Aktif"}
                       </BadgeText>
                     </Badge>
                   </HStack>
@@ -384,12 +393,16 @@ export default function PatientDashboard() {
                       className="text-foreground tracking-tight"
                     >
                       {isWaitingRoomActive
-                        ? "Kami sedang mencarikan psikolog untukmu"
+                        ? isWaitingRoomMatched
+                          ? "Psikolog sudah dialokasikan untukmu"
+                          : "Kami sedang mencarikan psikolog untukmu"
                         : "Sesi konsultasi Anda sedang berlangsung"}
                     </Heading>
                     <Text className="text-sm text-muted-foreground leading-relaxed">
                       {isWaitingRoomActive
-                        ? "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
+                        ? isWaitingRoomMatched
+                          ? "Buka status pencocokan untuk melanjutkan ke pembayaran atau memeriksa masa berlaku tiket."
+                          : "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
                         : "Tekan tombol di bawah untuk masuk ke ruang konsultasi."}
                     </Text>
                   </VStack>
@@ -398,8 +411,18 @@ export default function PatientDashboard() {
                   <HStack space="xs" className="w-full py-1">
                     <Box className="flex-1 h-1.5 rounded-full bg-primary" />
                     <Box className="flex-1 h-1.5 rounded-full bg-primary" />
-                    <Box className={`flex-1 h-1.5 rounded-full ${!isWaitingRoomActive ? "bg-primary" : "bg-border"}`} />
-                    <Box className="flex-1 h-1.5 rounded-full bg-border" />
+                    <Box
+                      className={`flex-1 h-1.5 rounded-full ${
+                        !isWaitingRoomActive || isWaitingRoomMatched
+                          ? "bg-primary"
+                          : "bg-border"
+                      }`}
+                    />
+                    <Box
+                      className={`flex-1 h-1.5 rounded-full ${
+                        !isWaitingRoomActive ? "bg-primary" : "bg-border"
+                      }`}
+                    />
                   </HStack>
 
                   <Button
@@ -415,7 +438,11 @@ export default function PatientDashboard() {
                     className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
                   >
                     <ButtonText className="text-primary-foreground font-bold text-base">
-                      {isWaitingRoomActive ? "Lihat Status Pencocokan" : "Masuk ke Sesi Konsultasi"}
+                      {isWaitingRoomActive
+                        ? isWaitingRoomMatched
+                          ? "Lanjutkan Pembayaran"
+                          : "Lihat Status Pencocokan"
+                        : "Masuk ke Sesi Konsultasi"}
                     </ButtonText>
                     <ArrowRight size={18} color="#FFFFFF" className="ml-1" />
                   </Button>

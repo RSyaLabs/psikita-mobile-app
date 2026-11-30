@@ -147,6 +147,11 @@ export default function PractitionerHistoryScreen() {
       <Box className="flex-1">
         {activeView === "earnings" && (
           <PractitionerEarningsView
+            transferredAmount="—"
+            recordedAmount="—"
+            withheldAmount="—"
+            eligibleAmount="—"
+            paidAmount="—"
             bankStatusLabel={bankStatusLabel}
             taxStatusLabel={taxStatusLabel}
             payoutAgreed={taxAgreed}

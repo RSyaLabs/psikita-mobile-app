@@ -80,7 +80,13 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                   </Box>
                   <VStack className="flex-1">
                     <Text size="md" bold className="text-foreground">Profil profesional, STR & SIP</Text>
-                    <Text size="sm" className="text-muted-foreground">Berlaku sampai {strExpiryDate}</Text>
+                    <Text size="sm" className="text-muted-foreground">
+                      {!strExpiryDate || strExpiryDate === "-"
+                        ? "Kredensial belum diatur"
+                        : /\d/.test(strExpiryDate)
+                          ? `Berlaku sampai ${strExpiryDate}`
+                          : `Status kredensial: ${strExpiryDate}`}
+                    </Text>
                   </VStack>
                 </HStack>
                 <ChevronRight size={18} color="#75618E" />

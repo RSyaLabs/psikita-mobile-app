@@ -154,6 +154,8 @@ export default function MatchingScreen() {
     }
   };
 
+  const [ticketExpiredError, setTicketExpiredError] = React.useState<string | null>(null);
+
   const room = waitingRoom.data;
   const showMatchedPreview = isGuest && params.state === "matched";
   const showOfflinePreview = isGuest && params.state === "offline";
@@ -186,6 +188,31 @@ export default function MatchingScreen() {
         c.practitionerId === resolvedPractitionerId,
     );
   }, [patientConsultations.data, resolvedPractitionerId]);
+
+  const isDeadlinePassed = Boolean(
+    !isGuest &&
+      matchingDetail.data?.deadlineAt &&
+      !existingWaitingConsultation?.id &&
+      Number.isFinite(Date.parse(matchingDetail.data.deadlineAt)) &&
+      Date.parse(matchingDetail.data.deadlineAt) < Date.now(),
+  );
+  const isTicketExpired = Boolean(ticketExpiredError || isDeadlinePassed);
+
+  const handleRestartTriage = async () => {
+    setIsCancelling(true);
+    haptics.medium();
+    try {
+      if (room?.matchingRequestId) {
+        await matchingService.cancelMatchingRequest(room.matchingRequestId).catch(() => {});
+      }
+    } finally {
+      setIsCancelling(false);
+      router.replace({
+        pathname: ROUTES.PATIENT.TRIAGE,
+        params: { mode: "triage" },
+      } as never);
+    }
+  };
 
   const resolvedDoctorName =
     room?.assignedDoctor?.name ||
@@ -264,6 +291,15 @@ export default function MatchingScreen() {
         },
         onError: (err: unknown) => {
           haptics.error();
+          if (
+            err instanceof ApiError &&
+            err.statusCode === 400 &&
+            /expired|kedaluwarsa|CONSULTATION_INVALID_MATCHING/i.test(
+              `${err.message} ${err.error ?? ""} ${JSON.stringify(err.details ?? "")}`,
+            )
+          ) {
+            setTicketExpiredError(err.message);
+          }
           toast.show({
             placement: "top",
             render: ({ id }) => (
@@ -651,28 +687,59 @@ export default function MatchingScreen() {
               </Card>
 
               {/* Primary Action Button */}
-              <VStack space="xs" className="w-full mt-2">
-                <Button
-                  size="lg"
-                  isDisabled={!canRequestConsultation || createConsultation.isPending || matchingDetail.isLoading}
-                  onPress={handleCreateConsultation}
-                  className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
-                >
-                  {createConsultation.isPending || matchingDetail.isLoading ? (
-                    <ButtonSpinner />
-                  ) : (
-                    <>
-                      <ButtonText className="text-white font-bold text-base mr-1">
-                        Lanjut ke Pembayaran
-                      </ButtonText>
-                      <ButtonIcon as={ArrowRight} color="#FFFFFF" />
-                    </>
-                  )}
-                </Button>
-                <Text size="sm" className="text-muted-foreground text-center mt-1">
-                  Belum ada biaya sampai kamu menyelesaikan pembayaran.
-                </Text>
-              </VStack>
+              {isTicketExpired ? (
+                <VStack space="sm" className="w-full mt-2">
+                  <Card className="bg-amber-50 border border-amber-200 rounded-xl p-4 gap-1.5">
+                    <Text size="sm" bold className="text-amber-900">
+                      Tiket Pencocokan Sudah Kedaluwarsa
+                    </Text>
+                    <Text size="sm" className="text-amber-800 leading-relaxed">
+                      {ticketExpiredError ||
+                        "Batas waktu alokasi psikolog untuk permintaan ini telah berakhir. Silakan mulai pencarian psikolog baru."}
+                    </Text>
+                  </Card>
+                  <Button
+                    size="lg"
+                    isDisabled={isCancelling}
+                    onPress={handleRestartTriage}
+                    className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
+                  >
+                    {isCancelling ? (
+                      <ButtonSpinner color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <ButtonText className="text-white font-bold text-base mr-1">
+                          Cari Psikolog Ulang
+                        </ButtonText>
+                        <ButtonIcon as={ArrowRight} color="#FFFFFF" />
+                      </>
+                    )}
+                  </Button>
+                </VStack>
+              ) : (
+                <VStack space="xs" className="w-full mt-2">
+                  <Button
+                    size="lg"
+                    isDisabled={!canRequestConsultation || createConsultation.isPending || matchingDetail.isLoading}
+                    onPress={handleCreateConsultation}
+                    className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
+                  >
+                    {createConsultation.isPending || matchingDetail.isLoading ? (
+                      <ButtonSpinner />
+                    ) : (
+                      <>
+                        <ButtonText className="text-white font-bold text-base mr-1">
+                          Lanjut ke Pembayaran
+                        </ButtonText>
+                        <ButtonIcon as={ArrowRight} color="#FFFFFF" />
+                      </>
+                    )}
+                  </Button>
+                  <Text size="sm" className="text-muted-foreground text-center mt-1">
+                    Belum ada biaya sampai kamu menyelesaikan pembayaran.
+                  </Text>
+                </VStack>
+              )}
 
               <Button
                 variant="outline"

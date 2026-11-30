@@ -154,13 +154,53 @@ const scheduleItemResponseSchema = z
   })
   .passthrough();
 
+const scheduleSlotSchema = z
+  .object({
+    startTime: z.string(),
+    endTime: z.string(),
+    isAvailable: z.boolean().optional().default(true),
+    reason: z.string().optional(),
+  })
+  .passthrough();
+
 const schedulesOverviewAdapter = zodAdapter(
-  z
-    .object({
-      schedules: z.array(scheduleItemResponseSchema),
-      exceptions: z.array(z.record(z.string(), z.unknown())).optional().default([]),
-    })
-    .passthrough(),
+  z.union([
+    z
+      .object({
+        schedules: z.array(scheduleItemResponseSchema),
+        exceptions: z
+          .array(z.record(z.string(), z.unknown()))
+          .optional()
+          .default([]),
+      })
+      .passthrough(),
+    z
+      .object({
+        practitionerId: z.string().optional(),
+        date: z.string().optional(),
+        timezone: z.string().optional().default("Asia/Jakarta"),
+        slots: z.array(scheduleSlotSchema),
+      })
+      .passthrough()
+      .transform((data) => ({
+        schedules: data.slots.map((slot, idx) => ({
+          id: `${data.practitionerId ?? "prac"}-${idx}-${slot.startTime}`,
+          dayOfWeek: (() => {
+            if (!data.date) return 1;
+            const parsed = new Date(`${data.date}T00:00:00Z`);
+            if (Number.isNaN(parsed.getTime())) return 1;
+            const day = parsed.getUTCDay();
+            return day === 0 ? 7 : day;
+          })(),
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          timezone: data.timezone || "Asia/Jakarta",
+          isActive: slot.isAvailable,
+          type: "WAR_ROOM_DUTY",
+        })),
+        exceptions: [],
+      })),
+  ]),
 );
 
 const replaceSchedulesAdapter = zodAdapter(
@@ -227,9 +267,14 @@ export const practitionerService = {
   },
 
   /**
-   * Ambil jadwal mingguan praktisi saat ini
+   * Ambil jadwal mingguan / ketersediaan praktisi saat ini.
+   * Jika practitionerId diberikan, gunakan endpoint `/practitioner/:id/schedules`
+   * karena route `/practitioner/me/schedules` GET di BE staging tertangkap route `:id/schedules`.
    */
-  async getMySchedules(signal?: AbortSignal): Promise<{
+  async getMySchedules(
+    practitionerIdOrSignal?: string | AbortSignal,
+    maybeSignal?: AbortSignal,
+  ): Promise<{
     schedules: Array<{
       id: string;
       dayOfWeek: number;
@@ -241,7 +286,19 @@ export const practitionerService = {
     }>;
     exceptions: Array<Record<string, unknown>>;
   }> {
-    return apiRequest("/practitioner/me/schedules", {
+    const practitionerId =
+      typeof practitionerIdOrSignal === "string" && practitionerIdOrSignal.trim()
+        ? practitionerIdOrSignal.trim()
+        : undefined;
+    const signal =
+      typeof practitionerIdOrSignal === "string"
+        ? maybeSignal
+        : practitionerIdOrSignal;
+    const path = practitionerId
+      ? `/practitioner/${encodeURIComponent(practitionerId)}/schedules`
+      : "/practitioner/me/schedules";
+
+    return apiRequest(path, {
       method: "GET",
       signal,
       adapter: schedulesOverviewAdapter,

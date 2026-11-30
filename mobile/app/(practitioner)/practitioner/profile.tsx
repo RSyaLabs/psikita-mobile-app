@@ -94,10 +94,10 @@ export default function PractitionerProfileScreen() {
   }, [params.day]);
 
   useEffect(() => {
-    if (isGuest || !user) return;
+    if (isGuest || !user || !profile?.id) return;
     let mounted = true;
     practitionerService
-      .getMySchedules()
+      .getMySchedules(profile.id)
       .then((res) => {
         if (!mounted || !Array.isArray(res?.schedules) || res.schedules.length === 0) {
           return;
@@ -113,13 +113,14 @@ export default function PractitionerProfileScreen() {
     return () => {
       mounted = false;
     };
-  }, [isGuest, user]);
+  }, [isGuest, user, profile?.id]);
 
   const fullName =
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
+  const roleLabel =
+    profile?.type === "PSYCHIATRIST" ? "Psikiater Klinis" : "Psikolog Klinis";
   const title =
-    profile?.title ||
-    (profile?.type === "PSYCHIATRIST" ? "Psikiater Klinis" : "Psikolog Klinis");
+    profile?.title && profile.title !== fullName ? profile.title : roleLabel;
   const avatarUrl = avatarData?.avatarUrl;
 
   const persistWeeklySchedules = async (updated: DaySchedule[]) => {
