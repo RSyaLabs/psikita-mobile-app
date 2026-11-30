@@ -13,22 +13,29 @@ import {
 } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
+export interface AssessmentAnswerRow {
+  question: string;
+  answer: string;
+}
+
 export interface AssessmentAnswersViewProps {
   instrumentName?: string;
   patientName?: string;
   completionTime?: string;
   totalScore?: string;
   interpretation?: string;
+  answers?: AssessmentAnswerRow[];
   onTransferToNotes: () => void;
   onBack: () => void;
 }
 
 export function AssessmentAnswersView({
-  instrumentName = "GAD-7 (Kecemasan)",
-  patientName = "Pasien Sesi",
-  completionTime = "10 menit lalu",
-  totalScore = "14 / 21",
-  interpretation = "Kecemasan Sedang",
+  instrumentName = "Belum ada asesmen terisi",
+  patientName = "Pasien",
+  completionTime = "-",
+  totalScore = "-",
+  interpretation = "Belum tersedia",
+  answers = [],
   onTransferToNotes,
   onBack,
 }: AssessmentAnswersViewProps) {
@@ -75,32 +82,27 @@ export function AssessmentAnswersView({
             JAWABAN
           </Heading>
           <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                1. Merasa gugup, cemas, atau gelisah
-              </Text>
-              <Text size="sm" bold className="text-foreground">
-                Lebih dari separuh hari
-              </Text>
-            </VStack>
-            <Box className="border-t border-dashed border-border" />
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                2. Tidak mampu mengendalikan rasa khawatir
-              </Text>
-              <Text size="sm" bold className="text-foreground">
-                Hampir setiap hari
-              </Text>
-            </VStack>
-            <Box className="border-t border-dashed border-border" />
-            <VStack space="xs" className="p-3.5">
-              <Text size="sm" className="text-muted-foreground">
-                3. Mengkhawatirkan berbagai hal berlebihan
-              </Text>
-              <Text size="sm" bold className="text-foreground">
-                Beberapa hari
-              </Text>
-            </VStack>
+            {answers.length === 0 ? (
+              <Box className="p-4">
+                <Text size="sm" className="text-muted-foreground">
+                  Belum ada jawaban asesmen yang dikirimkan pasien untuk sesi ini.
+                </Text>
+              </Box>
+            ) : (
+              answers.map((row, idx) => (
+                <React.Fragment key={`${row.question}-${idx}`}>
+                  {idx > 0 && <Box className="border-t border-dashed border-border" />}
+                  <VStack space="xs" className="p-3.5">
+                    <Text size="sm" className="text-muted-foreground">
+                      {idx + 1}. {row.question}
+                    </Text>
+                    <Text size="sm" bold className="text-foreground">
+                      {row.answer}
+                    </Text>
+                  </VStack>
+                </React.Fragment>
+              ))
+            )}
           </Box>
         </VStack>
 

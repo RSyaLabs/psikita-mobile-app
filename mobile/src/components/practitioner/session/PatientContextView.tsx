@@ -23,11 +23,11 @@ export interface PatientContextViewProps {
 }
 
 export function PatientContextView({
-  patientName = "Pasien Sesi",
-  patientBio = "28 tahun · Perempuan · Pasien baru",
-  chiefComplaint = "Kecemasan, gangguan tidur",
-  functionalImpact = "Sulit konsentrasi kerja & insomnia",
-  urgencyLevel = "Sedang (Acuity 3)",
+  patientName = "Pasien",
+  patientBio = "Data profil pasien sedang dimuat atau belum dilengkapi",
+  chiefComplaint = "Belum ada keluhan tertulis sebelum sesi",
+  functionalImpact = "Belum ada catatan dampak fungsional",
+  urgencyLevel = "Belum ditetapkan",
   onBack,
 }: PatientContextViewProps) {
   return (

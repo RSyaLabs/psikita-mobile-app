@@ -10,7 +10,7 @@ import {
   type SessionItem,
 } from "@/components/patient/history";
 import { PatientTabBar } from "@/components/navigation/PatientTabBar";
-import { usePatientConsultations } from "@/hooks/useApiQueries";
+import { usePatientConsultations, useMyFollowUps } from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
 
@@ -40,6 +40,7 @@ export default function HistoryScreen() {
   }, [params.step]);
 
   const consultations = usePatientConsultations();
+  const followUpsQuery = useMyFollowUps();
   const sessionData = consultations.data ?? [];
 
   // Map API consultations to SessionItem if available
@@ -170,39 +171,95 @@ export default function HistoryScreen() {
       {/* View 3: Screen 54 (RW3 · Jadwal mendatang & ubah jadwal) */}
       {currentView === "upcoming" && (
         <UpcomingScheduleView
+          upcomingSessions={[
+            ...(sessionData
+              .filter((c) => c.status === "ACTIVE" || c.status === "WAITING")
+              .map((c) => {
+                const raw = c.startedAt || c.createdAt;
+                const d = raw ? new Date(raw) : null;
+                return {
+                  id: c.id,
+                  practitionerName: c.practitionerName || "Psikolog Sesi",
+                  dateLabel:
+                    d && !Number.isNaN(d.getTime())
+                      ? d.toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "Jadwal terkonfirmasi",
+                  statusLabel:
+                    c.status === "ACTIVE" ? "Sedang berlangsung" : "Terkonfirmasi",
+                };
+              })),
+            ...((followUpsQuery.data ?? [])
+              .filter((f) => f.status === "SCHEDULED")
+              .map((f) => {
+                const d = f.scheduledDate ? new Date(f.scheduledDate) : null;
+                return {
+                  id: f.consultationId || f.id,
+                  practitionerName: f.practitionerName || "Psikolog Pendamping",
+                  dateLabel:
+                    d && !Number.isNaN(d.getTime())
+                      ? d.toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "Sesi lanjutan terkonfirmasi",
+                  statusLabel: "Terkonfirmasi",
+                };
+              })),
+          ]}
+          pendingPayments={(followUpsQuery.data ?? [])
+            .filter((f) => f.status === "PENDING")
+            .map((f) => ({
+              id: f.consultationId || f.id,
+              title: f.practitionerName
+                ? `Sesi lanjutan · ${f.practitionerName}`
+                : "Rekomendasi Sesi Lanjutan",
+              subtitle: f.reason || "Menunggu pembayaran · ketuk untuk menjadwalkan",
+            }))}
           onBack={() => {
             haptics.light();
             setCurrentView("list");
           }}
-          onEnterSession={() => {
+          onEnterSession={(sessionId) => {
             haptics.medium();
             router.push({
               pathname: ROUTES.PATIENT.CHAT_ROOM,
               params: {
                 consultationId:
-                  selectedSession?.id || activeSessionItem?.id || requestedId || (isGuest ? "upcoming-confirmed" : ""),
+                  sessionId || selectedSession?.id || activeSessionItem?.id || requestedId || (isGuest ? "upcoming-confirmed" : ""),
                 ...(isGuest ? { guest: "true" } : {}),
               },
             } as never);
           }}
-          onReschedule={() => {
+          onReschedule={(sessionId) => {
             haptics.medium();
             router.push({
               pathname: ROUTES.PATIENT.FOLLOW_UPS,
               params: {
                 step: "picker",
-                ...(selectedSession?.id ? { consultationId: selectedSession.id } : {}),
+                ...((sessionId || selectedSession?.id) ? { consultationId: sessionId || selectedSession?.id } : {}),
                 ...(isGuest ? { guest: "true" } : {}),
               },
             } as never);
           }}
-          onPayPendingSession={() => {
+          onPayPendingSession={(itemId) => {
             haptics.medium();
             router.push({
-              pathname: ROUTES.PATIENT.PAYMENT_REGULAR,
+              pathname: ROUTES.PATIENT.FOLLOW_UPS,
               params: {
-                consultationId:
-                  selectedSession?.id || activeSessionItem?.id || requestedId || (isGuest ? "pending-order" : ""),
+                step: "picker",
+                ...((itemId || selectedSession?.id || activeSessionItem?.id || requestedId)
+                  ? {
+                      consultationId:
+                        itemId || selectedSession?.id || activeSessionItem?.id || requestedId,
+                    }
+                  : {}),
                 ...(isGuest ? { guest: "true" } : {}),
               },
             } as never);

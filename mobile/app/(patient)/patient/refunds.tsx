@@ -28,7 +28,7 @@ export default function PatientRefundsScreen() {
     params.step === "status" ? "status" : "request",
   );
   const [referenceNumber, setReferenceNumber] = useState(params.caseId || "");
-  const [submissionDate, setSubmissionDate] = useState("Hari ini · 14:15 WIB");
+  const [submissionDate, setSubmissionDate] = useState("-");
 
   useEffect(() => {
     setCurrentStep(params.step === "status" ? "status" : "request");
@@ -42,6 +42,22 @@ export default function PatientRefundsScreen() {
 
   const requestMutation = useRequestRefundMutation();
   const { data: refundDetail } = useRefundCaseQuery(params.caseId);
+
+  useEffect(() => {
+    if (refundDetail?.createdAt) {
+      const d = new Date(refundDetail.createdAt);
+      if (!Number.isNaN(d.getTime())) {
+        setSubmissionDate(
+          d.toLocaleString("id-ID", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
+      }
+    }
+  }, [refundDetail?.createdAt]);
 
   const handleSubmitRefund = async (_reason: string, _details: string) => {
     if (isGuest) {

@@ -20,6 +20,7 @@ export type PrescriptionOption = "none" | "referral" | "prescription";
 export interface ClinicalDecisionViewProps {
   initialDiagnosis?: string;
   initialPrescriptionOption?: PrescriptionOption;
+  suggestedCodes?: Array<{ code: string; label: string; description?: string | null }>;
   onSave: (data: { diagnosis: string; prescriptionOption: PrescriptionOption }) => void;
   onCancel: () => void;
 }
@@ -31,8 +32,9 @@ const PRESCRIPTION_OPTIONS: Array<{ id: PrescriptionOption; label: string }> = [
 ];
 
 export function ClinicalDecisionView({
-  initialDiagnosis = "F41.1 Generalized Anxiety Disorder dengan insomnia sekunder",
+  initialDiagnosis = "",
   initialPrescriptionOption = "none",
+  suggestedCodes,
   onSave,
   onCancel,
 }: ClinicalDecisionViewProps) {
@@ -40,8 +42,17 @@ export function ClinicalDecisionView({
   const [prescriptionOption, setPrescriptionOption] =
     useState<PrescriptionOption>(initialPrescriptionOption);
 
+  const codeOptions =
+    suggestedCodes && suggestedCodes.length > 0
+      ? suggestedCodes.map((item) => ({
+          code: item.code,
+          label: item.label || item.description || item.code,
+        }))
+      : CLINICAL_CONSTANTS.ICD_10_CODES;
+
   const handleSelectIcd = (code: string) => {
-    const desc = getIcd10Description(code);
+    const matched = codeOptions.find((item) => item.code === code);
+    const desc = matched?.label || getIcd10Description(code);
     if (desc) {
       setDiagnosis(`${code} ${desc}`);
     }
@@ -87,7 +98,7 @@ export function ClinicalDecisionView({
 
           {/* Quick ICD-10 Chips */}
           <HStack space="xs" className="flex-wrap gap-1.5 my-1">
-            {CLINICAL_CONSTANTS.ICD_10_CODES.map((item) => (
+            {codeOptions.map((item) => (
               <Pressable
                 key={item.code}
                 accessibilityRole="button"

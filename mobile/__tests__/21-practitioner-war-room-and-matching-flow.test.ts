@@ -82,8 +82,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
       const content = fs.readFileSync(file, "utf-8");
       expect(content).toContain("Ringkasan kasus");
       expect(content).toContain("KELUHAN UTAMA");
-      expect(content).toContain("Kecemasan");
-      expect(content).toContain("Gangguan tidur");
+      expect(content).toContain("{chiefComplaint}");
       expect(content).toContain("Dampak fungsional");
       expect(content).toContain("Kompetensi dibutuhkan");
       expect(content).toContain("Format layanan");

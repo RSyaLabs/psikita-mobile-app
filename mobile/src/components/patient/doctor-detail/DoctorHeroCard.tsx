@@ -29,12 +29,12 @@ export function DoctorHeroCard({
   doctorExp,
   doctorReviews,
   doctorRating,
-  sipNumber = "Praktisi Terverifikasi • SIP Kemenkes",
+  sipNumber = "Praktisi Terverifikasi",
 }: DoctorHeroCardProps) {
   const displayExp =
-    doctorExp && doctorExp !== "Belum tersedia" ? doctorExp : "Tersertifikasi";
+    doctorExp && doctorExp !== "Belum tersedia" ? doctorExp : "-";
   const displayRating =
-    doctorRating && doctorRating !== "Belum tersedia" ? doctorRating : "5.0";
+    doctorRating && doctorRating !== "Belum tersedia" ? doctorRating : "-";
   const displayReviews =
     doctorReviews && doctorReviews !== "Belum tersedia"
       ? `(${doctorReviews} ulasan)`

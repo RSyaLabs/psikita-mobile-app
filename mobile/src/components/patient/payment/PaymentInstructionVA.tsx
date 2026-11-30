@@ -27,8 +27,8 @@ export interface PaymentInstructionVAProps {
 
 export function PaymentInstructionVA({
   bankName = "BANK BCA",
-  vaNumber = "8277 0812 3456 7890",
-  amount = 154000,
+  vaNumber = "-",
+  amount = 0,
   deadlineText = "-",
   onPaid,
   onChangeMethod,

@@ -16,21 +16,40 @@ import {
 } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 
+export interface UpcomingScheduleItem {
+  id: string;
+  practitionerName: string;
+  dateLabel: string;
+  statusLabel: string;
+}
+
+export interface PendingSchedulePaymentItem {
+  id: string;
+  title: string;
+  subtitle: string;
+}
+
 export interface UpcomingScheduleViewProps {
+  upcomingSessions?: UpcomingScheduleItem[];
+  pendingPayments?: PendingSchedulePaymentItem[];
   onBack: () => void;
-  onEnterSession: () => void;
-  onReschedule: () => void;
-  onPayPendingSession: () => void;
+  onEnterSession: (sessionId?: string) => void;
+  onReschedule: (sessionId?: string) => void;
+  onPayPendingSession: (itemId?: string) => void;
   onContactSupport: () => void;
 }
 
 export function UpcomingScheduleView({
+  upcomingSessions = [],
+  pendingPayments = [],
   onBack,
   onEnterSession,
   onReschedule,
   onPayPendingSession,
   onContactSupport,
 }: UpcomingScheduleViewProps) {
+  const primaryUpcoming = upcomingSessions[0];
+  const primaryPending = pendingPayments[0];
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -59,55 +78,71 @@ export function UpcomingScheduleView({
       </HStack>
 
       {/* Confirmed Schedule Card (Wireframe RW3) */}
-      <Card
-        testID="confirmed-schedule-card"
-        className="border-[2.5px] border-foreground rounded-2xl p-4 bg-card gap-2.5"
-      >
-        <Box className="self-start">
-          <Badge
-            variant="outline"
-            className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
-          >
-            <BadgeText className="text-foreground text-sm font-bold">
-              Terkonfirmasi
-            </BadgeText>
-          </Badge>
-        </Box>
+      {primaryUpcoming ? (
+        <Card
+          testID="confirmed-schedule-card"
+          className="border-[2.5px] border-foreground rounded-2xl p-4 bg-card gap-2.5"
+        >
+          <Box className="self-start">
+            <Badge
+              variant="outline"
+              className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
+            >
+              <BadgeText className="text-foreground text-sm font-bold">
+                {primaryUpcoming.statusLabel || "Terkonfirmasi"}
+              </BadgeText>
+            </Badge>
+          </Box>
 
-        <VStack space="xs">
-          <Text size="md" bold className="text-foreground text-[17px] font-bold">
-            Belum ada jadwal terkonfirmasi
-          </Text>
-          <Text size="sm" className="text-muted-foreground text-sm">
-            Jadwal sesi lanjutan yang sudah dibayar akan tampil di sini.
-          </Text>
-        </VStack>
+          <VStack space="xs">
+            <Text size="md" bold className="text-foreground text-[17px] font-bold">
+              {primaryUpcoming.practitionerName}
+            </Text>
+            <Text size="sm" className="text-muted-foreground text-sm">
+              {primaryUpcoming.dateLabel}
+            </Text>
+          </VStack>
 
-        <VStack space="sm" className="pt-2">
-          <Button
-            testID="btn-masuk-sesi"
-            size="lg"
-            onPress={onEnterSession}
-            className="h-[52px] w-full rounded-xl bg-foreground border-[1.5px] border-foreground items-center justify-center"
-          >
-            <ButtonText className="text-background text-base font-semibold">
-              Masuk Sesi
-            </ButtonText>
-          </Button>
+          <VStack space="sm" className="pt-2">
+            <Button
+              testID="btn-masuk-sesi"
+              size="lg"
+              onPress={() => onEnterSession(primaryUpcoming.id)}
+              className="h-[52px] w-full rounded-xl bg-foreground border-[1.5px] border-foreground items-center justify-center"
+            >
+              <ButtonText className="text-background text-base font-semibold">
+                Masuk Sesi
+              </ButtonText>
+            </Button>
 
-          <Button
-            testID="btn-ubah-jadwal"
-            variant="outline"
-            size="lg"
-            onPress={onReschedule}
-            className="h-[52px] w-full rounded-xl border-[1.5px] border-foreground items-center justify-center bg-card"
-          >
-            <ButtonText className="text-foreground text-base font-semibold">
-              Ubah Jadwal
-            </ButtonText>
-          </Button>
-        </VStack>
-      </Card>
+            <Button
+              testID="btn-ubah-jadwal"
+              variant="outline"
+              size="lg"
+              onPress={() => onReschedule(primaryUpcoming.id)}
+              className="h-[52px] w-full rounded-xl border-[1.5px] border-foreground items-center justify-center bg-card"
+            >
+              <ButtonText className="text-foreground text-base font-semibold">
+                Ubah Jadwal
+              </ButtonText>
+            </Button>
+          </VStack>
+        </Card>
+      ) : (
+        <Card
+          testID="confirmed-schedule-card"
+          className="border-[1.5px] border-border rounded-2xl p-4 bg-card gap-2"
+        >
+          <VStack space="xs">
+            <Text size="md" bold className="text-foreground text-[17px] font-bold">
+              Belum ada jadwal terkonfirmasi
+            </Text>
+            <Text size="sm" className="text-muted-foreground text-sm">
+              Jadwal konsultasi aktif atau sesi lanjutan yang sudah terkonfirmasi akan tampil di sini.
+            </Text>
+          </VStack>
+        </Card>
+      )}
 
       {/* Reschedule Policy Section (Wireframe RW3) */}
       <VStack space="xs">
@@ -127,27 +162,38 @@ export function UpcomingScheduleView({
           SESI BERIKUTNYA
         </Text>
         <Card className="border-[1.5px] border-border rounded-xl bg-card overflow-hidden">
-          <Pressable
-            testID="btn-bayar-pending"
-            onPress={onPayPendingSession}
-            accessibilityRole="button"
-            accessibilityLabel="Bayar sesi mendatang"
-            className="flex-row items-center justify-between min-h-[68px] px-4 py-3"
-          >
-            <VStack space="xs" className="flex-1 pr-3">
+          {primaryPending ? (
+            <Pressable
+              testID="btn-bayar-pending"
+              onPress={() => onPayPendingSession(primaryPending.id)}
+              accessibilityRole="button"
+              accessibilityLabel="Bayar sesi mendatang"
+              className="flex-row items-center justify-between min-h-[68px] px-4 py-3"
+            >
+              <VStack space="xs" className="flex-1 pr-3">
+                <Text size="md" bold className="text-foreground text-[15px] font-bold">
+                  {primaryPending.title}
+                </Text>
+                <Text size="sm" className="text-muted-foreground text-sm">
+                  {primaryPending.subtitle}
+                </Text>
+              </VStack>
+              <HStack space="xs" className="items-center">
+                <Text size="sm" bold className="text-foreground font-semibold">
+                  Bayar ›
+                </Text>
+              </HStack>
+            </Pressable>
+          ) : (
+            <Box className="px-4 py-3.5">
               <Text size="md" bold className="text-foreground text-[15px] font-bold">
                 Belum ada pembayaran tertunda
               </Text>
-              <Text size="sm" className="text-muted-foreground text-sm">
-                Menunggu pembayaran · ketuk untuk melihat atau melanjutkan
+              <Text size="sm" className="text-muted-foreground text-sm mt-0.5">
+                Menunggu pembayaran untuk sesi lanjutan atau tagihan baru akan tampil di sini.
               </Text>
-            </VStack>
-            <HStack space="xs" className="items-center">
-              <Text size="sm" bold className="text-foreground font-semibold">
-                Bayar ›
-              </Text>
-            </HStack>
-          </Pressable>
+            </Box>
+          )}
         </Card>
       </VStack>
 

@@ -20,6 +20,8 @@ export interface CompleteSessionResultViewProps {
   initialDiagnosis?: string;
   initialAdvice?: string;
   initialNeedFollowUp?: boolean;
+  prescriptionOption?: "none" | "referral" | "prescription";
+  cdssAlerts?: Array<{ id: string; severity: string; message: string }>;
   hasCarePlan?: boolean;
   isSubmitting?: boolean;
   onOpenClinicalDecision: () => void;
@@ -35,10 +37,12 @@ export interface CompleteSessionResultViewProps {
 
 export function CompleteSessionResultView({
   patientName = "Pasien Sesi",
-  initialDiagnosis = "F41.1 Generalized Anxiety Disorder dengan insomnia sekunder",
-  initialAdvice = "Latih teknik relaksasi pernapasan saat menjelang tidur. Batasi paparan layar gawai 1 jam sebelum istirahat malam.",
+  initialDiagnosis = "",
+  initialAdvice = "",
   initialNeedFollowUp = true,
-  hasCarePlan = true,
+  prescriptionOption = "none",
+  cdssAlerts = [],
+  hasCarePlan = false,
   isSubmitting = false,
   onOpenClinicalDecision,
   onOpenCarePlan,
@@ -86,6 +90,17 @@ export function CompleteSessionResultView({
             Sesi sudah selesai. Pasien belum menerima hasil sampai kamu mengirimnya.
           </Text>
         </Card>
+
+        {cdssAlerts.length > 0 && (
+          <Card className="border border-amber-500/50 rounded-2xl p-3.5 bg-amber-500/10 gap-1">
+            <Text size="sm" bold className="text-amber-900 uppercase tracking-wider">
+              Peringatan Klinis ({cdssAlerts.length})
+            </Text>
+            <Text size="sm" className="text-foreground leading-relaxed">
+              {cdssAlerts[0].message}
+            </Text>
+          </Card>
+        )}
 
         {/* Progress Bar */}
         <VStack space="xs" className="gap-2">
@@ -171,7 +186,11 @@ export function CompleteSessionResultView({
                 <Check size={14} color="#ffffff" strokeWidth={3} />
               </Box>
               <Text size="sm" className="text-foreground flex-1">
-                Resep / rujukan: tidak diperlukan
+                {prescriptionOption === "prescription"
+                  ? "Resep / rujukan: resep dokter terkait"
+                  : prescriptionOption === "referral"
+                    ? "Resep / rujukan: rujukan profesional lain"
+                    : "Resep / rujukan: tidak diperlukan"}
               </Text>
             </HStack>
             <Pressable

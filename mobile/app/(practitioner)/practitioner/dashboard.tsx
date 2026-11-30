@@ -11,6 +11,7 @@ import {
   useConsultations,
   useMatchingOffers,
   usePayoutBankAccountQuery,
+  usePatientsMap,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -34,6 +35,9 @@ export default function PractitionerDashboardScreen() {
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
 
   const consultationList = consultations ?? [];
+  const { getPatientName } = usePatientsMap(
+    consultationList.map((c) => c.patientId),
+  );
   const isConsultationPendingResult = (c: (typeof consultationList)[number]) => {
     if (c.status !== "FINISHED") return false;
     const rs = c.resultStatus?.trim().toUpperCase();
@@ -95,7 +99,7 @@ export default function PractitionerDashboardScreen() {
         isAvailable={isOnline}
         pendingResultTitle={
           pendingResultSession
-            ? `Hasil sesi ${pendingResultSession.patientName || `#${pendingResultSession.patientId.slice(-4)}`} belum dikirim`
+            ? `Hasil sesi ${getPatientName(pendingResultSession.patientId, pendingResultSession.patientName)} belum dikirim`
             : nextActiveOrWaiting
               ? `${consultationList.filter((c) => c.status === "WAITING" || c.status === "ACTIVE").length} sesi aktif / terjadwal`
               : "Belum ada hasil tertunda"
@@ -117,7 +121,7 @@ export default function PractitionerDashboardScreen() {
         offerCount={isGuest ? undefined : (offersQuery.data?.length ?? 0)}
         nextSessionLabel={
           nextActiveOrWaiting
-            ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Terjadwal"} · Pasien #${nextActiveOrWaiting.patientId.slice(-4)}`
+            ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Terjadwal"} · ${getPatientName(nextActiveOrWaiting.patientId, nextActiveOrWaiting.patientName)}`
             : "Belum ada sesi aktif — ketuk untuk lihat daftar sesi"
         }
         incomeSummaryLabel={`${completedCount} sesi selesai · ${bankLabel}`}

@@ -128,8 +128,7 @@ describe("Tahap 14.5: Ketersediaan, Jam Praktik, Akun & Profil Profesional (Scre
       expect(content).toContain("Nama tampilan");
       expect(content).toContain("Bio singkat");
       expect(content).toContain("KEAHLIAN");
-      expect(content).toContain("Kecemasan");
-      expect(content).toContain("Tidur");
+      expect(content).toContain("initialSpecialties");
       expect(content).toContain("Tambah");
       expect(content).toContain("KREDENSIAL");
       expect(content).toContain("STR");

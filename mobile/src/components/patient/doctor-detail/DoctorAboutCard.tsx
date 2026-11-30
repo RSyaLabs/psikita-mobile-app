@@ -7,12 +7,8 @@ interface DoctorAboutCardProps {
 }
 
 export function DoctorAboutCard({
-  aboutText = "Berpengalaman luas dalam penanganan gangguan kecemasan menyeluruh (GAD), episode depresi mayor, insomnia, dan evaluasi pengobatan medis psikiatri berbasis bukti (evidence-based). Mengedepankan ruang bicara yang aman, hangat, dan tanpa penghakiman.",
-  tags = [
-    "Terapi Kognitif Perilaku (CBT)",
-    "Mindfulness Klinis",
-    "Farmakoterapi",
-  ],
+  aboutText = "Informasi latar belakang praktisi akan ditampilkan saat tersedia dari server.",
+  tags = [],
 }: DoctorAboutCardProps) {
   return (
     <VStack space="xs" className="mt-4">
@@ -23,15 +19,17 @@ export function DoctorAboutCard({
         <Text size="sm" className="text-muted-foreground font-medium leading-relaxed">
           {aboutText}
         </Text>
-        <HStack space="xs" className="mt-3 flex-wrap gap-1.5">
-          {tags.map((tag) => (
-            <Box key={tag} className="bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/15">
-              <Text size="sm" className="text-primary font-semibold">
-                {tag}
-              </Text>
-            </Box>
-          ))}
-        </HStack>
+        {tags.length > 0 && (
+          <HStack space="xs" className="mt-3 flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <Box key={tag} className="bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/15">
+                <Text size="sm" className="text-primary font-semibold">
+                  {tag}
+                </Text>
+              </Box>
+            ))}
+          </HStack>
+        )}
       </Box>
     </VStack>
   );

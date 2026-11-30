@@ -40,6 +40,7 @@ import {
   useWaitingRoomStatus,
   useMatchingRequest,
   usePatientConsultations,
+  usePractitioners,
   useStartDiditVerification,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
@@ -179,6 +180,20 @@ export default function MatchingScreen() {
     matchingDetail.data?.practitionerId ||
     undefined;
 
+  const practitionersDirectory = usePractitioners();
+
+  const practitionerFromHistory = React.useMemo(() => {
+    const list = patientConsultations.data ?? [];
+    if (!resolvedPractitionerId) return undefined;
+    return list.find((c) => c.practitionerId === resolvedPractitionerId);
+  }, [patientConsultations.data, resolvedPractitionerId]);
+
+  const practitionerFromDirectory = React.useMemo(() => {
+    if (!resolvedPractitionerId) return undefined;
+    const items = practitionersDirectory.data?.data ?? [];
+    return items.find((p) => p.id === resolvedPractitionerId);
+  }, [practitionersDirectory.data?.data, resolvedPractitionerId]);
+
   const existingWaitingConsultation = React.useMemo(() => {
     const list = patientConsultations.data ?? [];
     if (!resolvedPractitionerId) return undefined;
@@ -216,14 +231,27 @@ export default function MatchingScreen() {
 
   const resolvedDoctorName =
     room?.assignedDoctor?.name ||
-    existingWaitingConsultation?.practitionerName ||
+    practitionerFromDirectory?.fullName ||
+    practitionerFromHistory?.practitionerName ||
     "Psikolog Mitra SeraPhany";
   const resolvedDoctorTitle =
     room?.assignedDoctor?.title ||
-    existingWaitingConsultation?.practitionerSpecialization ||
+    practitionerFromDirectory?.specialization ||
+    practitionerFromHistory?.practitionerSpecialization ||
     (matchingDetail.data?.requiredLevel
       ? `Kompetensi ${matchingDetail.data.requiredLevel.replace("_", " ").toUpperCase()}`
       : "Psikolog Klinis Terverifikasi");
+  const resolvedDoctorRating =
+    typeof room?.assignedDoctor?.rating === "number" && room.assignedDoctor.rating > 0
+      ? room.assignedDoctor.rating
+      : typeof practitionerFromDirectory?.rating === "number" &&
+          practitionerFromDirectory.rating > 0
+        ? practitionerFromDirectory.rating
+        : undefined;
+  const resolvedSessionDuration =
+    existingWaitingConsultation?.durationMinutes ??
+    practitionerFromHistory?.durationMinutes ??
+    60;
 
   const canRequestConsultation = Boolean(
     !waitingRoom.isError &&
@@ -635,12 +663,18 @@ export default function MatchingScreen() {
                       {resolvedDoctorTitle}
                     </Text>
                     <HStack space="xs" className="items-center mt-0.5">
-                      <Star size={14} color="#D97706" fill="#D97706" />
-                      <Text size="sm" bold className="text-foreground font-semibold">
-                        {room?.assignedDoctor?.rating?.toFixed(1) || "4.9"}
-                      </Text>
+                      {resolvedDoctorRating !== undefined && (
+                        <>
+                          <Star size={14} color="#D97706" fill="#D97706" />
+                          <Text size="sm" bold className="text-foreground font-semibold">
+                            {resolvedDoctorRating.toFixed(1)}
+                          </Text>
+                        </>
+                      )}
                       <Text size="sm" className="text-muted-foreground font-medium">
-                        • ✓ Kredensial terverifikasi
+                        {resolvedDoctorRating !== undefined
+                          ? "• ✓ Kredensial terverifikasi"
+                          : "✓ Kredensial terverifikasi"}
                       </Text>
                     </HStack>
                   </VStack>
@@ -673,7 +707,7 @@ export default function MatchingScreen() {
                     Durasi
                   </Text>
                   <Text size="sm" className="font-semibold text-foreground">
-                    45 Menit
+                    {resolvedSessionDuration} Menit
                   </Text>
                 </HStack>
                 <HStack space="sm" className="justify-between items-center py-1">

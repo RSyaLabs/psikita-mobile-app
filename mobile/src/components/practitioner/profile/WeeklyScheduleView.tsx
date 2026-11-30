@@ -104,21 +104,6 @@ export const WeeklyScheduleView = React.memo(function WeeklyScheduleView({
             ))
           )}
 
-          <Box className="border border-border bg-card rounded-2xl overflow-hidden">
-            <Box className="p-4 flex-row items-center justify-between bg-muted/20">
-              <HStack space="sm" className="items-center flex-1">
-                <Box className="w-10 h-10 rounded-xl bg-muted items-center justify-center">
-                  <Calendar size={18} color="#75618E" />
-                </Box>
-                <VStack>
-                    <Text size="md" bold className="text-foreground">15.00</Text>
-                    <Text size="sm" className="text-muted-foreground font-medium">Slot kosong</Text>
-                  </VStack>
-                </HStack>
-                <Text size="sm" className="text-muted-foreground italic">Tersedia</Text>
-              </Box>
-            </Box>
-
           <Box className="border border-dashed border-muted-foreground/40 bg-muted/30 rounded-2xl p-4">
             <Text size="sm" className="text-foreground font-medium leading-relaxed">
               Perubahan jadwal oleh pasien muncul sebagai notifikasi.

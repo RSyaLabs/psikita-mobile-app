@@ -14,7 +14,7 @@ export interface ChatHeaderBarProps {
 
 export function ChatHeaderBar({
   practitionerName = "Psikolog Sesi",
-  timeRemaining = "32:10",
+  timeRemaining = "--:--",
   onBack,
   onOpenOvertime,
   onVoiceCall,

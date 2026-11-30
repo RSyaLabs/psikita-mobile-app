@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Camera, ChevronLeft, Lock, Plus } from "lucide-react-native";
+import React, { useState, useEffect } from "react";
+import { Camera, ChevronLeft, Lock, Plus, X } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, Input, InputField, Textarea, TextareaInput, Avatar, AvatarFallbackText, AvatarImage, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 import { getInitials } from "@/utils/format";
@@ -21,7 +21,7 @@ export interface ProfessionalProfileViewProps {
 export const ProfessionalProfileView = React.memo(function ProfessionalProfileView({
   initialName = "",
   initialBio = "",
-  initialSpecialties = ["Kecemasan", "Tidur"],
+  initialSpecialties = [],
   strExpiryDate = "-",
   sipExpiryDate = "-",
   avatarUrl,
@@ -34,11 +34,38 @@ export const ProfessionalProfileView = React.memo(function ProfessionalProfileVi
   const [displayName, setDisplayName] = useState(initialName);
   const [bio, setBio] = useState(initialBio);
   const [specialties, setSpecialties] = useState<string[]>(initialSpecialties);
+  const [newSpecialty, setNewSpecialty] = useState("");
+  const [isAddingSpecialty, setIsAddingSpecialty] = useState(false);
+
+  useEffect(() => {
+    setDisplayName(initialName);
+  }, [initialName]);
+
+  useEffect(() => {
+    setBio(initialBio);
+  }, [initialBio]);
+
+  useEffect(() => {
+    setSpecialties(initialSpecialties);
+  }, [initialSpecialties]);
 
   const handleAddSpecialty = () => {
     haptics.selection();
-    const newTag = "Depresi";
-    if (!specialties.includes(newTag)) setSpecialties((prev) => [...prev, newTag]);
+    const trimmed = newSpecialty.trim();
+    if (!isAddingSpecialty) {
+      setIsAddingSpecialty(true);
+      return;
+    }
+    if (trimmed && !specialties.includes(trimmed)) {
+      setSpecialties((prev) => [...prev, trimmed]);
+    }
+    setNewSpecialty("");
+    setIsAddingSpecialty(false);
+  };
+
+  const handleRemoveSpecialty = (spec: string) => {
+    haptics.selection();
+    setSpecialties((prev) => prev.filter((item) => item !== spec));
   };
 
   const handleSave = () => {
@@ -89,15 +116,40 @@ export const ProfessionalProfileView = React.memo(function ProfessionalProfileVi
             <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider px-1 font-semibold">KEAHLIAN</Text>
             <HStack space="xs" className="flex-wrap gap-2 pt-1">
               {specialties.map((spec) => (
-                <Box key={spec} className="border border-primary bg-primary/10 px-3.5 py-1.5 rounded-full">
+                <Pressable
+                  key={spec}
+                  onPress={() => handleRemoveSpecialty(spec)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hapus keahlian ${spec}`}
+                  className="border border-primary bg-primary/10 px-3 py-1.5 rounded-full flex-row items-center gap-1.5"
+                >
                   <Text size="sm" bold className="text-primary font-bold">{spec}</Text>
-                </Box>
+                  <X size={12} color="#4A3B6B" />
+                </Pressable>
               ))}
+              {specialties.length === 0 && !isAddingSpecialty && (
+                <Text size="sm" className="text-muted-foreground self-center mr-1">
+                  Belum ada keahlian ditambahkan.
+                </Text>
+              )}
               <Pressable onPress={handleAddSpecialty} accessibilityRole="button" accessibilityLabel="Tambah keahlian baru" className="border border-dashed border-muted-foreground/50 bg-card px-3.5 py-1.5 rounded-full flex-row items-center active:bg-muted">
                 <Plus size={14} color="#75618E" />
-                <Text size="sm" bold className="text-muted-foreground font-semibold ml-1">Tambah</Text>
+                <Text size="sm" bold className="text-muted-foreground font-semibold ml-1">
+                  {isAddingSpecialty ? "Simpan Tag" : "Tambah"}
+                </Text>
               </Pressable>
             </HStack>
+            {isAddingSpecialty && (
+              <Input className="border border-border rounded-xl h-11 bg-card mt-1.5">
+                <InputField
+                  value={newSpecialty}
+                  onChangeText={setNewSpecialty}
+                  onSubmitEditing={handleAddSpecialty}
+                  placeholder="Contoh: Kecemasan, CBT, Manajemen Stres"
+                  className="text-foreground text-sm px-3"
+                />
+              </Input>
+            )}
           </VStack>
 
           <VStack space="xs">
@@ -110,7 +162,9 @@ export const ProfessionalProfileView = React.memo(function ProfessionalProfileVi
                 <Pressable key={item.title} onPress={() => { haptics.selection(); if (onVerifyCredentials) onVerifyCredentials(); }} accessibilityRole="button" accessibilityLabel={item.label} className={`p-4 flex-row items-center justify-between active:bg-muted ${idx > 0 ? "border-t border-dashed border-border" : ""}`}>
                   <VStack className="flex-1 pr-2">
                     <Text size="md" bold className="text-foreground">{item.title}</Text>
-                    <Text size="sm" className="text-muted-foreground">Berlaku sampai {item.date}</Text>
+                    <Text size="sm" className="text-muted-foreground">
+                      {/\d/.test(item.date) ? `Berlaku sampai ${item.date}` : `Status: ${item.date}`}
+                    </Text>
                   </VStack>
                   <HStack space="xs" className="items-center bg-muted px-2.5 py-1 rounded-lg">
                     <Lock size={12} color="#75618E" />

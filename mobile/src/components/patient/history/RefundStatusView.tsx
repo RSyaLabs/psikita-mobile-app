@@ -30,7 +30,7 @@ export function RefundStatusView({
   onContactSupport,
   onReturnToSessions,
   referenceNumber = "-",
-  submissionDate = "Hari ini · 14:15 WIB",
+  submissionDate = "-",
   requestedAmount = "-",
 }: RefundStatusViewProps) {
   return (

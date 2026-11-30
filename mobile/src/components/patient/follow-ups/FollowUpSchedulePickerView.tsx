@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { ArrowLeft } from "lucide-react-native";
 import {
   Box,
@@ -12,6 +12,7 @@ import {
   ScrollView,
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
+import type { FollowUpSlotDto } from "@/api/followup.service";
 
 interface DateOption {
   id: string;
@@ -24,6 +25,9 @@ interface DateOption {
 export interface FollowUpSchedulePickerViewProps {
   practitionerName?: string;
   sessionDuration?: string;
+  availableSlots?: FollowUpSlotDto[];
+  isLoadingSlots?: boolean;
+  onDateChange?: (isoDate: string) => void;
   onProceedToCheckout: (selectedDate: string, selectedTime: string, isoDate?: string) => void;
   onDismiss: () => void;
 }
@@ -31,33 +35,60 @@ export interface FollowUpSchedulePickerViewProps {
 export function FollowUpSchedulePickerView({
   practitionerName = "Psikolog Pendamping",
   sessionDuration = "50 menit",
+  availableSlots,
+  isLoadingSlots = false,
+  onDateChange,
   onProceedToCheckout,
   onDismiss,
 }: FollowUpSchedulePickerViewProps) {
-  const dateOptions: DateOption[] = Array.from({ length: 5 }, (_, idx) => {
-    const d = new Date();
-    d.setDate(d.getDate() + idx + 1);
-    const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    return {
-      id: `d-${idx + 1}`,
-      dayName: dayNames[d.getDay()],
-      dayNumber: String(d.getDate()),
-      fullDate: d.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
+  const dateOptions: DateOption[] = useMemo(
+    () =>
+      Array.from({ length: 5 }, (_, idx) => {
+        const d = new Date();
+        d.setDate(d.getDate() + idx + 1);
+        const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return {
+          id: `d-${idx + 1}`,
+          dayName: dayNames[d.getDay()],
+          dayNumber: String(d.getDate()),
+          fullDate: d.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
+          isoDate: `${yyyy}-${mm}-${dd}`,
+        };
       }),
-      isoDate: `${yyyy}-${mm}-${dd}`,
-    };
-  });
+    [],
+  );
 
-  const timeSlots = ["09.00", "10.00", "11.00", "14.00", "15.00", "19.00"];
+  const timeSlots = useMemo(() => {
+    if (availableSlots === undefined) {
+      return ["09.00", "10.00", "11.00", "14.00", "15.00", "19.00"];
+    }
+    return availableSlots
+      .filter((s) => s.isAvailable !== false)
+      .map((s) => {
+        const raw = s.startTime.includes("T")
+          ? s.startTime.slice(11, 16)
+          : s.startTime.slice(0, 5);
+        return raw.replace(":", ".");
+      });
+  }, [availableSlots]);
 
   const [selectedDateId, setSelectedDateId] = useState<string>("d-1");
-  const [selectedTime, setSelectedTime] = useState<string>("10.00");
+  const [selectedTime, setSelectedTime] = useState<string>(timeSlots[0] || "");
+
+  useEffect(() => {
+    if (timeSlots.length > 0 && !timeSlots.includes(selectedTime)) {
+      setSelectedTime(timeSlots[0]);
+    } else if (timeSlots.length === 0) {
+      setSelectedTime("");
+    }
+  }, [timeSlots, selectedTime]);
 
   const selectedDateObj =
     dateOptions.find((d) => d.id === selectedDateId) || dateOptions[0];
@@ -65,6 +96,10 @@ export function FollowUpSchedulePickerView({
   const handleSelectDate = (id: string) => {
     haptics.selection();
     setSelectedDateId(id);
+    const picked = dateOptions.find((d) => d.id === id);
+    if (picked) {
+      onDateChange?.(picked.isoDate);
+    }
   };
 
   const handleSelectTime = (time: string) => {
@@ -176,35 +211,49 @@ export function FollowUpSchedulePickerView({
           >
             PILIH JAM (WIB)
           </Heading>
-          <Box className="flex-row flex-wrap gap-2.5">
-            {timeSlots.map((time) => {
-              const isSelected = time === selectedTime;
-              return (
-                <Pressable
-                  key={time}
-                  onPress={() => handleSelectTime(time)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Jam ${time} WIB`}
-                  accessibilityState={{ selected: isSelected }}
-                  className={`w-[31%] min-h-[52px] rounded-2xl items-center justify-center border ${
-                    isSelected
-                      ? "bg-muted border-[2.5px] border-primary"
-                      : "bg-card border-border active:bg-muted"
-                  }`}
-                >
-                  <Text
-                    className={`text-base ${
+          {isLoadingSlots ? (
+            <Box className="border border-border bg-card rounded-2xl p-4">
+              <Text className="text-sm text-muted-foreground">
+                Memuat slot jadwal praktisi...
+              </Text>
+            </Box>
+          ) : timeSlots.length === 0 ? (
+            <Box className="border border-dashed border-border bg-card rounded-2xl p-4">
+              <Text className="text-sm text-muted-foreground">
+                Belum ada slot jadwal tersedia pada tanggal ini. Pilih tanggal lain atau hubungi admin.
+              </Text>
+            </Box>
+          ) : (
+            <Box className="flex-row flex-wrap gap-2.5">
+              {timeSlots.map((time) => {
+                const isSelected = time === selectedTime;
+                return (
+                  <Pressable
+                    key={time}
+                    onPress={() => handleSelectTime(time)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Jam ${time} WIB`}
+                    accessibilityState={{ selected: isSelected }}
+                    className={`w-[31%] min-h-[52px] rounded-2xl items-center justify-center border ${
                       isSelected
-                        ? "font-bold text-primary"
-                        : "font-semibold text-foreground"
+                        ? "bg-muted border-[2.5px] border-primary"
+                        : "bg-card border-border active:bg-muted"
                     }`}
                   >
-                    {time}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </Box>
+                    <Text
+                      className={`text-base ${
+                        isSelected
+                          ? "font-bold text-primary"
+                          : "font-semibold text-foreground"
+                      }`}
+                    >
+                      {time}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </Box>
+          )}
         </VStack>
 
         {/* Info Callout */}
@@ -217,7 +266,9 @@ export function FollowUpSchedulePickerView({
         {/* Bottom Actions */}
         <VStack space="xs" className="mt-auto pb-6">
           <Button
+            isDisabled={!selectedTime}
             onPress={() => {
+              if (!selectedTime) return;
               haptics.selection();
               onProceedToCheckout(
                 selectedDateObj.fullDate,

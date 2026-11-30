@@ -1,5 +1,6 @@
 import {
   useQuery,
+  useQueries,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -90,4 +91,60 @@ export function usePatientResultDetail(consultationId?: string) {
       patientService.getResultDetail(consultationId!, signal),
     enabled: Boolean(consultationId),
   });
+}
+
+/**
+ * Retrieve patient profile by ID (used by practitioners in session/cases/diagnosis).
+ */
+export function usePatient(patientId?: string) {
+  const normalizedId = patientId?.trim() || "";
+  return useQuery({
+    queryKey: queryKeys.patient.detail(normalizedId),
+    queryFn: ({ signal }) => patientService.getById(normalizedId, signal),
+    enabled: Boolean(normalizedId),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * Batch-resolve unique patient IDs into cached PatientResponseDto records so
+ * practitioner lists render real patient names ("Nadia Putri", "Sari Dewi") instead of "#0101".
+ */
+export function usePatientsMap(patientIds: Array<string | undefined | null>) {
+  const uniqueIds = Array.from(
+    new Set(
+      patientIds
+        .map((id) => (typeof id === "string" ? id.trim() : ""))
+        .filter(Boolean),
+    ),
+  );
+
+  const results = useQueries({
+    queries: uniqueIds.map((id) => ({
+      queryKey: queryKeys.patient.detail(id),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        patientService.getById(id, signal),
+      staleTime: 10 * 60 * 1000,
+      retry: false,
+    })),
+  });
+
+  const patientsById: Record<string, Awaited<ReturnType<typeof patientService.getById>>> = {};
+  uniqueIds.forEach((id, idx) => {
+    const data = results[idx]?.data;
+    if (data) {
+      patientsById[id] = data;
+    }
+  });
+
+  const getPatientName = (id?: string | null, explicitName?: string | null) => {
+    if (explicitName && explicitName.trim()) return explicitName.trim();
+    const cleanId = id?.trim() || "";
+    const resolved = cleanId ? patientsById[cleanId]?.fullName : undefined;
+    if (resolved && resolved.trim()) return resolved.trim();
+    return cleanId ? `Pasien #${cleanId.slice(-4)}` : "Pasien";
+  };
+
+  return { patientsById, getPatientName };
 }

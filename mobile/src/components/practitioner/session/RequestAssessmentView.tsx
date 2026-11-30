@@ -12,28 +12,36 @@ import {
 } from "@/components/ui";
 import { ArrowLeft, CheckCircle2, Circle } from "lucide-react-native";
 
-export interface RequestAssessmentViewProps {
-  onSendAssessment: (instrumentId: string) => void;
-  onCancel: () => void;
-}
-
-interface AssessmentInstrument {
+export interface AssessmentInstrument {
   id: string;
   name: string;
   duration: string;
 }
 
-const INSTRUMENTS: AssessmentInstrument[] = [
-  { id: "gad7", name: "GAD-7 (Kecemasan)", duration: "5 menit · 7 pertanyaan" },
-  { id: "phq9", name: "PHQ-9 (Depresi)", duration: "5 menit · 9 pertanyaan" },
-  { id: "dass21", name: "DASS-21 (Depresi, Cemas, Stres)", duration: "10 menit · 21 pertanyaan" },
+export interface RequestAssessmentViewProps {
+  instruments?: AssessmentInstrument[];
+  onSendAssessment: (instrumentId: string) => void;
+  onCancel: () => void;
+}
+
+const DEFAULT_INSTRUMENTS: AssessmentInstrument[] = [
+  { id: "PHQ9", name: "PHQ-9 (Depresi)", duration: "9 pertanyaan" },
+  { id: "DASS21", name: "DASS-21 (Depresi, Cemas, Stres)", duration: "21 pertanyaan" },
 ];
 
 export function RequestAssessmentView({
+  instruments,
   onSendAssessment,
   onCancel,
 }: RequestAssessmentViewProps) {
-  const [selectedId, setSelectedId] = useState<string>("gad7");
+  const list = instruments && instruments.length > 0 ? instruments : DEFAULT_INSTRUMENTS;
+  const [selectedId, setSelectedId] = useState<string>(list[0]?.id ?? "PHQ9");
+
+  React.useEffect(() => {
+    if (list.length > 0 && !list.some((item) => item.id === selectedId)) {
+      setSelectedId(list[0].id);
+    }
+  }, [list, selectedId]);
 
   return (
     <Box className="flex-1 bg-background">
@@ -66,7 +74,7 @@ export function RequestAssessmentView({
             PILIH INSTRUMEN
           </Heading>
           <VStack space="sm" className="gap-2.5">
-            {INSTRUMENTS.map((inst) => {
+            {list.map((inst) => {
               const isSelected = selectedId === inst.id;
               return (
                 <Pressable

@@ -157,6 +157,23 @@ export const patientService = {
   },
 
   /**
+   * Profil Pasien berdasarkan ID (accessible for practitioner / admin per BE CASL)
+   */
+  async getById(
+    patientId: string,
+    signal?: AbortSignal,
+  ): Promise<PatientResponseDto> {
+    const id = requireServerId(patientId, "patientId");
+    return apiRequest<PatientResponseDto>(
+      `/patient/${encodeURIComponent(id)}`,
+      {
+        adapter: patientDtoAdapter,
+        signal,
+      },
+    );
+  },
+
+  /**
    * Ambil daftar pasien terdaftar (admin)
    */
   async getPatients(

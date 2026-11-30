@@ -66,11 +66,11 @@ export function CareTeamModal({ isOpen, onClose }: CareTeamModalProps) {
               <HStack space="sm" className="items-center mb-1">
                 <Phone size={16} className="text-secondary" />
                 <Text size="sm" bold className="text-foreground">
-                  Hotline WhatsApp Care Team
+                  Pusat Bantuan Care Team
                 </Text>
               </HStack>
-              <Text size="sm" className="text-muted-foreground font-mono pl-6">
-                0811-9988-7766
+              <Text size="sm" className="text-muted-foreground pl-6">
+                Hubungi tim melalui email support@seraphany.id
               </Text>
             </Box>
 

@@ -19,10 +19,13 @@ import { practitionerService } from "@/api/practitioner.service";
 import { ApiError } from "@/api/client";
 import {
   usePractitionerProfile,
+  usePractitionerCompetencyProfile,
+  useUpdatePractitionerCompetencyProfile,
   useMyAvatar,
   useStartPractitionerVerification,
   useConsultations,
   usePayoutBankAccountQuery,
+  usePatientsMap,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
@@ -59,16 +62,23 @@ export default function PractitionerProfileScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ view?: string; day?: string; guest?: string }>();
   const isGuest = params.guest === "true";
+  const [activeView, setActiveView] = useState<ProfileActiveView>(
+    (params.view as ProfileActiveView) || "account-hub",
+  );
   const { data: profile, refetch: refetchProfile } = usePractitionerProfile();
+  const { data: competencyData } = usePractitionerCompetencyProfile(
+    !isGuest && activeView === "profil-profesional" ? profile?.id : undefined,
+  );
+  const updateCompetencyMutation = useUpdatePractitionerCompetencyProfile();
   const { data: avatarData } = useMyAvatar();
   const { data: consultations } = useConsultations();
+  const { getPatientName } = usePatientsMap(
+    (consultations ?? []).map((c) => c.patientId),
+  );
   const { data: bankData } = usePayoutBankAccountQuery();
   const { user, signOut } = useAuth();
   const startPractitionerVerification = useStartPractitionerVerification();
 
-  const [activeView, setActiveView] = useState<ProfileActiveView>(
-    (params.view as ProfileActiveView) || "account-hub",
-  );
   const [selectedDay, setSelectedDay] = useState<string>(
     params.day || "Senin",
   );
@@ -233,12 +243,12 @@ export default function PractitionerProfileScreen() {
                 minute: "2-digit",
               })
             : "09.00",
-          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          patientName: getPatientName(c.patientId, c.patientName),
           subtitle: c.status === "ACTIVE" ? "Sesi aktif" : "Sesi terjadwal",
           status: "confirmed" as const,
         };
       });
-  }, [consultations]);
+  }, [consultations, getPatientName]);
 
   const bankStatusText =
     bankData?.status === "VERIFIED"
@@ -345,12 +355,36 @@ export default function PractitionerProfileScreen() {
       {activeView === "profil-profesional" && (
         <ProfessionalProfileView
           initialName={fullName}
+          initialBio={
+            typeof competencyData?.bio === "string" ? competencyData.bio : ""
+          }
+          initialSpecialties={
+            Array.isArray(competencyData?.specialties)
+              ? competencyData.specialties.filter((s: unknown): s is string => typeof s === "string")
+              : profile?.specialization
+                ? [profile.specialization]
+                : []
+          }
+          strExpiryDate={
+            profile?.strNumber
+              ? profile.verificationStatus === "VERIFIED"
+                ? `Terverifikasi (${profile.strNumber})`
+                : `Menunggu tinjauan (${profile.strNumber})`
+              : "Belum dilengkapi"
+          }
+          sipExpiryDate={
+            profile?.sippNumber
+              ? profile.verificationStatus === "VERIFIED"
+                ? `Terverifikasi (${profile.sippNumber})`
+                : `Menunggu tinjauan (${profile.sippNumber})`
+              : "Belum dilengkapi"
+          }
           avatarUrl={avatarUrl}
           onBack={() => setActiveView("account-hub")}
           onCancel={() => setActiveView("account-hub")}
           onVerifyCredentials={handleVerifyCredentials}
           onChangePhoto={() => setShowPhotoModal(true)}
-          onSave={async ({ displayName }) => {
+          onSave={async ({ displayName, bio, specialties }) => {
             if (isGuest) {
               Alert.alert("Profil Disimpan", `Profil profesional ${displayName} diperbarui.`);
               setActiveView("account-hub");
@@ -363,7 +397,17 @@ export default function PractitionerProfileScreen() {
             try {
               await practitionerService.updateProfile(profile.id, {
                 fullNameWithTitle: displayName.trim(),
+                ...(specialties[0] ? { specialization: specialties[0] } : {}),
               });
+              await updateCompetencyMutation
+                .mutateAsync({
+                  practitionerId: profile.id,
+                  dto: {
+                    bio: bio.trim(),
+                    specialties,
+                  },
+                })
+                .catch(() => {});
               await refetchProfile();
               haptics.success();
               Alert.alert(

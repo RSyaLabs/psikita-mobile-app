@@ -122,3 +122,44 @@ export function usePractitioner(id?: string) {
     staleTime: 10 * 60 * 1000,
   });
 }
+
+export function usePractitionerCompetencyProfile(
+  practitionerId?: string,
+  options?: { enabled?: boolean },
+) {
+  const id = practitionerId?.trim() || "";
+  return useQuery({
+    queryKey: [...queryKeys.practitioner.detail(id), "competency"] as const,
+    queryFn: async ({ signal }) => {
+      try {
+        return await practitionerService.getCompetencyProfile(id, signal);
+      } catch (err: unknown) {
+        if ((err as { statusCode?: number })?.statusCode === 404) {
+          return null;
+        }
+        throw err;
+      }
+    },
+    enabled: Boolean(id) && (options?.enabled ?? true),
+    retry: false,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useUpdatePractitionerCompetencyProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      practitionerId,
+      dto,
+    }: {
+      practitionerId: string;
+      dto: Record<string, unknown>;
+    }) => practitionerService.updateCompetencyProfile(practitionerId, dto),
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.practitioner.detail(vars.practitionerId),
+      });
+    },
+  });
+}

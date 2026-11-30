@@ -48,11 +48,25 @@ export default function OvertimeModalScreen() {
     } as any);
   };
 
+  const remainingLabel = React.useMemo(() => {
+    const c = consultation.data;
+    if (!c) return "--:--";
+    const dur = c.durationMinutes ?? 60;
+    if (c.startedAt) {
+      const startMs = new Date(c.startedAt).getTime();
+      if (!Number.isNaN(startMs)) {
+        const remSec = Math.max(0, dur * 60 - Math.floor((Date.now() - startMs) / 1000));
+        return `${String(Math.floor(remSec / 60)).padStart(2, "0")}:${String(remSec % 60).padStart(2, "0")}`;
+      }
+    }
+    return `${dur}:00`;
+  }, [consultation.data]);
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       <SessionOvertimeSheet
         isOpen={isOpen}
-        timeRemaining="05:00"
+        timeRemaining={remainingLabel}
         practitionerName={practitionerName}
         onClose={handleClose}
         onProceedToPayment={handleProceedToPayment}

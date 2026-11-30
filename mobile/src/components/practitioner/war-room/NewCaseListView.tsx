@@ -11,6 +11,8 @@ export interface MatchingOfferItem {
   chiefComplaint: string;
   functionalImpact: string;
   waitingMinutes?: number;
+  requiredCompetency?: string;
+  serviceFormat?: string;
 }
 
 interface NewCaseListViewProps {

@@ -17,6 +17,7 @@ import {
   useMatchingOffers,
   useClaimMatching,
   useConsultations,
+  usePatientsMap,
 } from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
@@ -37,6 +38,7 @@ export default function WarRoomScreen() {
   const [view, setView] = useState<WarRoomView>(params.view || "offers");
   const [selectedOffer, setSelectedOffer] = useState<MatchingOfferItem | null>(null);
   const [acceptedConsultationId, setAcceptedConsultationId] = useState<string | undefined>(undefined);
+  const [acceptedPatientId, setAcceptedPatientId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (params.view) {
@@ -47,11 +49,17 @@ export default function WarRoomScreen() {
   const offersQuery = useMatchingOffers({ enabled: !isGuest });
   const consultationsQuery = useConsultations();
   const claimMutation = useClaimMatching();
+  const { getPatientName } = usePatientsMap(
+    [
+      ...(consultationsQuery.data ?? []).map((c) => c.patientId),
+      acceptedPatientId,
+    ],
+  );
 
   const mappedCases: MyCaseItem[] = React.useMemo(() => {
     const list = consultationsQuery.data ?? [];
-    return list.map((c, idx) => {
-      const patientLabel = c.patientName || `Pasien #${c.patientId.slice(-4) || idx + 1}`;
+    return list.map((c) => {
+      const patientLabel = getPatientName(c.patientId, c.patientName);
       const rs = c.resultStatus?.trim().toUpperCase();
       const isPendingResult =
         c.status === "FINISHED" &&
@@ -90,7 +98,7 @@ export default function WarRoomScreen() {
         category: "selesai",
       };
     });
-  }, [consultationsQuery.data]);
+  }, [consultationsQuery.data, getPatientName]);
 
   // Map server offers to MatchingOfferItem if available
   const mappedOffers: MatchingOfferItem[] | undefined =
@@ -146,14 +154,19 @@ export default function WarRoomScreen() {
         haptics.success();
         let resolvedId =
           res?.consultationId || res?.activeConsultation?.consultationId;
-        if (!resolvedId) {
+        let resolvedPatientId = res?.activeConsultation?.patientId;
+        if (!resolvedId || !resolvedPatientId) {
           const refreshed = await consultationsQuery.refetch().catch(() => null);
-          const candidate = refreshed?.data?.find(
-            (c) => c.status === "WAITING" || c.status === "ACTIVE",
-          );
-          resolvedId = candidate?.id;
+          const candidate =
+            refreshed?.data?.find((c) => c.id === resolvedId) ??
+            refreshed?.data?.find(
+              (c) => c.status === "WAITING" || c.status === "ACTIVE",
+            );
+          resolvedId = resolvedId || candidate?.id;
+          resolvedPatientId = resolvedPatientId || candidate?.patientId;
         }
         setAcceptedConsultationId(resolvedId);
+        setAcceptedPatientId(resolvedPatientId);
         setView("accepted");
       },
       onError: (err: any) => {
@@ -188,7 +201,11 @@ export default function WarRoomScreen() {
 
       {view === "accepted" && (
         <CaseAcceptedView
-          patientName="Pasien Terdaftar"
+          patientName={
+            acceptedPatientId
+              ? getPatientName(acceptedPatientId)
+              : "Pasien Terkonfirmasi"
+          }
           isPaid={Boolean(acceptedConsultationId)}
           onViewPatientContext={() => {
             router.push({

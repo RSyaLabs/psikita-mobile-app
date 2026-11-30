@@ -18,10 +18,13 @@ export function CaseSummaryView({
   onBack,
   onAcceptCase,
 }: CaseSummaryViewProps) {
-  const remaining = caseData?.remainingTime || "02:10";
-  const urgency = caseData?.urgency || "Mendesak";
-  const waitingMinutes = caseData?.waitingMinutes || 6;
-  const functional = caseData?.functionalImpact || "Sulit tidur hampir setiap minggu, mulai mengganggu pekerjaan.";
+  const remaining = caseData?.remainingTime || "-";
+  const urgency = caseData?.urgency || "Terjadwal";
+  const waitingMinutes = caseData?.waitingMinutes;
+  const chiefComplaint = caseData?.chiefComplaint || "Konsultasi Klinis";
+  const functional = caseData?.functionalImpact || "Belum ada detail dampak fungsional tambahan.";
+  const requiredCompetency = caseData?.requiredCompetency || "Praktisi kesehatan mental berizin";
+  const serviceFormat = caseData?.serviceFormat || "Chat Konsultasi Real-Time";
 
   return (
     <ScrollView
@@ -54,7 +57,9 @@ export function CaseSummaryView({
         <View className="border-[1.5px] border-[#222222] rounded-xl px-2.5 py-0.5">
           <Text className="text-sm font-bold text-[#222222]">{urgency}</Text>
         </View>
-        <Text className="text-sm text-[#555555]">Menunggu {waitingMinutes} menit</Text>
+        {waitingMinutes !== undefined ? (
+          <Text className="text-sm text-[#555555]">Menunggu {waitingMinutes} menit</Text>
+        ) : null}
       </View>
 
       {/* Section: Keluhan Utama */}
@@ -62,10 +67,7 @@ export function CaseSummaryView({
         <Text className="text-sm font-bold tracking-wider text-[#555555]">KELUHAN UTAMA</Text>
         <View className="flex-row gap-2 flex-wrap">
           <View className="border-[1.5px] border-[#333333] rounded-xl px-3 py-1 bg-white">
-            <Text className="text-sm text-[#222222]">Kecemasan</Text>
-          </View>
-          <View className="border-[1.5px] border-[#333333] rounded-xl px-3 py-1 bg-white">
-            <Text className="text-sm text-[#222222]">Gangguan tidur</Text>
+            <Text className="text-sm text-[#222222]">{chiefComplaint}</Text>
           </View>
         </View>
       </View>
@@ -78,11 +80,11 @@ export function CaseSummaryView({
         </View>
         <View className="border-t border-dashed border-[#999999] gap-1 p-3.5">
           <Text className="text-sm text-[#555555]">Kompetensi dibutuhkan</Text>
-          <Text className="text-[15px] text-[#222222]">Psikologi klinis dewasa</Text>
+          <Text className="text-[15px] text-[#222222]">{requiredCompetency}</Text>
         </View>
         <View className="border-t border-dashed border-[#999999] gap-1 p-3.5">
           <Text className="text-sm text-[#555555]">Format layanan</Text>
-          <Text className="text-[15px] text-[#222222]">Chat atau Panggilan Video</Text>
+          <Text className="text-[15px] text-[#222222]">{serviceFormat}</Text>
         </View>
       </View>
 

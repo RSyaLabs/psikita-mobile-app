@@ -25,6 +25,8 @@ interface PractitionerLiveRoomMessage {
 export interface PractitionerLiveRoomViewProps {
   patientName?: string;
   remainingTime?: string;
+  sessionStatusLabel?: string;
+  hasAssessmentSent?: boolean;
   messages?: PractitionerLiveRoomMessage[];
   onSendMessage?: (text: string) => void | Promise<void>;
   onBack: () => void;
@@ -37,8 +39,10 @@ export interface PractitionerLiveRoomViewProps {
 }
 
 export function PractitionerLiveRoomView({
-  patientName = "Pasien Sesi",
-  remainingTime = "32:10",
+  patientName = "Pasien",
+  remainingTime,
+  sessionStatusLabel,
+  hasAssessmentSent = false,
   messages: propMessages,
   onSendMessage,
   onBack,
@@ -91,7 +95,7 @@ export function PractitionerLiveRoomView({
             {patientName}
           </Heading>
           <Text size="sm" className="text-muted-foreground truncate">
-            Sesi berlangsung · sisa {remainingTime}
+            {sessionStatusLabel ?? (remainingTime ? `Sesi berlangsung · sisa ${remainingTime}` : "Sesi konsultasi")}
           </Text>
         </VStack>
 
@@ -166,17 +170,19 @@ export function PractitionerLiveRoomView({
           </Box>
         ))}
 
-        {/* Assessment Status Chip */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Lihat jawaban asesmen"
-          onPress={onViewAssessmentAnswers}
-          className="self-center border border-dashed border-foreground/60 rounded-full px-4 py-2 my-2 active:bg-muted/60"
-        >
-          <Text size="sm" bold className="text-foreground text-center">
-            Asesmen dikirim ke pasien · lihat jawaban ›
-          </Text>
-        </Pressable>
+        {/* Assessment Status Chip — shown only when an assessment has been sent */}
+        {hasAssessmentSent && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lihat jawaban asesmen"
+            onPress={onViewAssessmentAnswers}
+            className="self-center border border-dashed border-foreground/60 rounded-full px-4 py-2 my-2 active:bg-muted/60"
+          >
+            <Text size="sm" bold className="text-foreground text-center">
+              Asesmen dikirim ke pasien · lihat jawaban ›
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       {/* Input Bar & End Session Button */}

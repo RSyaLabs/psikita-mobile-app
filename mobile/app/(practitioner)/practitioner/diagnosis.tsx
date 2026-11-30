@@ -22,6 +22,7 @@ import {
   useCdssPatientAlerts,
   useDiagnosisCodes,
   useCreateCarePlan,
+  usePatient,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { haptics, safeNavigateBack } from "@/utils";
@@ -62,8 +63,13 @@ export default function DiagnosisScreen() {
   const finishMutation = useFinishConsultation();
   const submitResultMutation = useSubmitConsultationResult();
   const carePlanMutation = useCreateCarePlan();
-  const { data: _cdssAlerts } = useCdssPatientAlerts(context?.patientId);
-  const { data: _serverIcdCodes } = useDiagnosisCodes({ system: "ICD10" });
+  const { data: cdssAlerts = [] } = useCdssPatientAlerts(
+    context?.patientId || consultation.data?.patientId,
+  );
+  const { data: serverIcdCodes = [] } = useDiagnosisCodes({ system: "ICD10" });
+  const { data: activePatient } = usePatient(
+    context?.patientId || consultation.data?.patientId,
+  );
 
   // State for clinical decisions
   const [diagnosis, setDiagnosis] = useState("");
@@ -207,12 +213,15 @@ export default function DiagnosisScreen() {
         {activeView === "complete-result" && (
           <CompleteSessionResultView
             patientName={
+              activePatient?.fullName ||
               consultation.data?.patientName ||
               (context?.patientId ? `Pasien #${context.patientId.slice(-4)}` : "Pasien Sesi")
             }
             initialDiagnosis={diagnosis}
             initialAdvice={advice}
             initialNeedFollowUp={needFollowUp}
+            prescriptionOption={prescriptionOption}
+            cdssAlerts={cdssAlerts}
             hasCarePlan={carePlanTasks.length > 0}
             isSubmitting={
               soapMutation.isPending ||
@@ -244,6 +253,7 @@ export default function DiagnosisScreen() {
           <ClinicalDecisionView
             initialDiagnosis={diagnosis}
             initialPrescriptionOption={prescriptionOption}
+            suggestedCodes={serverIcdCodes}
             onSave={(data) => {
               haptics.light();
               setDiagnosis(data.diagnosis);

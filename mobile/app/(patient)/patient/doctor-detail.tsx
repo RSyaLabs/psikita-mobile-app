@@ -191,11 +191,41 @@ export default function DoctorDetailScreen() {
                 ? `STR: ${remoteDoctor.strNumber} • Kemenkes`
                 : remoteDoctor?.sippNumber
                   ? `SIP: ${remoteDoctor.sippNumber} • Kemenkes`
-                  : "Praktisi Terverifikasi • SIP Kemenkes"
+                  : remoteDoctor?.verificationStatus === "VERIFIED"
+                    ? "Praktisi Terverifikasi"
+                    : "Kredensial Dalam Tinjauan"
             }
           />
 
-          <DoctorAboutCard />
+          <DoctorAboutCard
+            aboutText={(() => {
+              const parts: string[] = [];
+              if (remoteDoctor?.specialization) {
+                parts.push(`Fokus praktik: ${remoteDoctor.specialization}.`);
+              }
+              if (remoteDoctor?.educations?.length) {
+                parts.push(
+                  `Pendidikan: ${remoteDoctor.educations
+                    .map((e) => [e.degree, e.institution].filter(Boolean).join(" "))
+                    .filter(Boolean)
+                    .join(", ")}.`,
+                );
+              }
+              if (remoteDoctor?.experiences?.length) {
+                parts.push(
+                  `Pengalaman: ${remoteDoctor.experiences
+                    .map((e) => [e.position, e.facilityName].filter(Boolean).join(" di "))
+                    .filter(Boolean)
+                    .join(", ")}.`,
+                );
+              }
+              return parts.length > 0 ? parts.join(" ") : undefined;
+            })()}
+            tags={[
+              ...(remoteDoctor?.specialization ? [remoteDoctor.specialization] : []),
+              ...(params.specialty ? [params.specialty] : []),
+            ]}
+          />
 
           <DoctorScheduleSelector
             slots={slots}

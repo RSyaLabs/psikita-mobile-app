@@ -24,6 +24,9 @@ import {
   useRoomMessages,
   useRoomRealtimeSync,
   useSendRoomMessage,
+  usePatient,
+  usePatientsMap,
+  usePsychometricInstruments,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
@@ -72,23 +75,90 @@ export default function PractitionerChatScreen() {
   }, [paramId]);
 
   const consultationsQuery = useConsultations();
+  const { getPatientName } = usePatientsMap(
+    (consultationsQuery.data ?? []).map((c) => c.patientId),
+  );
   const activeConsultationId =
     consultationId || consultationsQuery.data?.[0]?.id || "";
   const activeConsultation = useActiveConsultation(activeConsultationId || undefined);
   const activeContext = activeConsultation.context;
+  const activePatientId = activeConsultation.data?.patientId ?? activeContext?.patientId;
+  const { data: currentPatient } = usePatient(activePatientId);
+  const psychometricInstruments = usePsychometricInstruments();
   const messagesQuery = useRoomMessages(activeContext?.roomId, activeContext?.status);
   useRoomRealtimeSync(activeContext?.roomId, activeContext?.status);
   const sendMessageMutation = useSendRoomMessage();
   const notesQuery = useConsultationNotes(activeConsultationId);
   const soapMutation = useCreateSoapNote();
   const joinMutation = useJoinConsultation();
+  const [assessmentSent, setAssessmentSent] = useState(false);
   const [guestMessages, setGuestMessages] = useState<
     Array<{ id: string; sender: "practitioner" | "patient"; text: string }>
   >([]);
 
+  const activeListItem = consultationsQuery.data?.find(
+    (c) => c.id === activeConsultationId,
+  );
   const currentPatientName =
-    consultationsQuery.data?.find((c) => c.id === activeConsultationId)?.patientName ||
+    currentPatient?.fullName ||
+    getPatientName(activePatientId, activeListItem?.patientName) ||
     "Pasien Sesi";
+
+  const patientBioText = React.useMemo(() => {
+    if (!currentPatient) return undefined;
+    const parts: string[] = [];
+    if (currentPatient.birthDate) {
+      const dob = new Date(currentPatient.birthDate);
+      if (!Number.isNaN(dob.getTime())) {
+        const ageDiff = Date.now() - dob.getTime();
+        const ageYears = Math.max(0, Math.floor(ageDiff / (365.25 * 24 * 60 * 60 * 1000)));
+        if (ageYears > 0 && ageYears < 120) parts.push(`${ageYears} tahun`);
+      }
+    }
+    if (currentPatient.gender === "FEMALE") parts.push("Perempuan");
+    else if (currentPatient.gender === "MALE") parts.push("Laki-laki");
+    if (currentPatient.medicalRecordNumber) {
+      parts.push(`RM ${currentPatient.medicalRecordNumber}`);
+    }
+    return parts.length > 0 ? parts.join(" · ") : undefined;
+  }, [currentPatient]);
+
+  const sessionTiming = React.useMemo(() => {
+    const c = activeConsultation.data ?? activeListItem;
+    if (!c) {
+      return { statusLabel: "Sesi konsultasi", elapsed: "-", remaining: "-" };
+    }
+    if (c.status === "FINISHED") {
+      return { statusLabel: "Sesi selesai", elapsed: "Selesai", remaining: "00:00" };
+    }
+    if (c.status === "CANCELLED") {
+      return { statusLabel: "Dibatalkan", elapsed: "-", remaining: "-" };
+    }
+    const durationMin = c.durationMinutes ?? 60;
+    if (c.startedAt) {
+      const startMs = new Date(c.startedAt).getTime();
+      if (!Number.isNaN(startMs)) {
+        const totalSec = durationMin * 60;
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+        const remSec = Math.max(0, totalSec - elapsedSec);
+        const fmt = (sec: number) => {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        };
+        return {
+          statusLabel: remSec > 0 ? `Sisa ${fmt(remSec)}` : "Waktu habis",
+          elapsed: fmt(elapsedSec),
+          remaining: fmt(remSec),
+        };
+      }
+    }
+    return {
+      statusLabel: c.status === "WAITING" ? "Menunggu mulai" : `${durationMin} menit`,
+      elapsed: "-",
+      remaining: `${durationMin}:00`,
+    };
+  }, [activeConsultation.data, activeListItem]);
 
   const pendingResultSummary = React.useMemo(() => {
     const item = (consultationsQuery.data ?? []).find((c) => {
@@ -102,13 +172,13 @@ export default function PractitionerChatScreen() {
     const d = rawTime ? new Date(rawTime) : null;
     return {
       id: item.id,
-      patientName: item.patientName || `Pasien #${item.patientId.slice(-4)}`,
+      patientName: getPatientName(item.patientId, item.patientName),
       finishedTime:
         d && !Number.isNaN(d.getTime())
           ? d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
           : "Baru saja",
     };
-  }, [consultationsQuery.data]);
+  }, [consultationsQuery.data, getPatientName]);
 
   const lobbySessions: LobbySessionItem[] = React.useMemo(() => {
     const todayKey = new Date().toISOString().slice(0, 10);
@@ -127,7 +197,7 @@ export default function PractitionerChatScreen() {
       if (c.status === "ACTIVE") {
         return {
           id: c.id,
-          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          patientName: getPatientName(c.patientId, c.patientName),
           timeLabel,
           statusLabel: "Aktif",
           filter: "today",
@@ -138,7 +208,7 @@ export default function PractitionerChatScreen() {
         const isToday = validDate?.toISOString().slice(0, 10) === todayKey;
         return {
           id: c.id,
-          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          patientName: getPatientName(c.patientId, c.patientName),
           timeLabel,
           statusLabel: "Menunggu",
           filter: isToday ? "today" : "upcoming",
@@ -153,14 +223,14 @@ export default function PractitionerChatScreen() {
         (rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice));
       return {
         id: c.id,
-        patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+        patientName: getPatientName(c.patientId, c.patientName),
         timeLabel,
         statusLabel: c.status === "CANCELLED" ? "Dibatalkan" : "Selesai",
         filter: "completed",
         actionType: needsResult ? "result" : "session",
       };
     });
-  }, [consultationsQuery.data]);
+  }, [consultationsQuery.data, getPatientName]);
 
   const handleEnterSession = (id: string) => {
     haptics.light();
@@ -233,6 +303,8 @@ export default function PractitionerChatScreen() {
         {activeView === "room" && (
           <PractitionerLiveRoomView
             patientName={currentPatientName}
+            sessionStatusLabel={sessionTiming.statusLabel}
+            hasAssessmentSent={assessmentSent}
             messages={
               isGuest
                 ? guestMessages
@@ -291,17 +363,52 @@ export default function PractitionerChatScreen() {
         )}
 
         {activeView === "context" && (
-          <PatientContextView onBack={() => setActiveView("room")} />
+          <PatientContextView
+            patientName={currentPatientName}
+            patientBio={patientBioText}
+            chiefComplaint={notesQuery.data?.[0]?.soap?.subjective}
+            functionalImpact={notesQuery.data?.[0]?.soap?.objective}
+            urgencyLevel={
+              activeListItem?.status === "ACTIVE"
+                ? "Sesi sedang berlangsung"
+                : activeListItem?.status === "FINISHED"
+                  ? "Sesi selesai"
+                  : undefined
+            }
+            onBack={() => setActiveView("room")}
+          />
         )}
 
         {activeView === "request-assessment" && (
           <RequestAssessmentView
-            onSendAssessment={() => {
+            instruments={
+              !isGuest && psychometricInstruments.data?.length
+                ? psychometricInstruments.data.map((ins) => ({
+                    id: ins.code,
+                    name: ins.title,
+                    duration: ins.estimatedMinutes ? `${ins.estimatedMinutes} menit` : "Fleksibel",
+                  }))
+                : undefined
+            }
+            onSendAssessment={async (instrumentId) => {
               if (!isGuest && !activeConsultation.context) {
                 haptics.error();
                 Alert.alert("Sesi Belum Aktif", "Pilih konsultasi aktif untuk mengirim asesmen.");
                 return;
               }
+              if (!isGuest && activeContext?.roomId) {
+                const chosen = psychometricInstruments.data?.find((i) => i.code === instrumentId);
+                await sendMessageMutation
+                  .mutateAsync({
+                    roomId: activeContext.roomId,
+                    dto: {
+                      content: `[Permintaan Asesmen] Silakan lengkapi instrumen ${chosen?.title || instrumentId} melalui menu skrining/tindak lanjut.`,
+                      senderRole: "PRACTITIONER",
+                    },
+                  })
+                  .catch(() => {});
+              }
+              setAssessmentSent(true);
               haptics.success();
               setActiveView("room");
             }}
@@ -311,6 +418,7 @@ export default function PractitionerChatScreen() {
 
         {activeView === "assessment-answers" && (
           <AssessmentAnswersView
+            patientName={currentPatientName}
             onTransferToNotes={() => setActiveView("notes")}
             onBack={() => setActiveView("room")}
           />
@@ -334,6 +442,9 @@ export default function PractitionerChatScreen() {
 
         {activeView === "end-session" && (
           <EndSessionConfirmView
+            patientName={currentPatientName}
+            elapsedDuration={sessionTiming.elapsed}
+            remainingDuration={sessionTiming.remaining}
             onConfirmEndAndFillResults={() => {
               haptics.success();
               router.push({

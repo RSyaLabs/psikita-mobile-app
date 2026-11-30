@@ -15,6 +15,7 @@ import {
   useActiveConsultation,
   usePractitioner,
   useMyFollowUps,
+  useFollowUpSlots,
 } from "@/hooks/useApiQueries";
 import { followUpService } from "@/api";
 import { ApiError } from "@/api/client";
@@ -65,13 +66,25 @@ export default function FollowUpsScreen() {
 
   const { data: myFollowUps, refetch: refetchFollowUps } = useMyFollowUps();
   const activeFollowUp = myFollowUps?.[0];
+  const [selectedSlotDateIso, setSelectedSlotDateIso] = useState<string>(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().slice(0, 10);
+  });
+  const followUpSlotsQuery = useFollowUpSlots(
+    !isGuest ? activeFollowUp?.id : undefined,
+    selectedSlotDateIso,
+  );
   const { data: carePlan } = useCarePlan(targetConsultationId || undefined, {
     enabled: false,
   });
   const practitioner = usePractitioner(
     context?.practitionerId || activeFollowUp?.practitionerId,
   );
-  const practitionerName = practitioner.data?.fullName || "Psikolog Pendamping";
+  const practitionerName =
+    activeFollowUp?.practitionerName ||
+    practitioner.data?.fullName ||
+    "Psikolog Pendamping";
 
   // Map care plan interventions from API into UI tasks
   const carePlanTasks =
@@ -187,9 +200,13 @@ export default function FollowUpsScreen() {
         {currentStep === "care-plan" && (
           <CarePlanDetailView
             practitionerName={practitionerName}
-            validUntil="-"
-            tasks={carePlanTasks}
-            reminderSchedule="Setiap hari · 08.00 & 20.00 WIB"
+            validUntil={
+              carePlan?.targetReviewDate
+                ? new Date(carePlan.targetReviewDate).toLocaleDateString("id-ID")
+                : "-"
+            }
+            tasks={carePlanTasks ?? []}
+            reminderSchedule={carePlan?.notes || activeFollowUp?.reason || ""}
             onSelectSchedule={() => setCurrentStep("picker")}
             onBackToResults={handleBackToResults}
             onOpenCrisisHelp={() => setShowCrisisHelp(true)}
@@ -201,6 +218,9 @@ export default function FollowUpsScreen() {
           <FollowUpSchedulePickerView
             practitionerName={practitionerName}
             sessionDuration="50 menit"
+            availableSlots={!isGuest ? (followUpSlotsQuery.data ?? []) : undefined}
+            isLoadingSlots={!isGuest && followUpSlotsQuery.isLoading}
+            onDateChange={setSelectedSlotDateIso}
             onProceedToCheckout={handleProceedToCheckout}
             onDismiss={handleBackToResults}
           />
