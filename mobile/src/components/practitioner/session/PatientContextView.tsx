@@ -20,6 +20,7 @@ export interface PatientContextViewProps {
   functionalImpact?: string;
   urgencyLevel?: string;
   triageAnswers?: Array<{ label: string; value: string }>;
+  sessionHistory?: Array<{ id: string; dateLabel: string; statusLabel: string }>;
   onBack: () => void;
 }
 
@@ -30,6 +31,7 @@ export function PatientContextView({
   functionalImpact = "Belum ada catatan dampak fungsional",
   urgencyLevel = "Belum ditetapkan",
   triageAnswers = [],
+  sessionHistory = [],
   onBack,
 }: PatientContextViewProps) {
   return (
@@ -141,11 +143,29 @@ export function PatientContextView({
           <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
             RIWAYAT SESI
           </Heading>
-          <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
-            <Text size="sm" className="text-muted-foreground leading-relaxed">
-              Belum ada riwayat. Jika ada, hasil dan catatan sesi sebelumnya muncul di sini.
-            </Text>
-          </Box>
+          {sessionHistory.length > 0 ? (
+            <Box className="border border-border rounded-2xl bg-card overflow-hidden">
+              {sessionHistory.map((item, idx) => (
+                <React.Fragment key={item.id}>
+                  {idx > 0 && <Box className="border-t border-dashed border-border" />}
+                  <HStack className="justify-between items-center p-3.5">
+                    <Text size="sm" className="text-foreground font-medium">
+                      {item.dateLabel}
+                    </Text>
+                    <Text size="sm" bold className="text-muted-foreground">
+                      {item.statusLabel}
+                    </Text>
+                  </HStack>
+                </React.Fragment>
+              ))}
+            </Box>
+          ) : (
+            <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
+              <Text size="sm" className="text-muted-foreground leading-relaxed">
+                Belum ada riwayat. Jika ada, hasil dan catatan sesi sebelumnya muncul di sini.
+              </Text>
+            </Box>
+          )}
         </VStack>
       </ScrollView>
 

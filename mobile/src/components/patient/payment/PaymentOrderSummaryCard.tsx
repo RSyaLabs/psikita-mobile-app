@@ -16,7 +16,7 @@ export function PaymentOrderSummaryCard({
   doctorName = "Psikolog Klinis",
   doctorRole = "Psikolog Klinis Terverifikasi",
   doctorAvatar,
-  serviceFee = 150000,
+  serviceFee = 0,
   discount = 0,
   adminFee = 0,
   total,

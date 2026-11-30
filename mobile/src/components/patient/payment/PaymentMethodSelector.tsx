@@ -46,97 +46,7 @@ export function PaymentMethodSelector({
   isLoading,
 }: PaymentMethodSelectorProps) {
   const currentKey = selectedKey || selectedMethod;
-
-  // Canonical Wireframe Fallback Groups (Screens 33, 34, 35, 36)
-  const defaultGroups: PaymentMethodGroupDto[] = [
-    {
-      groupName: "VIRTUAL ACCOUNT",
-      methodType: "VIRTUAL_ACCOUNT",
-      methods: [
-        {
-          key: "VA_BCA",
-          name: "BCA Virtual Account",
-          methodType: "VIRTUAL_ACCOUNT",
-          channelCode: "VA_BCA",
-          available: true,
-          providerVerified: true,
-          fee: { amount: 4000, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 154000, currency: "IDR" },
-        },
-        {
-          key: "VA_MANDIRI",
-          name: "Mandiri Virtual Account",
-          methodType: "VIRTUAL_ACCOUNT",
-          channelCode: "VA_MANDIRI",
-          available: true,
-          providerVerified: true,
-          fee: { amount: 4000, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 154000, currency: "IDR" },
-        },
-      ],
-    },
-    {
-      groupName: "QRIS",
-      methodType: "QRIS",
-      methods: [
-        {
-          key: "QRIS_NOBU",
-          name: "QRIS (Semua Pembayaran)",
-          methodType: "QRIS",
-          channelCode: "QRIS_NOBU",
-          available: true,
-          providerVerified: true,
-          fee: { amount: 1050, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 151050, currency: "IDR" },
-        },
-      ],
-    },
-    {
-      groupName: "E-WALLET",
-      methodType: "E_WALLET",
-      methods: [
-        {
-          key: "EWALLET_SHOPEEPAY",
-          name: "ShopeePay",
-          methodType: "E_WALLET",
-          channelCode: "EWALLET_SHOPEEPAY",
-          available: true,
-          providerVerified: true,
-          fee: { amount: 1500, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 151500, currency: "IDR" },
-        },
-        {
-          key: "EWALLET_DANA",
-          name: "DANA",
-          methodType: "E_WALLET",
-          channelCode: "EWALLET_DANA",
-          available: true,
-          providerVerified: true,
-          fee: { amount: 0, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 150000, currency: "IDR" },
-        },
-        {
-          key: "other-ewallet",
-          name: "E-wallet Lain",
-          methodType: "E_WALLET",
-          channelCode: "OTHER",
-          available: false,
-          providerVerified: false,
-          fee: { amount: 0, currency: "IDR" },
-          feeBearer: "PATIENT",
-          totalPayable: { amount: 150000, currency: "IDR" },
-          disabledReason: "Tidak tersedia sekarang",
-        },
-      ],
-    },
-  ];
-
-  const activeGroups = groups && groups.length > 0 ? groups : defaultGroups;
+  const activeGroups = groups ?? [];
 
   return (
     <VStack space="md">
@@ -161,6 +71,12 @@ export function PaymentMethodSelector({
         <Box className="p-4 rounded-xl border border-border bg-card">
           <Text size="sm" className="text-muted-foreground">
             Memuat katalog metode pembayaran resmi...
+          </Text>
+        </Box>
+      ) : activeGroups.length === 0 ? (
+        <Box className="p-4 rounded-xl border border-dashed border-border bg-card">
+          <Text size="sm" className="text-muted-foreground">
+            Metode pembayaran resmi dari server belum tersedia saat ini.
           </Text>
         </Box>
       ) : (

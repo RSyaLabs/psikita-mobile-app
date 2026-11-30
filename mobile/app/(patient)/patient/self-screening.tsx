@@ -65,11 +65,10 @@ export default function SelfScreeningScreen() {
     category: string;
     explanation?: string;
   }>({
-    score: 12,
-    maxScore: 42,
-    category: "Kecemasan Sedang",
-    explanation:
-      "Skor Anda menunjukkan adanya tingkat kecemasan sedang. Anda mungkin sering merasa tegang, khawatir berlebihan, atau gelisah dalam aktivitas harian.",
+    score: 0,
+    maxScore: 0,
+    category: "-",
+    explanation: "",
   });
 
   const { data: instrumentsData, isLoading: isInstrumentsLoading } =

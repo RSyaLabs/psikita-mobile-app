@@ -11,6 +11,7 @@ import {
   useActiveConsultation,
   useConsultationNotes,
   useCarePlan,
+  usePatientConsultations,
   usePatientResultDetail,
   usePractitioner,
   useMyFollowUps,
@@ -40,8 +41,12 @@ export default function SessionSummaryScreen() {
 
   const notesQuery = useConsultationNotes(targetConsultationId, { enabled: false });
   const { data: carePlan } = useCarePlan(targetConsultationId, { enabled: false });
+  const { data: myConsultations } = usePatientConsultations();
   const { data: resultDetail } = usePatientResultDetail(targetConsultationId);
   const { data: myFollowUps } = useMyFollowUps();
+  const matchedConsultation = myConsultations?.find(
+    (c) => c.id === targetConsultationId,
+  );
   const matchingFollowUp = myFollowUps?.find(
     (f) => f.consultationId === targetConsultationId,
   );
@@ -57,10 +62,16 @@ export default function SessionSummaryScreen() {
   }, [initialStep]);
 
   const note = notesQuery.data?.[0];
-  const practitioner = usePractitioner(context?.practitionerId);
+  const practitioner = usePractitioner(
+    context?.practitionerId || matchedConsultation?.practitionerId,
+  );
   const practitionerName =
-    resultDetail?.practitionerName ||
     practitioner.data?.fullName ||
+    matchedConsultation?.practitionerName ||
+    consultation.data?.practitionerName ||
+    (resultDetail?.practitionerName && !/psikita/i.test(resultDetail.practitionerName)
+      ? resultDetail.practitionerName
+      : undefined) ||
     "Psikolog Sesi";
 
   const doctorAdvice =

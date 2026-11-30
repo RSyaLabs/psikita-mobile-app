@@ -375,6 +375,36 @@ export default function PractitionerChatScreen() {
                   ? "Sesi selesai"
                   : undefined
             }
+            sessionHistory={(consultationsQuery.data ?? [])
+              .filter(
+                (c) =>
+                  Boolean(activePatientId) &&
+                  c.patientId === activePatientId &&
+                  c.id !== activeConsultationId,
+              )
+              .map((c) => {
+                const raw = c.finishedAt || c.startedAt || c.createdAt;
+                const d = raw ? new Date(raw) : null;
+                return {
+                  id: c.id,
+                  dateLabel:
+                    d && !Number.isNaN(d.getTime())
+                      ? d.toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "Konsultasi Sebelumnya",
+                  statusLabel:
+                    c.status === "FINISHED"
+                      ? "Selesai"
+                      : c.status === "CANCELLED"
+                        ? "Dibatalkan"
+                        : c.status === "ACTIVE"
+                          ? "Berlangsung"
+                          : "Terjadwal",
+                };
+              })}
             onBack={() => setActiveView("room")}
           />
         )}
