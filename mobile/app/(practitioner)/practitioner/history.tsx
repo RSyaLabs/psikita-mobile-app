@@ -195,7 +195,7 @@ export default function PractitionerHistoryScreen() {
 
         {activeView === "bank-account" && (
           <BankAccountFormView
-            initialBankCode={bankData?.bankCode || "BCA"}
+            initialBankCode={bankData?.bankCode || "014"}
             initialAccountNumber={bankData?.accountNumber || ""}
             initialAccountName={bankData?.accountName || ""}
             isVerified={bankData?.status === "VERIFIED"}

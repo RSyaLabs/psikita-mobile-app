@@ -21,7 +21,10 @@ import {
   usePractitionerProfile,
   useMyAvatar,
   useStartPractitionerVerification,
+  useConsultations,
+  usePayoutBankAccountQuery,
 } from "@/hooks/useApiQueries";
+import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
 
 export type ProfileActiveView =
@@ -58,6 +61,8 @@ export default function PractitionerProfileScreen() {
   const isGuest = params.guest === "true";
   const { data: profile, refetch: refetchProfile } = usePractitionerProfile();
   const { data: avatarData } = useMyAvatar();
+  const { data: consultations } = useConsultations();
+  const { data: bankData } = usePayoutBankAccountQuery();
   const { user, signOut } = useAuth();
   const startPractitionerVerification = useStartPractitionerVerification();
 
@@ -150,22 +155,75 @@ export default function PractitionerProfileScreen() {
 
   const handleVerifyCredentials = async () => {
     haptics.selection();
-    if (profile?.id) {
-      try {
-        await startPractitionerVerification.mutateAsync(profile.id);
-        Alert.alert(
-          "Verifikasi STR / SIP",
-          "Sesi verifikasi identitas klinis telah dimulai.",
-        );
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Gagal memulai sesi verifikasi kredensial.";
-        Alert.alert("Kendala Verifikasi", message);
-      }
+    if (!profile?.id) {
+      Alert.alert("Profil Belum Tersedia", "Profil praktisi belum ditemukan di server.");
+      return;
+    }
+    try {
+      const session = await startPractitionerVerification.mutateAsync(profile.id);
+      await launchDiditVerification(session, {
+        onApproved: () => {
+          haptics.success();
+          void refetchProfile();
+          Alert.alert(
+            "Verifikasi Identitas Berhasil",
+            "Identitas klinis Anda telah terverifikasi.",
+          );
+        },
+        onCompleted: () => {
+          void refetchProfile();
+        },
+        onError: (err) => {
+          haptics.error();
+          Alert.alert("Kendala Verifikasi", err.message);
+        },
+      });
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Gagal memulai sesi verifikasi kredensial.";
+      Alert.alert("Kendala Verifikasi", message);
     }
   };
+
+  const scheduleAppointments = React.useMemo(() => {
+    return (consultations ?? [])
+      .filter((c) => c.status === "WAITING" || c.status === "ACTIVE")
+      .map((c) => {
+        const rawDate = c.startedAt || c.createdAt;
+        const d = rawDate ? new Date(rawDate) : null;
+        const validDate = d && !Number.isNaN(d.getTime()) ? d : null;
+        return {
+          id: c.id,
+          dayLabel: validDate
+            ? validDate.toLocaleDateString("id-ID", {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+              })
+            : "Terjadwal",
+          timeLabel: validDate
+            ? validDate.toLocaleTimeString("id-ID", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "09.00",
+          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          subtitle: c.status === "ACTIVE" ? "Sesi aktif" : "Sesi terjadwal",
+          status: "confirmed" as const,
+        };
+      });
+  }, [consultations]);
+
+  const bankStatusText =
+    bankData?.status === "VERIFIED"
+      ? "Terverifikasi"
+      : bankData?.status === "PENDING"
+        ? "Menunggu verifikasi"
+        : bankData?.status === "REJECTED" || bankData?.status === "BLOCKED"
+          ? "Perlu perbaikan"
+          : "Belum diatur";
 
   const handleSignOut = async () => {
     haptics.medium();
@@ -208,6 +266,7 @@ export default function PractitionerProfileScreen() {
 
       {activeView === "jadwal" && (
         <WeeklyScheduleView
+          appointments={scheduleAppointments}
           onBack={() => setActiveView("account-hub")}
           onOpenAvailability={() => setActiveView("ketersediaan")}
           onEnterSession={(sessionId) => {
@@ -340,7 +399,13 @@ export default function PractitionerProfileScreen() {
             fullName={fullName}
             title={title}
             avatarUrl={avatarUrl}
+            strExpiryDate={
+              profile?.verificationStatus === "VERIFIED"
+                ? "Terverifikasi"
+                : profile?.verificationStatus || "-"
+            }
             isReady={profile?.availabilityStatus === "AVAILABLE"}
+            bankStatus={bankStatusText}
             onOpenProfessionalProfile={() =>
               setActiveView("profil-profesional")
             }

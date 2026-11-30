@@ -7,6 +7,12 @@ import { AppIcon } from "@/components/common/AppIcon";
 interface PractitionerDashboardViewProps {
   doctorName?: string;
   isAvailable?: boolean;
+  pendingResultTitle?: string;
+  pendingResultSubtitle?: string;
+  pendingResultCta?: string;
+  offerCount?: number;
+  nextSessionLabel?: string;
+  incomeSummaryLabel?: string;
   onToggleAvailability?: (value: boolean) => void;
   onOpenNotifications?: () => void;
   onCompleteResults?: () => void;
@@ -18,6 +24,12 @@ interface PractitionerDashboardViewProps {
 export function PractitionerDashboardView({
   doctorName = "Praktisi",
   isAvailable = true,
+  pendingResultTitle = "Hasil sesi belum dikirim",
+  pendingResultSubtitle = "Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya.",
+  pendingResultCta = "Selesaikan Hasil",
+  offerCount,
+  nextSessionLabel = "Ketuk untuk membuka daftar sesi aktif",
+  incomeSummaryLabel = "Lihat ringkasan pendapatan & rekening",
   onToggleAvailability,
   onOpenNotifications,
   onCompleteResults,
@@ -73,9 +85,9 @@ export function PractitionerDashboardView({
             <Text className="text-sm font-semibold text-[#222222]">Periksa</Text>
           </View>
         </View>
-        <Text className="text-[17px] font-bold text-[#222222]">Hasil sesi belum dikirim</Text>
+        <Text className="text-[17px] font-bold text-[#222222]">{pendingResultTitle}</Text>
         <Text className="text-sm leading-relaxed text-[#555555]">
-          Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya.
+          {pendingResultSubtitle}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -84,15 +96,25 @@ export function PractitionerDashboardView({
           onPress={() => { haptics.medium(); onCompleteResults?.(); }}
           className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90 mt-1"
         >
-          <Text className="text-[16px] font-semibold text-white">Selesaikan Hasil</Text>
+          <Text className="text-[16px] font-semibold text-white">{pendingResultCta}</Text>
         </Pressable>
       </View>
 
       {/* New Offers Waiting Card */}
       <View className="flex-row items-center justify-between border-[1.5px] border-[#333333] rounded-[14px] p-4 bg-white">
         <View className="flex-1 mr-3 gap-0.5">
-          <Text className="text-[16px] font-bold text-[#222222]">Penawaran kasus baru</Text>
-          <Text className="text-sm text-[#555555]">Periksa permintaan konsultasi masuk dari pasien</Text>
+          <Text className="text-[16px] font-bold text-[#222222]">
+            {typeof offerCount === "number" && offerCount > 0
+              ? `Penawaran kasus baru (${offerCount})`
+              : "Penawaran kasus baru"}
+          </Text>
+          <Text className="text-sm text-[#555555]">
+            {typeof offerCount === "number"
+              ? offerCount > 0
+                ? `${offerCount} permintaan konsultasi menunggu respons Anda`
+                : "Belum ada penawaran baru saat ini"
+              : "Periksa permintaan konsultasi masuk dari pasien"}
+          </Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -117,7 +139,7 @@ export function PractitionerDashboardView({
         >
           <View className="flex-1 mr-2">
             <Text className="text-[15px] font-bold text-[#222222]">Jadwal sesi mendatang</Text>
-            <Text className="text-sm text-[#555555] mt-0.5">Ketuk untuk membuka daftar sesi aktif</Text>
+            <Text className="text-sm text-[#555555] mt-0.5">{nextSessionLabel}</Text>
           </View>
           <AppIcon icon={ChevronRight} size={18} tone="foreground" />
         </Pressable>
@@ -126,13 +148,13 @@ export function PractitionerDashboardView({
       {/* Income Summary Banner */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Pendapatan bulan ini: dari server"
+        accessibilityLabel="Pendapatan bulan ini"
         testID="btn-income-banner"
         onPress={() => { haptics.selection(); onViewIncome?.(); }}
         className="flex-row items-center justify-between min-h-[56px] border-[1.5px] border-dashed border-[#555555] rounded-[14px] px-4 bg-white active:bg-stone-50"
       >
-        <Text className="text-sm text-[#222222]">
-          Pendapatan bulan ini: <Text className="font-bold">—</Text> (dari server)
+        <Text className="text-sm text-[#222222] flex-1 pr-2">
+          Pendapatan bulan ini: <Text className="font-bold">{incomeSummaryLabel}</Text>
         </Text>
         <AppIcon icon={ChevronRight} size={18} tone="foreground" />
       </Pressable>

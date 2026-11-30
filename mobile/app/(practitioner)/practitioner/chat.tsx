@@ -13,6 +13,7 @@ import {
   SessionNotesView,
   SessionDisconnectedView,
   EndSessionConfirmView,
+  type LobbySessionItem,
 } from "@/components/practitioner/session";
 import {
   useConsultations,
@@ -87,6 +88,70 @@ export default function PractitionerChatScreen() {
     consultationsQuery.data?.find((c) => c.id === activeConsultationId)?.patientName ||
     "Pasien Sesi";
 
+  const pendingResultSummary = React.useMemo(() => {
+    const item = (consultationsQuery.data ?? []).find(
+      (c) => c.status === "FINISHED" && !c.note,
+    );
+    if (!item) return null;
+    const rawTime = item.finishedAt || item.updatedAt || item.createdAt;
+    const d = rawTime ? new Date(rawTime) : null;
+    return {
+      id: item.id,
+      patientName: item.patientName || `Pasien #${item.patientId.slice(-4)}`,
+      finishedTime:
+        d && !Number.isNaN(d.getTime())
+          ? d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+          : "Baru saja",
+    };
+  }, [consultationsQuery.data]);
+
+  const lobbySessions: LobbySessionItem[] = React.useMemo(() => {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    return (consultationsQuery.data ?? []).map((c) => {
+      const rawDate = c.startedAt || c.createdAt;
+      const d = rawDate ? new Date(rawDate) : null;
+      const validDate = d && !Number.isNaN(d.getTime()) ? d : null;
+      const timeLabel = validDate
+        ? validDate.toLocaleString("id-ID", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "Jadwal fleksibel";
+      if (c.status === "ACTIVE") {
+        return {
+          id: c.id,
+          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          timeLabel,
+          statusLabel: "Aktif",
+          filter: "today",
+          actionType: "session",
+        };
+      }
+      if (c.status === "WAITING") {
+        const isToday = validDate?.toISOString().slice(0, 10) === todayKey;
+        return {
+          id: c.id,
+          patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+          timeLabel,
+          statusLabel: "Menunggu",
+          filter: isToday ? "today" : "upcoming",
+          actionType: "session",
+        };
+      }
+      const needsResult = c.status === "FINISHED" && !c.note;
+      return {
+        id: c.id,
+        patientName: c.patientName || `Pasien #${c.patientId.slice(-4)}`,
+        timeLabel,
+        statusLabel: c.status === "CANCELLED" ? "Dibatalkan" : "Selesai",
+        filter: "completed",
+        actionType: needsResult ? "result" : "session",
+      };
+    });
+  }, [consultationsQuery.data]);
+
   const handleEnterSession = (id: string) => {
     haptics.light();
     setConsultationId(id);
@@ -143,6 +208,8 @@ export default function PractitionerChatScreen() {
       <Box className="flex-1">
         {activeView === "lobby" && (
           <PractitionerSessionLobbyView
+            pendingResult={pendingResultSummary}
+            sessions={lobbySessions}
             onEnterSession={handleEnterSession}
             onCompleteResult={handleCompleteResult}
             onViewPendingPayment={handleEnterSession}

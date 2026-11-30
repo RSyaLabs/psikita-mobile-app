@@ -12,12 +12,22 @@ import {
   VStack,
 } from "@/components/ui";
 
+export interface LobbySessionItem {
+  id: string;
+  patientName: string;
+  timeLabel: string;
+  statusLabel: string;
+  filter: "today" | "upcoming" | "completed";
+  actionType: "session" | "result";
+}
+
 export interface PractitionerSessionLobbyViewProps {
   pendingResult?: {
     id: string;
     patientName: string;
     finishedTime: string;
   } | null;
+  sessions?: LobbySessionItem[];
   onEnterSession: (consultationId: string) => void;
   onCompleteResult: (consultationId: string) => void;
   onViewPendingPayment?: (consultationId: string) => void;
@@ -27,11 +37,13 @@ type SessionFilter = "today" | "upcoming" | "completed";
 
 export function PractitionerSessionLobbyView({
   pendingResult = null,
+  sessions = [],
   onEnterSession,
   onCompleteResult,
   onViewPendingPayment,
 }: PractitionerSessionLobbyViewProps) {
   const [filter, setFilter] = useState<SessionFilter>("today");
+  const filteredSessions = sessions.filter((item) => item.filter === filter);
 
   return (
     <ScrollView
@@ -148,11 +160,58 @@ export function PractitionerSessionLobbyView({
         <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
           JADWAL
         </Heading>
-        <Box className="border border-border rounded-2xl bg-card p-4">
-          <Text size="sm" className="text-muted-foreground">
-            Belum ada jadwal sesi mendatang hari ini.
-          </Text>
-        </Box>
+        {filteredSessions.length === 0 ? (
+          <Box className="border border-border rounded-2xl bg-card p-4">
+            <Text size="sm" className="text-muted-foreground">
+              {filter === "completed"
+                ? "Belum ada sesi yang selesai."
+                : filter === "upcoming"
+                  ? "Belum ada jadwal sesi mendatang."
+                  : "Belum ada jadwal sesi mendatang hari ini."}
+            </Text>
+          </Box>
+        ) : (
+          <VStack space="sm">
+            {filteredSessions.map((item) => (
+              <Card key={item.id} className="border border-border rounded-2xl p-4 bg-card gap-2">
+                <HStack className="justify-between items-center">
+                  <Text size="md" bold className="text-foreground flex-1 pr-2">
+                    {item.patientName}
+                  </Text>
+                  <Box className="border border-border rounded-xl px-2.5 py-0.5 bg-muted">
+                    <Text size="sm" bold className="text-foreground">
+                      {item.statusLabel}
+                    </Text>
+                  </Box>
+                </HStack>
+                <Text size="sm" className="text-muted-foreground">
+                  {item.timeLabel}
+                </Text>
+                <Button
+                  size="sm"
+                  className="h-11 w-full rounded-xl bg-foreground mt-1"
+                  onPress={() => {
+                    if (item.actionType === "result") {
+                      onCompleteResult(item.id);
+                    } else if (item.statusLabel === "Menunggu") {
+                      (onViewPendingPayment ?? onEnterSession)(item.id);
+                    } else {
+                      onEnterSession(item.id);
+                    }
+                  }}
+                >
+                  <ButtonText className="text-background font-semibold">
+                    {item.actionType === "result"
+                      ? "Selesaikan Hasil"
+                      : item.filter === "completed"
+                        ? "Lihat Detail Sesi"
+                        : "Masuk Ruang Sesi"}
+                  </ButtonText>
+                </Button>
+              </Card>
+            ))}
+          </VStack>
+        )}
       </VStack>
 
       {/* Info Notice */}

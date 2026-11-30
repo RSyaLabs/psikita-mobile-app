@@ -116,6 +116,8 @@ export const queryKeys = {
   matching: {
     all: ["matching"] as const,
     waitingRoom: () => [...queryKeys.matching.all, "waitingRoom"] as const,
+    detail: (id: string) =>
+      [...queryKeys.matching.all, "detail", privacyToken(id)] as const,
     offers: () => [...queryKeys.matching.all, "offers"] as const,
   },
   triage: {

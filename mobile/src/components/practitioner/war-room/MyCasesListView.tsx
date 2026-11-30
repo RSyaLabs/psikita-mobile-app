@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { haptics } from "@/utils/haptics";
 
-interface MyCaseItem {
+export interface MyCaseItem {
   id: string;
   patientName: string;
   complaint: string;
   statusText: string;
   actionText: string;
   actionType: "session" | "view" | "fill" | "follow-up";
+  category?: "aktif" | "selesai";
 }
 
 interface MyCasesListViewProps {
@@ -25,6 +26,9 @@ export function MyCasesListView({
   onGoToNewOffers,
 }: MyCasesListViewProps) {
   const [filter, setFilter] = useState<"aktif" | "selesai">("aktif");
+  const visibleCases = cases.filter((item) =>
+    item.category ? item.category === filter : filter === "aktif",
+  );
 
   return (
     <ScrollView
@@ -85,30 +89,46 @@ export function MyCasesListView({
 
       {/* Cases List */}
       <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
-        {cases.map((item, idx) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.patientName}, ${item.complaint}, ${item.statusText}`}
-            testID={`btn-case-row-${idx}`}
-            onPress={() => {
-              haptics.selection();
-              if (item.actionType === "session") onOpenSession?.(item.id);
-              else if (item.actionType === "fill") onOpenDiagnosis?.(item.id);
-            }}
-            className={`flex-row items-center justify-between min-h-[72px] px-4 py-2.5 active:bg-stone-50 ${
-              idx > 0 ? "border-t border-dashed border-[#999999]" : ""
-            }`}
-          >
-            <View className="flex-1 mr-2.5">
-              <Text className="text-[15px] font-bold text-[#222222]">{item.patientName}</Text>
-              <Text className="text-sm text-[#555555] mt-0.5">
-                {item.complaint} · {item.statusText}
-              </Text>
-            </View>
-            <Text className="text-sm font-semibold text-[#222222]">{item.actionText}</Text>
-          </Pressable>
-        ))}
+        {visibleCases.length === 0 ? (
+          <View className="p-5">
+            <Text className="text-[15px] font-bold text-[#222222]">
+              {filter === "aktif" ? "Belum ada kasus aktif" : "Belum ada kasus selesai"}
+            </Text>
+            <Text className="text-sm text-[#555555] mt-1">
+              {filter === "aktif"
+                ? "Kasus yang Anda klaim atau dialokasikan admin akan muncul di sini."
+                : "Riwayat sesi yang sudah selesai akan tersimpan di tab ini."}
+            </Text>
+          </View>
+        ) : (
+          visibleCases.map((item, idx) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.patientName}, ${item.complaint}, ${item.statusText}`}
+              testID={`btn-case-row-${idx}`}
+              onPress={() => {
+                haptics.selection();
+                if (item.actionType === "session" || item.actionType === "view") {
+                  onOpenSession?.(item.id);
+                } else if (item.actionType === "fill") {
+                  onOpenDiagnosis?.(item.id);
+                }
+              }}
+              className={`flex-row items-center justify-between min-h-[72px] px-4 py-2.5 active:bg-stone-50 ${
+                idx > 0 ? "border-t border-dashed border-[#999999]" : ""
+              }`}
+            >
+              <View className="flex-1 mr-2.5">
+                <Text className="text-[15px] font-bold text-[#222222]">{item.patientName}</Text>
+                <Text className="text-sm text-[#555555] mt-0.5">
+                  {item.complaint} · {item.statusText}
+                </Text>
+              </View>
+              <Text className="text-sm font-semibold text-[#222222]">{item.actionText}</Text>
+            </Pressable>
+          ))
+        )}
       </View>
 
       {/* Info Notice Box */}

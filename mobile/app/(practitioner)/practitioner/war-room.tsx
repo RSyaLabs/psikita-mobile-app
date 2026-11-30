@@ -10,9 +10,14 @@ import {
   CaseTakenView,
   MyCasesListView,
   MatchingOfferItem,
+  type MyCaseItem,
 } from "@/components/practitioner/war-room";
 import { PractitionerTabBar } from "@/components/navigation";
-import { useMatchingOffers, useClaimMatching } from "@/hooks/useApiQueries";
+import {
+  useMatchingOffers,
+  useClaimMatching,
+  useConsultations,
+} from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
 import { haptics } from "@/utils/haptics";
@@ -40,7 +45,47 @@ export default function WarRoomScreen() {
   }, [params.view]);
 
   const offersQuery = useMatchingOffers({ enabled: !isGuest });
+  const consultationsQuery = useConsultations();
   const claimMutation = useClaimMatching();
+
+  const mappedCases: MyCaseItem[] = React.useMemo(() => {
+    const list = consultationsQuery.data ?? [];
+    return list.map((c, idx) => {
+      const patientLabel = c.patientName || `Pasien #${c.patientId.slice(-4) || idx + 1}`;
+      const isPendingResult = c.status === "FINISHED" && !c.note;
+      if (c.status === "ACTIVE" || c.status === "WAITING") {
+        return {
+          id: c.id,
+          patientName: patientLabel,
+          complaint: c.durationMinutes ? `Sesi ${c.durationMinutes} menit` : "Konsultasi Klinis",
+          statusText: c.status === "ACTIVE" ? "Sedang berlangsung" : "Siap dimulai",
+          actionText: "Masuk Sesi ›",
+          actionType: "session",
+          category: "aktif",
+        };
+      }
+      if (isPendingResult) {
+        return {
+          id: c.id,
+          patientName: patientLabel,
+          complaint: "Ringkasan sesi",
+          statusText: "Menunggu hasil dikirim",
+          actionText: "Isi Hasil ›",
+          actionType: "fill",
+          category: "aktif",
+        };
+      }
+      return {
+        id: c.id,
+        patientName: patientLabel,
+        complaint: "Konsultasi selesai",
+        statusText: c.status === "CANCELLED" ? "Dibatalkan" : "Hasil terkirim",
+        actionText: "Lihat ›",
+        actionType: "view",
+        category: "selesai",
+      };
+    });
+  }, [consultationsQuery.data]);
 
   // Map server offers to MatchingOfferItem if available
   const mappedOffers: MatchingOfferItem[] | undefined =
@@ -167,8 +212,19 @@ export default function WarRoomScreen() {
       {view === "my-cases" && (
         <>
           <MyCasesListView
-            onOpenSession={() => router.push(ROUTES.PRACTITIONER.CHAT as any)}
-            onOpenDiagnosis={() => router.push(ROUTES.PRACTITIONER.DIAGNOSIS as any)}
+            cases={mappedCases}
+            onOpenSession={(id) =>
+              router.push({
+                pathname: ROUTES.PRACTITIONER.CHAT,
+                params: { consultationId: id },
+              } as any)
+            }
+            onOpenDiagnosis={(id) =>
+              router.push({
+                pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
+                params: { consultationId: id },
+              } as any)
+            }
             onGoToNewOffers={() => setView("offers")}
           />
           <PractitionerTabBar activeTab="kasus" />

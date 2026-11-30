@@ -8,6 +8,9 @@ import { PractitionerTabBar } from "@/components/navigation";
 import {
   usePractitionerProfile,
   useChangeAvailability,
+  useConsultations,
+  useMatchingOffers,
+  usePayoutBankAccountQuery,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,11 +24,31 @@ export default function PractitionerDashboardScreen() {
   const { user } = useAuth();
   const [showNotifModal, setShowNotifModal] = useState(false);
   const { data: profile } = usePractitionerProfile();
+  const { data: consultations } = useConsultations();
+  const offersQuery = useMatchingOffers({ enabled: !isGuest });
+  const { data: bankData } = usePayoutBankAccountQuery();
   const changeAvailabilityMutation = useChangeAvailability();
 
   const isOnline = profile?.availabilityStatus === "AVAILABLE";
   const doctorName =
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
+
+  const consultationList = consultations ?? [];
+  const pendingResultSession = consultationList.find(
+    (c) => c.status === "FINISHED" && !c.note,
+  );
+  const nextActiveOrWaiting = consultationList.find(
+    (c) => c.status === "ACTIVE" || c.status === "WAITING",
+  );
+  const completedCount = consultationList.filter(
+    (c) => c.status === "FINISHED",
+  ).length;
+  const bankLabel =
+    bankData?.status === "VERIFIED"
+      ? "Rekening terverifikasi"
+      : bankData?.status === "PENDING"
+        ? "Rekening menunggu verifikasi"
+        : "Rekening belum diatur";
 
   const handleToggleOnline = (val: boolean) => {
     if (isGuest) {
@@ -65,6 +88,34 @@ export default function PractitionerDashboardScreen() {
       <PractitionerDashboardView
         doctorName={doctorName}
         isAvailable={isOnline}
+        pendingResultTitle={
+          pendingResultSession
+            ? `Hasil sesi ${pendingResultSession.patientName || `#${pendingResultSession.patientId.slice(-4)}`} belum dikirim`
+            : nextActiveOrWaiting
+              ? `${consultationList.filter((c) => c.status === "WAITING" || c.status === "ACTIVE").length} sesi aktif / terjadwal`
+              : "Belum ada hasil tertunda"
+        }
+        pendingResultSubtitle={
+          pendingResultSession
+            ? "Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya."
+            : nextActiveOrWaiting
+              ? "Buka daftar sesi aktif atau lanjutkan konsultasi yang terjadwal."
+              : "Semua ringkasan hasil sesi Anda telah selesai dikirim."
+        }
+        pendingResultCta={
+          pendingResultSession
+            ? "Selesaikan Hasil"
+            : nextActiveOrWaiting
+              ? "Buka Sesi Aktif"
+              : "Lihat Daftar Kasus"
+        }
+        offerCount={isGuest ? undefined : (offersQuery.data?.length ?? 0)}
+        nextSessionLabel={
+          nextActiveOrWaiting
+            ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Terjadwal"} · Pasien #${nextActiveOrWaiting.patientId.slice(-4)}`
+            : "Belum ada sesi aktif — ketuk untuk lihat daftar sesi"
+        }
+        incomeSummaryLabel={`${completedCount} sesi selesai · ${bankLabel}`}
         onToggleAvailability={handleToggleOnline}
         onOpenNotifications={() => {
           haptics.light();
@@ -72,7 +123,22 @@ export default function PractitionerDashboardScreen() {
         }}
         onCompleteResults={() => {
           haptics.selection();
-          router.push(ROUTES.PRACTITIONER.DIAGNOSIS as any);
+          if (pendingResultSession?.id) {
+            router.push({
+              pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
+              params: { consultationId: pendingResultSession.id },
+            } as any);
+          } else if (nextActiveOrWaiting?.id) {
+            router.push({
+              pathname: ROUTES.PRACTITIONER.CHAT,
+              params: { consultationId: nextActiveOrWaiting.id },
+            } as any);
+          } else {
+            router.push({
+              pathname: ROUTES.PRACTITIONER.WAR_ROOM,
+              params: { view: "my-cases" },
+            } as any);
+          }
         }}
         onViewOffers={() => {
           haptics.medium();
@@ -80,7 +146,14 @@ export default function PractitionerDashboardScreen() {
         }}
         onOpenNextSession={() => {
           haptics.selection();
-          router.push(ROUTES.PRACTITIONER.CHAT as any);
+          if (nextActiveOrWaiting?.id) {
+            router.push({
+              pathname: ROUTES.PRACTITIONER.CHAT,
+              params: { consultationId: nextActiveOrWaiting.id },
+            } as any);
+          } else {
+            router.push(ROUTES.PRACTITIONER.CHAT as any);
+          }
         }}
         onViewIncome={() => {
           haptics.selection();

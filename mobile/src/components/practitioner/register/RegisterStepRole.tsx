@@ -47,6 +47,11 @@ export interface RegisterStepRoleProps {
   onChangeNpwp?: (val: string) => void;
   onNext: () => void;
   isVerifiedDidit?: boolean;
+  kycStatusLabel?: string;
+  isKycLaunching?: boolean;
+  isKycRefreshing?: boolean;
+  onStartDidit?: () => void;
+  onRefreshDidit?: () => void;
 }
 
 const SPECIALTIES = [
@@ -78,6 +83,11 @@ export function RegisterStepRole({
   onChangeNpwp,
   onNext,
   isVerifiedDidit,
+  kycStatusLabel,
+  isKycLaunching = false,
+  isKycRefreshing = false,
+  onStartDidit,
+  onRefreshDidit,
 }: RegisterStepRoleProps) {
   const isNikValid = nik.trim().length === 16;
 
@@ -173,14 +183,50 @@ export function RegisterStepRole({
         space="md"
         className="bg-card p-4 rounded-3xl border border-border"
       >
-        {isVerifiedDidit && (
+        {isVerifiedDidit ? (
           <Box className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3 flex-row items-center">
             <ShieldCheck size={18} color="#10B981" />
             <Text size="sm" className="font-semibold text-emerald-700 ml-2 flex-1">
               Data identitas NIK & Nama terverifikasi e-KTP
             </Text>
           </Box>
-        )}
+        ) : onStartDidit ? (
+          <Box className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3.5 gap-2.5">
+            <HStack space="sm" className="items-center">
+              <ShieldCheck size={18} color="#D97706" />
+              <Text size="sm" className="font-semibold text-amber-800 flex-1">
+                {kycStatusLabel === "PENDING"
+                  ? "Verifikasi e-KTP Didit sedang diproses. Lengkapi data di bawah sambil menunggu."
+                  : "Verifikasi e-KTP Didit dan pengisian data profil dapat dilakukan bersama di halaman ini."}
+              </Text>
+            </HStack>
+            <HStack space="sm">
+              <Button
+                size="sm"
+                onPress={onStartDidit}
+                disabled={isKycLaunching}
+                className="flex-1 rounded-xl bg-primary h-10 items-center justify-center"
+              >
+                <ButtonText className="text-primary-foreground font-semibold text-sm">
+                  {isKycLaunching ? "Membuka..." : "Verifikasi Didit"}
+                </ButtonText>
+              </Button>
+              {onRefreshDidit && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onPress={onRefreshDidit}
+                  disabled={isKycRefreshing}
+                  className="rounded-xl border-border bg-background h-10 px-3 items-center justify-center"
+                >
+                  <ButtonText className="text-foreground font-semibold text-sm">
+                    {isKycRefreshing ? "..." : "Cek Status"}
+                  </ButtonText>
+                </Button>
+              )}
+            </HStack>
+          </Box>
+        ) : null}
 
         {/* Nama Lengkap & Gelar */}
         <FormControl>

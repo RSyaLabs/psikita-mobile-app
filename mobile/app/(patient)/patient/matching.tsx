@@ -38,6 +38,8 @@ import { ROUTES } from "@/constants/routes";
 import {
   useCreateConsultation,
   useWaitingRoomStatus,
+  useMatchingRequest,
+  usePatientConsultations,
   useStartDiditVerification,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
@@ -155,23 +157,92 @@ export default function MatchingScreen() {
   const room = waitingRoom.data;
   const showMatchedPreview = isGuest && params.state === "matched";
   const showOfflinePreview = isGuest && params.state === "offline";
-  const isMatched = room?.status === "MATCHED" || showMatchedPreview;
+  const normalizedStatus = room?.status?.trim().toUpperCase();
+  const isMatched =
+    normalizedStatus === "MATCHED" ||
+    normalizedStatus === "AUTO_ALLOCATED" ||
+    normalizedStatus === "CLAIMED" ||
+    showMatchedPreview;
+
+  const matchingDetail = useMatchingRequest(
+    !isGuest && isMatched && !room?.assignedDoctor?.id
+      ? room?.matchingRequestId
+      : undefined,
+  );
+  const patientConsultations = usePatientConsultations();
+
+  const resolvedPractitionerId =
+    room?.assignedDoctor?.id ||
+    matchingDetail.data?.assignedPractitionerId ||
+    matchingDetail.data?.practitionerId ||
+    undefined;
+
+  const existingWaitingConsultation = React.useMemo(() => {
+    const list = patientConsultations.data ?? [];
+    if (!resolvedPractitionerId) return undefined;
+    return list.find(
+      (c) =>
+        (c.status === "WAITING" || c.status === "ACTIVE") &&
+        c.practitionerId === resolvedPractitionerId,
+    );
+  }, [patientConsultations.data, resolvedPractitionerId]);
+
+  const resolvedDoctorName =
+    room?.assignedDoctor?.name ||
+    existingWaitingConsultation?.practitionerName ||
+    "Psikolog Mitra SeraPhany";
+  const resolvedDoctorTitle =
+    room?.assignedDoctor?.title ||
+    existingWaitingConsultation?.practitionerSpecialization ||
+    (matchingDetail.data?.requiredLevel
+      ? `Kompetensi ${matchingDetail.data.requiredLevel.replace("_", " ").toUpperCase()}`
+      : "Psikolog Klinis Terverifikasi");
+
   const canRequestConsultation = Boolean(
     !waitingRoom.isError &&
       isMatched &&
       room?.matchingRequestId &&
-      room?.assignedDoctor?.id,
+      (resolvedPractitionerId || existingWaitingConsultation?.id),
   );
 
   const handleCreateConsultation = () => {
-    if (!canRequestConsultation || !room?.assignedDoctor?.id) {
+    if (!canRequestConsultation) {
+      haptics.error();
+      toast.show({
+        placement: "top",
+        render: ({ id }) => (
+          <Toast nativeID={id} action="error">
+            <ToastTitle>Data Praktisi Belum Siap</ToastTitle>
+            <ToastDescription>
+              Sedang memuat detail praktisi yang dialokasikan. Tekan Segarkan lalu coba kembali.
+            </ToastDescription>
+          </Toast>
+        ),
+      });
+      return;
+    }
+
+    if (existingWaitingConsultation?.id) {
+      haptics.success();
+      router.push({
+        pathname: ROUTES.PATIENT.CHECKOUT,
+        params: {
+          consultationId: existingWaitingConsultation.id,
+          doctorId: existingWaitingConsultation.practitionerId,
+          doctorName: resolvedDoctorName,
+        },
+      } as never);
+      return;
+    }
+
+    if (!resolvedPractitionerId || !room?.matchingRequestId) {
       haptics.error();
       return;
     }
 
     createConsultation.mutate(
       {
-        practitionerId: room.assignedDoctor.id,
+        practitionerId: resolvedPractitionerId,
         matchingRequestId: room.matchingRequestId,
       },
       {
@@ -186,12 +257,27 @@ export default function MatchingScreen() {
             pathname: ROUTES.PATIENT.CHECKOUT,
             params: {
               consultationId: context.consultationId,
-              doctorId: room.assignedDoctor?.id,
-              doctorName: room.assignedDoctor?.name,
+              doctorId: resolvedPractitionerId,
+              doctorName: resolvedDoctorName,
             },
           } as never);
         },
-        onError: () => haptics.error(),
+        onError: (err: unknown) => {
+          haptics.error();
+          toast.show({
+            placement: "top",
+            render: ({ id }) => (
+              <Toast nativeID={id} action="error">
+                <ToastTitle>Gagal Melanjutkan ke Pembayaran</ToastTitle>
+                <ToastDescription>
+                  {err instanceof ApiError
+                    ? err.message
+                    : "Sesi belum dapat dibuat dari antrean ini. Silakan muat ulang status."}
+                </ToastDescription>
+              </Toast>
+            ),
+          });
+        },
       },
     );
   };
@@ -433,13 +519,34 @@ export default function MatchingScreen() {
                 </Text>
               </Card>
 
-              {/* Cancel Action */}
+              {/* Refresh + Cancel Actions */}
+              {!isGuest && (
+                <Button
+                  variant="default"
+                  size="lg"
+                  disabled={waitingRoom.isFetching}
+                  onPress={() => {
+                    haptics.light();
+                    void waitingRoom.refetch();
+                  }}
+                  className="w-full mt-2 rounded-xl bg-primary h-12 flex-row items-center justify-center"
+                >
+                  {waitingRoom.isFetching ? (
+                    <ButtonSpinner color="#FFFFFF" />
+                  ) : (
+                    <ButtonText className="text-primary-foreground font-bold text-sm">
+                      Periksa Status Alokasi
+                    </ButtonText>
+                  )}
+                </Button>
+              )}
+
               <Button
                 variant="outline"
                 size="lg"
                 disabled={isCancelling}
                 onPress={handleCancelMatching}
-                className="w-full mt-3 rounded-xl border-border/80 bg-card h-12 flex-row items-center justify-center"
+                className="w-full mt-2 rounded-xl border-border/80 bg-card h-12 flex-row items-center justify-center"
               >
                 {isCancelling ? (
                   <ButtonSpinner color="#4A3B6B" />
@@ -481,17 +588,15 @@ export default function MatchingScreen() {
                 <HStack space="md" className="items-center">
                   <Box className="w-14 h-14 rounded-xl bg-primary/10 items-center justify-center border border-primary/20">
                     <Text size="lg" bold className="text-primary font-bold">
-                      {room?.assignedDoctor?.name
-                        ? room.assignedDoctor.name.charAt(0)
-                        : "P"}
+                      {resolvedDoctorName.charAt(0)}
                     </Text>
                   </Box>
                   <VStack space="xs" className="flex-1">
                     <Heading size="md" bold className="text-foreground">
-                      {room?.assignedDoctor?.name || "Psikolog Mitra"}
+                      {resolvedDoctorName}
                     </Heading>
                     <Text size="sm" className="text-muted-foreground font-medium">
-                      {room?.assignedDoctor?.title || "Psikolog Klinis"}
+                      {resolvedDoctorTitle}
                     </Text>
                     <HStack space="xs" className="items-center mt-0.5">
                       <Star size={14} color="#D97706" fill="#D97706" />
@@ -549,11 +654,11 @@ export default function MatchingScreen() {
               <VStack space="xs" className="w-full mt-2">
                 <Button
                   size="lg"
-                  isDisabled={!canRequestConsultation || createConsultation.isPending}
+                  isDisabled={!canRequestConsultation || createConsultation.isPending || matchingDetail.isLoading}
                   onPress={handleCreateConsultation}
                   className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
                 >
-                  {createConsultation.isPending ? (
+                  {createConsultation.isPending || matchingDetail.isLoading ? (
                     <ButtonSpinner />
                   ) : (
                     <>

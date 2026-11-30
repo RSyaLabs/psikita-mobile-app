@@ -272,6 +272,24 @@ export const matchingService = {
     );
   },
 
+  /** Fetch detail of a matching request (e.g. assignedPractitionerId when AUTO_ALLOCATED/CLAIMED). */
+  async getMatchingRequest(
+    matchingRequestId: string,
+    signal?: AbortSignal,
+  ): Promise<MatchingResponseDto> {
+    const normalizedId = requireServerId(
+      matchingRequestId,
+      "matchingRequestId",
+    );
+    return apiRequest<MatchingResponseDto>(
+      `/matching-requests/${encodeURIComponent(normalizedId)}`,
+      {
+        adapter: matchingResponseAdapter(normalizedId),
+        signal,
+      },
+    );
+  },
+
   /** Claim the exact matching request returned by the server/queue. */
   async claimMatchingRequest(
     matchingRequestId: string,

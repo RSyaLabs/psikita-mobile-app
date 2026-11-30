@@ -58,7 +58,15 @@ export function NewCaseListView({
       </View>
 
       {/* Offers Cards */}
-      {offers.map((item, idx) => {
+      {offers.length === 0 ? (
+        <View className="border-[1.5px] border-[#333333] rounded-2xl p-5 bg-white">
+          <Text className="text-[16px] font-bold text-[#222222]">Belum ada penawaran kasus baru</Text>
+          <Text className="text-sm text-[#555555] mt-1">
+            Pastikan status ketersediaan aktif agar kasus masuk otomatis muncul di sini.
+          </Text>
+        </View>
+      ) : (
+        offers.map((item, idx) => {
         const isUrgent = item.urgency === "Mendesak";
         return (
           <Pressable
@@ -87,7 +95,8 @@ export function NewCaseListView({
             ) : null}
           </Pressable>
         );
-      })}
+      })
+      )}
 
       {/* Other Cases Claimed Notice */}
       <View className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-stone-50/60 mt-1">

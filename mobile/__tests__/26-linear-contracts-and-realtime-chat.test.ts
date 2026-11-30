@@ -643,5 +643,73 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(securitySrc).toContain("await signOut()");
       expect(securitySrc).not.toContain("revokeAllUserSessions");
     });
+
+    it("handles AUTO_ALLOCATED/CLAIMED matching room states, simultaneous Didit+form onboarding, and practitioner data wiring", async () => {
+      const fetchSpy = global.fetch as jest.Mock;
+      fetchSpy.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "01STG000000000000000001606",
+          patientId: "01STG000000000000000000101",
+          triageId: "01STG000000000000000000700",
+          requiredLevel: "level_2",
+          status: "AUTO_ALLOCATED",
+          candidatePractitionerIds: ["01STG000000000000000000201"],
+          assignedPractitionerId: "01STG000000000000000000201",
+          deadlineAt: "2026-11-30T08:30:00.000Z",
+          createdAt: "2026-11-30T08:00:00.000Z",
+          updatedAt: "2026-11-30T08:05:00.000Z",
+        }),
+      }));
+
+      const detail = await matchingService.getMatchingRequest("01STG000000000000000001606");
+      expect(detail.status).toBe("AUTO_ALLOCATED");
+      expect(detail.assignedPractitionerId).toBe("01STG000000000000000000201");
+
+      const matchingSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
+        "utf-8",
+      );
+      expect(matchingSrc).toContain("AUTO_ALLOCATED");
+      expect(matchingSrc).toContain("CLAIMED");
+      expect(matchingSrc).toContain("useMatchingRequest");
+
+      const onboardingSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/onboarding.tsx"),
+        "utf-8",
+      );
+      expect(onboardingSrc).toContain("Verifikasi Identitas & Input Data Pasien");
+      expect(onboardingSrc).not.toContain("{isVerified && (\n          <VStack");
+
+      const practitionerRegSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/register.tsx"),
+        "utf-8",
+      );
+      expect(practitionerRegSrc).toContain("useStartDiditVerification");
+      expect(practitionerRegSrc).toContain("launchDiditVerification");
+
+      const warRoomSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
+        "utf-8",
+      );
+      expect(warRoomSrc).toContain("useConsultations");
+      expect(warRoomSrc).toContain("cases={mappedCases}");
+
+      const practChatSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
+        "utf-8",
+      );
+      expect(practChatSrc).toContain("sessions={lobbySessions}");
+      expect(practChatSrc).toContain("pendingResult={pendingResultSummary}");
+
+      const practProfileSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/profile.tsx"),
+        "utf-8",
+      );
+      expect(practProfileSrc).toContain("launchDiditVerification");
+      expect(practProfileSrc).toContain("appointments={scheduleAppointments}");
+    });
   });
 });

@@ -46,6 +46,20 @@ export function useWaitingRoomStatus(options?: { enabled?: boolean }) {
   });
 }
 
+/**
+ * Fetch matching request detail (to resolve assignedPractitionerId on AUTO_ALLOCATED / CLAIMED)
+ */
+export function useMatchingRequest(matchingRequestId?: string) {
+  const normalizedId = matchingRequestId?.trim() || "";
+  return useQuery({
+    queryKey: queryKeys.matching.detail(normalizedId),
+    queryFn: ({ signal }) =>
+      callWithSignal(matchingService.getMatchingRequest, signal, normalizedId),
+    enabled: Boolean(normalizedId),
+    retry: false,
+  });
+}
+
 export function useTriageAssessment(id?: string) {
   const normalizedId = id?.trim() || "";
   return useQuery({

@@ -27,9 +27,12 @@ import { ROUTES } from "@/constants";
 import {
   useRegisterPractitioner,
   useMyVerificationStatus,
+  useStartDiditVerification,
 } from "@/hooks/useApiQueries";
+import { launchDiditVerification } from "@/services/didit-kyc";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
+import { isKycVerifiedStatus } from "@/utils/profile-name";
 import { practitionerRegisterSchema } from "@/utils/validation";
 
 export default function PractitionerRegisterScreen() {
@@ -37,10 +40,14 @@ export default function PractitionerRegisterScreen() {
   const params = useLocalSearchParams<{ step?: string }>();
   const toast = useToast();
   const registerMutation = useRegisterPractitioner();
+  const startKycMutation = useStartDiditVerification();
 
-  const { data: kycStatus } = useMyVerificationStatus();
-  const isVerified =
-    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const {
+    data: kycStatus,
+    refetch: refetchKyc,
+    isRefetching: isKycRefetching,
+  } = useMyVerificationStatus();
+  const isVerified = isKycVerifiedStatus(kycStatus?.status);
   const verifiedIdentity = kycStatus?.identity;
 
   const resolveStep = (raw?: string): 1 | 2 =>
@@ -78,7 +85,51 @@ export default function PractitionerRegisterScreen() {
     if (verifiedIdentity?.fullName && !fullName) {
       setFullName(verifiedIdentity.fullName);
     }
-  }, [verifiedIdentity, nik, fullName]);
+    if (verifiedIdentity?.birthDate && !birthDate) {
+      setBirthDate(verifiedIdentity.birthDate.split("T")[0]);
+    }
+  }, [verifiedIdentity, nik, fullName, birthDate]);
+
+  const handleStartDidit = async () => {
+    haptics.selection();
+    try {
+      const session = await startKycMutation.mutateAsync();
+      await launchDiditVerification(session, {
+        onApproved: () => {
+          haptics.success();
+          void refetchKyc();
+        },
+        onCompleted: () => {
+          void refetchKyc();
+        },
+        onError: (err) => {
+          haptics.error();
+          toast.show({
+            placement: "top",
+            render: ({ id }) => (
+              <Toast nativeID={id} action="error">
+                <ToastTitle>Kendala Verifikasi e-KTP</ToastTitle>
+                <ToastDescription>{err.message}</ToastDescription>
+              </Toast>
+            ),
+          });
+        },
+      });
+    } catch (err: unknown) {
+      haptics.error();
+      toast.show({
+        placement: "top",
+        render: ({ id }) => (
+          <Toast nativeID={id} action="error">
+            <ToastTitle>Gagal Memulai Verifikasi</ToastTitle>
+            <ToastDescription>
+              {err instanceof Error ? err.message : "Gagal membuka portal Didit."}
+            </ToastDescription>
+          </Toast>
+        ),
+      });
+    }
+  };
 
   // Step 2 Fields
   const [strNumber, setStrNumber] = useState("");
@@ -373,6 +424,16 @@ export default function PractitionerRegisterScreen() {
             onChangeNpwp={setNpwp}
             onNext={handleNextStep1}
             isVerifiedDidit={isVerified}
+            kycStatusLabel={kycStatus?.status}
+            isKycLaunching={startKycMutation.isPending}
+            isKycRefreshing={isKycRefetching}
+            onStartDidit={() => {
+              void handleStartDidit();
+            }}
+            onRefreshDidit={() => {
+              haptics.light();
+              void refetchKyc();
+            }}
           />
         )}
 

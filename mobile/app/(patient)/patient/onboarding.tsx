@@ -76,12 +76,35 @@ export default function PatientOnboardingScreen() {
   const isVerified = isKycVerifiedStatus(kycStatus?.status);
   const verifiedIdentity = kycStatus?.identity;
 
-  // Form Fields
+  // Form Fields (selalu tampil berdampingan dengan verifikasi Didit)
+  const [fullName, setFullName] = useState("");
+  const [nik, setNik] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE">("MALE");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
   const [bpjsNumber, setBpjsNumber] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (verifiedIdentity?.nik) {
+      setNik(verifiedIdentity.nik);
+    }
+    const verifiedName =
+      verifiedIdentity?.fullName ||
+      [verifiedIdentity?.firstName, verifiedIdentity?.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+    if (verifiedName) {
+      setFullName(verifiedName);
+    } else if (savedDisplayName && !fullName) {
+      setFullName(savedDisplayName);
+    }
+    if (verifiedIdentity?.birthDate) {
+      setBirthDate(verifiedIdentity.birthDate.split("T")[0]);
+    }
+  }, [verifiedIdentity, savedDisplayName, fullName]);
 
   const handleStartDidit = async () => {
     haptics.selection();
@@ -172,8 +195,33 @@ export default function PatientOnboardingScreen() {
     setErrorMsg(null);
     haptics.medium();
 
-    if (!isVerified || !verifiedIdentity?.nik) {
-      setErrorMsg("Verifikasi identitas diperlukan terlebih dahulu.");
+    const effectiveNik = (verifiedIdentity?.nik || nik).trim();
+    const effectiveName = (
+      verifiedIdentity?.fullName ||
+      fullName ||
+      savedDisplayName ||
+      ""
+    ).trim();
+    const effectiveBirthDate = (
+      verifiedIdentity?.birthDate || birthDate
+    ).trim();
+
+    if (!effectiveName) {
+      setErrorMsg("Nama lengkap sesuai KTP wajib diisi.");
+      haptics.error();
+      return;
+    }
+
+    if (!/^\d{16}$/.test(effectiveNik)) {
+      setErrorMsg(
+        "NIK 16 digit wajib diisi atau dilengkapi melalui verifikasi e-KTP Didit.",
+      );
+      haptics.error();
+      return;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}/.test(effectiveBirthDate)) {
+      setErrorMsg("Tanggal lahir wajib diisi dengan format YYYY-MM-DD (cth: 1995-05-14).");
       haptics.error();
       return;
     }
@@ -190,16 +238,13 @@ export default function PatientOnboardingScreen() {
       return;
     }
 
-    const fallbackFullName = savedDisplayName || verifiedIdentity.fullName;
+    const nameParts = effectiveName.split(/\s+/);
     const firstName =
-      verifiedIdentity.firstName ||
-      fallbackFullName?.split(" ")[0] ||
-      "Pasien";
+      verifiedIdentity?.firstName || nameParts[0] || "Pasien";
     const lastName =
-      verifiedIdentity.lastName ||
-      fallbackFullName?.split(" ").slice(1).join(" ") ||
-      "SeraPhany";
-    const birthDate = verifiedIdentity.birthDate || "1995-01-01";
+      verifiedIdentity?.lastName ||
+      nameParts.slice(1).join(" ") ||
+      firstName;
     const generatedMRN = `RM-${new Date().getFullYear()}-${Math.floor(
       1000 + Math.random() * 9000,
     )}`;
@@ -208,15 +253,15 @@ export default function PatientOnboardingScreen() {
       await createProfileMutation.mutateAsync({
         firstName,
         lastName,
-        fullName: verifiedIdentity.fullName || fallbackFullName || `${firstName} ${lastName}`,
-        birthDate,
+        fullName: effectiveName,
+        birthDate: effectiveBirthDate.split("T")[0],
         gender,
-        nik: verifiedIdentity.nik,
+        nik: effectiveNik,
         phoneNumber: phoneNumber.trim(),
         address: address.trim(),
         medicalRecordNumber: generatedMRN,
         healthCoverageType: "BPJS",
-        healthInsuranceId: bpjsNumber.trim() || verifiedIdentity.nik,
+        healthInsuranceId: bpjsNumber.trim() || effectiveNik,
         bpjsNumber: bpjsNumber.trim() || undefined,
       });
 
@@ -236,10 +281,14 @@ export default function PatientOnboardingScreen() {
       router.replace(ROUTES.PATIENT.DASHBOARD);
     } catch (err: unknown) {
       haptics.error();
-      const message =
+      const rawMessage =
         err instanceof Error
           ? err.message
           : "Gagal membuat profil pasien. Silakan coba lagi.";
+      const message =
+        !isVerified && rawMessage.toLowerCase().includes("verif")
+          ? `${rawMessage} Data formulir tetap tersimpan — tekan "Mulai Verifikasi" Didit lalu klik Lanjut.`
+          : rawMessage;
       setErrorMsg(message);
     }
   };
@@ -278,12 +327,10 @@ export default function PatientOnboardingScreen() {
         {/* Step Badge */}
         <VStack space="xs" className="mb-4">
           <Text size="sm" className="font-bold text-foreground tracking-wide uppercase">
-            {isVerified
-              ? "Kelengkapan Profil Pasien"
-              : "Verifikasi Identitas"}
+            Verifikasi Identitas & Input Data Pasien
           </Text>
           <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Verifikasi identitas diperlukan untuk keamanan data medis Anda.
+            Selesaikan verifikasi e-KTP Didit dan lengkapi data rekam medis Anda secara bersamaan.
           </Text>
         </VStack>
 
@@ -379,62 +426,86 @@ export default function PatientOnboardingScreen() {
           </VStack>
         </Card>
 
-        {/* Patient Profile Form (Active when verified) */}
-        {isVerified && (
-          <VStack space="md">
-            <Card className="bg-card rounded-2xl p-4 border border-border">
-              <VStack space="sm">
-                <HStack space="xs" className="items-center mb-1">
-                  <AppIcon icon={Lock} size={16} tone="primary" />
-                  <Text size="sm" className="font-bold text-foreground">
-                    Data Terverifikasi
-                  </Text>
-                </HStack>
-
-                {/* NIK Readonly */}
-                <Box className="bg-muted/40 p-3 rounded-xl border border-border/60">
-                  <Text size="sm" className="text-muted-foreground font-medium">
-                    Nomor Induk Kependudukan (NIK)
-                  </Text>
-                  <Text size="sm" className="font-bold text-foreground mt-0.5">
-                    {verifiedIdentity?.nik || "-"}
-                  </Text>
-                </Box>
-
-                {/* Nama Lengkap Readonly */}
-                <Box className="bg-muted/40 p-3 rounded-xl border border-border/60">
-                  <Text size="sm" className="text-muted-foreground font-medium">
-                    Nama Lengkap
-                  </Text>
-                  <Text size="sm" className="font-bold text-foreground mt-0.5">
-                    {verifiedIdentity?.fullName ||
-                      `${verifiedIdentity?.firstName || ""} ${
-                        verifiedIdentity?.lastName || ""
-                      }`.trim() ||
-                      "-"}
-                  </Text>
-                </Box>
-
-                {/* Tanggal Lahir Readonly */}
-                <Box className="bg-muted/40 p-3 rounded-xl border border-border/60">
-                  <Text size="sm" className="text-muted-foreground font-medium">
-                    Tanggal Lahir
-                  </Text>
-                  <Text size="sm" className="font-bold text-foreground mt-0.5">
-                    {verifiedIdentity?.birthDate || "-"}
-                  </Text>
-                </Box>
-              </VStack>
-            </Card>
-
-            {/* Editable Profile Details */}
-            <Card className="bg-card rounded-2xl p-4 border border-border">
-              <VStack space="md">
+        {/* Patient Profile Form (Always visible together with Didit verification) */}
+        <VStack space="md">
+          <Card className="bg-card rounded-2xl p-4 border border-border">
+            <VStack space="md">
+              <HStack space="xs" className="items-center mb-1">
+                {isVerified && <AppIcon icon={Lock} size={16} tone="primary" />}
                 <Text size="sm" className="font-bold text-foreground">
-                  Lengkapi Data Rekam Medis
+                  {isVerified ? "Data Identitas Terverifikasi" : "Data Identitas & Rekam Medis"}
                 </Text>
+              </HStack>
 
-                {/* Jenis Kelamin */}
+              {/* NIK */}
+              <FormControl isRequired>
+                <FormControlLabel>
+                  <FormControlLabelText className="text-sm font-semibold text-foreground">
+                    Nomor Induk Kependudukan (NIK 16 Digit)
+                  </FormControlLabelText>
+                </FormControlLabel>
+                <Input
+                  className={`rounded-xl border-border h-11 ${
+                    isVerified ? "bg-muted/40" : "bg-background"
+                  }`}
+                >
+                  <InputField
+                    placeholder="3171xxxxxxxxxxxx (16 digit)"
+                    value={verifiedIdentity?.nik || nik}
+                    onChangeText={setNik}
+                    keyboardType="number-pad"
+                    maxLength={16}
+                    editable={!isVerified}
+                    className="text-sm font-medium text-foreground"
+                  />
+                </Input>
+              </FormControl>
+
+              {/* Nama Lengkap */}
+              <FormControl isRequired>
+                <FormControlLabel>
+                  <FormControlLabelText className="text-sm font-semibold text-foreground">
+                    Nama Lengkap (Sesuai KTP)
+                  </FormControlLabelText>
+                </FormControlLabel>
+                <Input
+                  className={`rounded-xl border-border h-11 ${
+                    isVerified ? "bg-muted/40" : "bg-background"
+                  }`}
+                >
+                  <InputField
+                    placeholder="Nama lengkap Anda"
+                    value={verifiedIdentity?.fullName || fullName}
+                    onChangeText={setFullName}
+                    editable={!isVerified}
+                    className="text-sm font-medium text-foreground"
+                  />
+                </Input>
+              </FormControl>
+
+              {/* Tanggal Lahir */}
+              <FormControl isRequired>
+                <FormControlLabel>
+                  <FormControlLabelText className="text-sm font-semibold text-foreground">
+                    Tanggal Lahir (YYYY-MM-DD)
+                  </FormControlLabelText>
+                </FormControlLabel>
+                <Input
+                  className={`rounded-xl border-border h-11 ${
+                    isVerified ? "bg-muted/40" : "bg-background"
+                  }`}
+                >
+                  <InputField
+                    placeholder="cth: 1995-05-14"
+                    value={verifiedIdentity?.birthDate?.split("T")[0] || birthDate}
+                    onChangeText={setBirthDate}
+                    editable={!isVerified}
+                    className="text-sm font-medium text-foreground"
+                  />
+                </Input>
+              </FormControl>
+
+              {/* Jenis Kelamin */}
                 <FormControl isRequired>
                   <FormControlLabel>
                     <FormControlLabelText className="text-sm font-semibold text-foreground">
@@ -557,7 +628,7 @@ export default function PatientOnboardingScreen() {
                   ) : (
                     <HStack space="xs" className="items-center">
                       <ButtonText className="text-primary-foreground font-bold text-base">
-                        Simpan & Masuk ke Dashboard
+                        Lanjut & Masuk ke Dashboard
                       </ButtonText>
                       <ButtonIcon as={ArrowRight} className="text-primary-foreground ml-1" />
                     </HStack>
@@ -566,7 +637,6 @@ export default function PatientOnboardingScreen() {
               </VStack>
             </Card>
           </VStack>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
