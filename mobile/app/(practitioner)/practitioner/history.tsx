@@ -15,6 +15,9 @@ import {
 import {
   usePayoutBankAccountQuery,
   useSavePayoutBankAccountMutation,
+  useMyEarningsQuery,
+  useMyTaxProfileQuery,
+  useMyStatementsQuery,
 } from "@/hooks/queries/payout";
 import { useConsultations } from "@/hooks/queries/consultation";
 import { payoutService } from "@/api/payout.service";
@@ -47,8 +50,17 @@ export default function PractitionerHistoryScreen() {
   }, [params.view]);
 
   const { data: bankData } = usePayoutBankAccountQuery();
+  const { data: earningsData, isLoading: isEarningsLoading } =
+    useMyEarningsQuery({ enabled: !isGuest });
+  const { data: taxProfileData } = useMyTaxProfileQuery({ enabled: !isGuest });
+  const { data: statementsData } = useMyStatementsQuery({ enabled: !isGuest });
   const { data: consultations } = useConsultations();
   const saveBankMutation = useSavePayoutBankAccountMutation();
+
+  const formatIdr = (amount?: number | null) => {
+    if (typeof amount !== "number" || !Number.isFinite(amount)) return "—";
+    return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+  };
 
   const [npwp, setNpwp] = useState("");
   const [taxStatus, setTaxStatus] = useState("TK/0 - Tidak Kawin");
@@ -62,7 +74,51 @@ export default function PractitionerHistoryScreen() {
         ? "Menunggu verifikasi ›"
         : "Belum diatur ›";
 
-  const taxStatusLabel = npwp ? "Lengkap ›" : "Belum dilengkapi ›";
+  const taxStatusLabel = taxProfileData?.npwpVerified
+    ? "Terverifikasi ›"
+    : npwp
+      ? "Lengkap ›"
+      : "Belum dilengkapi ›";
+
+  const payoutItems: PayoutHistoryItem[] = React.useMemo(() => {
+    const items: PayoutHistoryItem[] = [];
+    for (const row of earningsData?.payoutHistory ?? []) {
+      const normalizedStatus: PayoutHistoryItem["status"] =
+        row.status === "PAID_OUT" || row.status === "PAID" || row.status === "SETTLED"
+          ? "PAID"
+          : row.status === "FAILED" || row.status === "VOID"
+            ? "FAILED"
+            : "PROCESSING";
+      const badgeText =
+        normalizedStatus === "PAID"
+          ? "Dibayar"
+          : normalizedStatus === "FAILED"
+            ? "Gagal"
+            : "Diproses";
+      const formattedAmount = formatIdr(row.takeHome);
+      items.push({
+        id: row.itemId,
+        period: `Periode ${row.period}`,
+        amount: formattedAmount,
+        statusText: `${formattedAmount} · Potongan Rp ${Math.round(row.pph21 + row.bpjs + row.payoutFee).toLocaleString("id-ID")}`,
+        badgeText,
+        status: normalizedStatus,
+      });
+    }
+    if (items.length === 0 && statementsData && statementsData.length > 0) {
+      for (const st of statementsData) {
+        items.push({
+          id: st.id,
+          period: `Statement ${st.period}`,
+          amount: earningsData ? formatIdr(earningsData.summary.paidOut) : "Rp 0",
+          statusText: `Dokumen ${st.status} (${st.templateVersion})`,
+          badgeText: st.status === "FINAL" ? "Final" : "Siap",
+          status: "PAID",
+        });
+      }
+    }
+    return items;
+  }, [earningsData, statementsData]);
 
   const openPractitionerSupport = () => {
     haptics.selection();
@@ -147,11 +203,30 @@ export default function PractitionerHistoryScreen() {
       <Box className="flex-1">
         {activeView === "earnings" && (
           <PractitionerEarningsView
-            transferredAmount="—"
-            recordedAmount="—"
-            withheldAmount="—"
-            eligibleAmount="—"
-            paidAmount="—"
+            transferredAmount={
+              isEarningsLoading
+                ? "—"
+                : earningsData
+                  ? formatIdr(earningsData.summary.paidOut)
+                  : "—"
+            }
+            recordedAmount={
+              earningsData ? formatIdr(earningsData.summary.totalGross) : "—"
+            }
+            withheldAmount={
+              earningsData
+                ? formatIdr(
+                    earningsData.summary.locked +
+                      earningsData.summary.withheldTotal,
+                  )
+                : "—"
+            }
+            eligibleAmount={
+              earningsData ? formatIdr(earningsData.summary.available) : "—"
+            }
+            paidAmount={
+              earningsData ? formatIdr(earningsData.summary.paidOut) : "—"
+            }
             bankStatusLabel={bankStatusLabel}
             taxStatusLabel={taxStatusLabel}
             payoutAgreed={taxAgreed}
@@ -163,6 +238,7 @@ export default function PractitionerHistoryScreen() {
 
         {activeView === "payout-history" && (
           <PayoutHistoryListView
+            items={payoutItems}
             onSelectPayout={(item) => {
               setSelectedPayout(item);
               setActiveView("payout-detail");

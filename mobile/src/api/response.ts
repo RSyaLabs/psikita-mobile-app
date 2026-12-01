@@ -62,7 +62,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function asRecordOrThrow(value: unknown): Record<string, unknown> {
+export function asRecordOrThrow(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) {
     throw new Error("Expected an object response");
   }

@@ -14,12 +14,14 @@ import {
 import {
   usePsychometricInstruments,
   usePsychometricForm,
-  useScorePsychometricDryRun,
+  useMyAssessments,
+  useSubmitPatientAssessment,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
 import {
+  psychometricsService,
   PsychometricInstrumentDto,
   normalizePsychometricCode,
 } from "@/api/psychometrics.service";
@@ -71,16 +73,47 @@ export default function SelfScreeningScreen() {
     explanation: "",
   });
 
-  const { data: instrumentsData, isLoading: isInstrumentsLoading } =
-    usePsychometricInstruments();
+  const { data: instrumentsData } = usePsychometricInstruments();
   const { data: formData, isLoading: isFormLoading } =
     usePsychometricForm(selectedCode);
-  const dryRunMutation = useScorePsychometricDryRun();
+  const { data: myAssessments } = useMyAssessments({ enabled: !isGuest });
+  const submitAssessmentMutation = useSubmitPatientAssessment();
 
   const instruments =
     instrumentsData && instrumentsData.length > 0
       ? instrumentsData
       : FALLBACK_INSTRUMENTS;
+
+  const historyItems: ScreeningHistoryItem[] = React.useMemo(() => {
+    if (isGuest || !myAssessments) return [];
+    return myAssessments
+      .filter((item) => item.status === "COMPLETED")
+      .map((item) => {
+        const inst = instruments.find(
+          (candidate) =>
+            normalizePsychometricCode(candidate.code) ===
+            normalizePsychometricCode(item.typeCode),
+        );
+        const dateObj = item.completedAt || item.createdAt;
+        const parsedDate = dateObj ? new Date(dateObj) : null;
+        return {
+          id: item.id,
+          code: normalizePsychometricCode(item.typeCode),
+          testName: inst?.title || item.typeCode,
+          category: "Selesai dinilai server",
+          score: 0,
+          maxScore: (inst?.totalQuestions ?? 9) * 3,
+          date:
+            parsedDate && !Number.isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "-",
+        };
+      });
+  }, [isGuest, myAssessments, instruments]);
 
   const currentInstrument =
     instruments.find(
@@ -97,15 +130,42 @@ export default function SelfScreeningScreen() {
     setCurrentStep("form");
   };
 
-  const handleViewHistoryItem = (item: ScreeningHistoryItem) => {
+  const handleViewHistoryItem = async (item: ScreeningHistoryItem) => {
     setSelectedCode(normalizePsychometricCode(item.code));
-    setTestResult({
-      score: item.score,
-      maxScore: item.maxScore,
-      category: item.category,
-      explanation: `Catatan historis dari tes mandiri ${item.testName} pada ${item.date}.`,
-    });
-    setCurrentStep("result");
+    if (isGuest) {
+      setTestResult({
+        score: item.score,
+        maxScore: item.maxScore,
+        category: item.category,
+        explanation: `Catatan historis dari tes mandiri ${item.testName} pada ${item.date}.`,
+      });
+      setCurrentStep("result");
+      return;
+    }
+
+    try {
+      const detail = await psychometricsService.getMyAssessment(item.id);
+      const category = detail.result?.severity?.label || item.category;
+      const score =
+        typeof detail.result?.totalScore === "number"
+          ? detail.result.totalScore
+          : item.score;
+      setTestResult({
+        score,
+        maxScore: item.maxScore,
+        category,
+        explanation: `Berdasarkan hasil tersimpan dari server untuk tes ${item.testName} (${item.date}), tingkat gejala Anda tergolong ${category.toLowerCase()}.`,
+      });
+      setCurrentStep("result");
+    } catch (err: unknown) {
+      haptics.error();
+      Alert.alert(
+        "Gagal Memuat Detail Tes",
+        err instanceof ApiError
+          ? err.message
+          : "Tidak dapat mengambil detail tes dari server.",
+      );
+    }
   };
 
   const handleSubmitAnswers = (answers: Record<string, number>) => {
@@ -131,19 +191,24 @@ export default function SelfScreeningScreen() {
       return;
     }
 
-    dryRunMutation.mutate(
+    submitAssessmentMutation.mutate(
       {
-        code: selectedCode,
-        dto: { answers },
+        typeCode: selectedCode,
+        version: currentInstrument.version ?? 1,
+        answers,
       },
       {
-        onSuccess: (data) => {
-          const category = data?.severity?.label || fallbackCategory;
+        onSuccess: (assessment) => {
+          const result = assessment.result;
+          const category = result?.severity?.label || "Tersimpan";
           const explanation =
-            data?.severity?.description ||
-            `Berdasarkan jawaban Anda pada tes ${currentInstrument.title}, terdeteksi ${category.toLowerCase()}. Hasil ini bukan diagnosis klinis resmi.`;
+            result?.severity?.description ||
+            `Berdasarkan penilaian server pada tes ${currentInstrument.title}, hasil Anda berada pada kategori ${category.toLowerCase()}. Hasil ini bukan diagnosis klinis resmi.`;
           setTestResult({
-            score: typeof data?.totalScore === "number" ? data.totalScore : totalScore,
+            score:
+              typeof result?.totalScore === "number"
+                ? result.totalScore
+                : totalScore,
             maxScore,
             category,
             explanation,
@@ -152,17 +217,6 @@ export default function SelfScreeningScreen() {
           setCurrentStep("result");
         },
         onError: (err: unknown) => {
-          if (err instanceof ApiError && err.statusCode === 403) {
-            setTestResult({
-              score: totalScore,
-              maxScore,
-              category: fallbackCategory,
-              explanation: `Berdasarkan jawaban Anda pada tes ${currentInstrument.title}, terdeteksi ${fallbackCategory.toLowerCase()} (skor dihitung di perangkat karena simulasi skor server khusus praktisi). Hasil ini bukan diagnosis klinis resmi.`,
-            });
-            haptics.success();
-            setCurrentStep("result");
-            return;
-          }
           haptics.error();
           Alert.alert(
             "Gagal Memproses Hasil",
@@ -217,6 +271,7 @@ export default function SelfScreeningScreen() {
       ) : (
         <ScreeningCatalogView
           instruments={instruments}
+          history={historyItems}
           isGuest={isGuest}
           onBack={() => safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD)}
           onSelectInstrument={handleSelectInstrument}

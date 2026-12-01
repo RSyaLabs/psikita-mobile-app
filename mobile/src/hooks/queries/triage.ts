@@ -115,3 +115,17 @@ export function useClaimMatching() {
     },
   });
 }
+
+export function useConsultationTriageHistory(
+  consultationId?: string,
+  options?: { enabled?: boolean },
+) {
+  const normalizedId = typeof consultationId === "string" ? consultationId.trim() : "";
+  return useQuery({
+    queryKey: queryKeys.triage.consultationHistory(normalizedId || "none"),
+    queryFn: ({ signal }) =>
+      triageService.getConsultationTriageHistory(normalizedId, signal),
+    enabled: Boolean(normalizedId) && (options?.enabled ?? true),
+    staleTime: 60 * 1000,
+  });
+}

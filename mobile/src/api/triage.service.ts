@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, apiRequest } from "./client";
-import { collectionAdapter, requireServerId } from "./response";
+import { asRecordOrThrow, collectionAdapter, requireServerId } from "./response";
 import {
   validateAssessmentResult,
 } from "@/clinical/assessment";
@@ -83,5 +83,45 @@ export const triageService = {
       adapter: collectionAdapter(triageAdapter()),
       signal,
     });
+  },
+
+  /** Read triage history summaries for a consultation (practitioner-safe, no raw answers). */
+  async getConsultationTriageHistory(
+    consultationId: string,
+    signal?: AbortSignal,
+  ): Promise<
+    Array<{
+      id: string;
+      patientId: string;
+      questionnaireType: string;
+      score: number;
+      level: string;
+      disposition: string;
+      hasRedFlags: boolean;
+      createdAt: string;
+      updatedAt: string;
+    }>
+  > {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest(
+      `/consultations/${encodeURIComponent(normalizedId)}/triage-history`,
+      {
+        signal,
+        adapter: collectionAdapter((value) => {
+          const item = asRecordOrThrow(value);
+          return {
+            id: String(item.id ?? ""),
+            patientId: String(item.patientId ?? ""),
+            questionnaireType: String(item.questionnaireType ?? ""),
+            score: typeof item.score === "number" ? item.score : Number(item.score ?? 0),
+            level: String(item.level ?? ""),
+            disposition: String(item.disposition ?? ""),
+            hasRedFlags: Boolean(item.hasRedFlags),
+            createdAt: String(item.createdAt ?? ""),
+            updatedAt: String(item.updatedAt ?? ""),
+          };
+        }),
+      },
+    );
   },
 };

@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import { isRecord } from "./response";
+import { asRecordOrThrow, isRecord } from "./response";
 
 export interface PsychometricQuestionDto {
   id: string;
@@ -13,6 +13,7 @@ export interface PsychometricQuestionDto {
 
 export interface PsychometricInstrumentDto {
   code: string;
+  version?: number;
   title: string;
   description: string;
   category: string;
@@ -85,11 +86,119 @@ function normalizeInstrument(raw: Record<string, unknown>): PsychometricInstrume
 
   return {
     code,
+    version:
+      typeof raw.version === "number" && raw.version > 0 ? raw.version : 1,
     title: String(raw.title || raw.name || code),
     description: String(raw.description || ""),
     category: String(raw.category || dims || "Skrining Klinis"),
     totalQuestions,
     estimatedMinutes,
+  };
+}
+
+export interface PatientAssessmentDto {
+  id: string;
+  patientId: string;
+  typeCode: string;
+  typeVersion: number;
+  status: "DRAFT" | "COMPLETED" | "CANCELLED";
+  result?: ScoreResultResponseDto | null;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+const SEVERITY_LABEL_ID: Record<string, string> = {
+  MINIMAL: "Minimal",
+  MILD: "Ringan",
+  MODERATE: "Sedang",
+  MODERATELY_SEVERE: "Cukup Berat",
+  SEVERE: "Berat",
+  EXTREMELY_SEVERE: "Sangat Berat",
+};
+
+export function formatAssessmentSeverity(
+  severity?: Record<string, unknown> | null,
+): string {
+  if (!severity) return "Selesai";
+  const labelCandidate =
+    typeof severity.label === "string"
+      ? severity.label
+      : typeof severity.depression === "string"
+        ? severity.depression
+        : typeof severity.anxiety === "string"
+          ? severity.anxiety
+          : typeof severity.stress === "string"
+            ? severity.stress
+            : "";
+  if (!labelCandidate) return "Selesai";
+  return SEVERITY_LABEL_ID[labelCandidate.toUpperCase()] || labelCandidate;
+}
+
+function parseScoreResult(raw: unknown): ScoreResultResponseDto | null {
+  if (raw == null) return null;
+  const r = asRecordOrThrow(raw);
+  const severityRaw = isRecord(r.severity) ? r.severity : undefined;
+  const severity: ScoreResultResponseDto["severity"] = severityRaw
+    ? {
+        ...(typeof severityRaw.code === "string" ? { code: severityRaw.code } : {}),
+        ...(typeof severityRaw.label === "string" ? { label: severityRaw.label } : {}),
+        ...(typeof severityRaw.description === "string"
+          ? { description: severityRaw.description }
+          : {}),
+        ...(typeof severityRaw.stress === "string" ||
+        typeof severityRaw.anxiety === "string" ||
+        typeof severityRaw.depression === "string"
+          ? {
+              code: String(
+                severityRaw.depression ??
+                  severityRaw.anxiety ??
+                  severityRaw.stress,
+              ),
+              label: formatAssessmentSeverity(severityRaw),
+            }
+          : {}),
+      }
+    : undefined;
+  return {
+    typeCode: String(r.typeCode ?? ""),
+    typeVersion: Number(r.typeVersion ?? 1),
+    engineVersion: Number(r.engineVersion ?? 1),
+    totalScore:
+      typeof r.totalScore === "number"
+        ? r.totalScore
+        : r.totalScore === null
+          ? null
+          : undefined,
+    dimensionScores: isRecord(r.dimensionScores) ? r.dimensionScores : undefined,
+    severity,
+    hasRedFlags: Boolean(r.hasRedFlags),
+    redFlagItems: Array.isArray(r.redFlagItems)
+      ? r.redFlagItems.map((item: unknown) => String(item))
+      : [],
+    normalizedAnswers: isRecord(r.normalizedAnswers)
+      ? Object.fromEntries(
+          Object.entries(r.normalizedAnswers).map(([k, v]) => [k, Number(v)]),
+        )
+      : {},
+  };
+}
+
+function parsePatientAssessment(value: unknown): PatientAssessmentDto {
+  const r = asRecordOrThrow(value);
+  const statusRaw = String(r.status ?? "DRAFT").toUpperCase();
+  const status: PatientAssessmentDto["status"] =
+    statusRaw === "COMPLETED" || statusRaw === "CANCELLED"
+      ? statusRaw
+      : "DRAFT";
+  return {
+    id: String(r.id ?? ""),
+    patientId: String(r.patientId ?? ""),
+    typeCode: String(r.typeCode ?? ""),
+    typeVersion: Number(r.typeVersion ?? 1),
+    status,
+    result: parseScoreResult(r.result),
+    createdAt: String(r.createdAt ?? ""),
+    completedAt: typeof r.completedAt === "string" ? r.completedAt : null,
   };
 }
 
@@ -162,6 +271,61 @@ export const psychometricsService = {
         body: JSON.stringify(dto),
         signal,
         adapter: (v) => v as ScoreResultResponseDto,
+      },
+    );
+  },
+
+  listMyAssessments: async (
+    signal?: AbortSignal,
+  ): Promise<PatientAssessmentDto[]> => {
+    const response = await apiRequest<unknown>("/patient/me/assessments", {
+      signal,
+      adapter: (v) => v,
+    });
+    const list = Array.isArray(response)
+      ? response
+      : isRecord(response) && Array.isArray(response.data)
+        ? response.data
+        : [];
+    return list.map(parsePatientAssessment);
+  },
+
+  getMyAssessment: async (
+    assessmentId: string,
+    signal?: AbortSignal,
+  ): Promise<PatientAssessmentDto> => {
+    return apiRequest<PatientAssessmentDto>(
+      `/patient/me/assessments/${encodeURIComponent(assessmentId)}`,
+      {
+        method: "GET",
+        signal,
+        adapter: parsePatientAssessment,
+      },
+    );
+  },
+
+  submitPatientAssessment: async (
+    typeCode: string,
+    version: number,
+    answers: Record<string, number>,
+  ): Promise<PatientAssessmentDto> => {
+    const started = await apiRequest<PatientAssessmentDto>(
+      "/patient/me/assessments",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          typeCode: normalizePsychometricCode(typeCode),
+          version: Number.isInteger(version) && version >= 1 ? version : 1,
+        }),
+        adapter: parsePatientAssessment,
+      },
+    );
+    return apiRequest<PatientAssessmentDto>(
+      `/patient/me/assessments/${encodeURIComponent(started.id)}/answers`,
+      {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+        adapter: parsePatientAssessment,
       },
     );
   },

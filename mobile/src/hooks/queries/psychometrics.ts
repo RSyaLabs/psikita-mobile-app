@@ -1,10 +1,10 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   psychometricsService,
   PsychometricInstrumentDto,
   PsychometricFormDto,
+  PatientAssessmentDto,
   ScoreAnswersRequestDto,
-  ScoreResultResponseDto,
 } from "@/api/psychometrics.service";
 import { queryKeys } from "../useQueryKeys";
 import { callWithSignal } from "./shared";
@@ -23,6 +23,37 @@ export function usePsychometricForm(code?: string) {
     queryFn: ({ signal }) =>
       code ? callWithSignal(psychometricsService.getInstrumentForm, signal, code) : Promise.resolve(null),
     enabled: !!code,
+  });
+}
+
+export function useMyAssessments(options?: { enabled?: boolean }) {
+  return useQuery<PatientAssessmentDto[]>({
+    queryKey: queryKeys.psychometrics.myAssessments(),
+    queryFn: ({ signal }) =>
+      callWithSignal(psychometricsService.listMyAssessments, signal),
+    enabled: options?.enabled ?? true,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useSubmitPatientAssessment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      typeCode,
+      version,
+      answers,
+    }: {
+      typeCode: string;
+      version: number;
+      answers: Record<string, number>;
+    }) =>
+      psychometricsService.submitPatientAssessment(typeCode, version, answers),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.psychometrics.myAssessments(),
+      });
+    },
   });
 }
 

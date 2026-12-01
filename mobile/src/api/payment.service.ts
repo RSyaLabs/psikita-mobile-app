@@ -539,7 +539,7 @@ export const paymentService = {
   async getCurrentBillingOrder(
     consultationId: string,
     signal?: AbortSignal,
-  ): Promise<BrandedBillingOrderDto> {
+  ): Promise<BrandedBillingOrderDto | null> {
     assertCapabilityLive("payment");
     const normalizedConsultationId = requireContextValue(
       consultationId,
@@ -549,14 +549,19 @@ export const paymentService = {
     if (cached) {
       return cached;
     }
-    const order = await apiRequest<BrandedBillingOrderDto>(
+    const order = await apiRequest<BrandedBillingOrderDto | null>(
       `/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders/current`,
       {
         method: "GET",
         signal,
-        adapter: billingOrderWithContextAdapter,
+        allowEmpty: true,
+        adapter: (value) =>
+          value == null ? null : billingOrderWithContextAdapter(value),
       },
     );
+    if (!order) {
+      return null;
+    }
     latestBillingOrderCache.set(normalizedConsultationId, order);
     return order;
   },

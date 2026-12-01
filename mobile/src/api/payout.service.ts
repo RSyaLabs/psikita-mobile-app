@@ -31,6 +31,71 @@ export const savePayoutBankAccountSchema = z.object({
   accountName: z.string().trim().min(2, "Nama pemilik rekening wajib diisi"),
 });
 
+export const practitionerEarningsSchema = z.object({
+  currency: z.string().default("IDR"),
+  summary: z.object({
+    pending: z.number(),
+    available: z.number(),
+    locked: z.number(),
+    paidOut: z.number(),
+    withheldTotal: z.number(),
+    totalGross: z.number(),
+  }),
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      amount: z.number(),
+      currency: z.string(),
+      status: z.string(),
+      releaseAt: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+  payoutHistory: z.array(
+    z.object({
+      itemId: z.string(),
+      runId: z.string(),
+      period: z.string(),
+      status: z.string(),
+      gross: z.number(),
+      pph21: z.number(),
+      bpjs: z.number(),
+      payoutFee: z.number(),
+      takeHome: z.number(),
+      currency: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
+export type PractitionerEarningsDto = z.infer<typeof practitionerEarningsSchema>;
+
+export const practitionerTaxProfileSchema = z.object({
+  practitionerId: z.string(),
+  npwpVerified: z.boolean(),
+});
+
+export type PractitionerTaxProfileDto = z.infer<
+  typeof practitionerTaxProfileSchema
+>;
+
+export const practitionerStatementItemSchema = z.object({
+  id: z.string(),
+  practitionerId: z.string().optional(),
+  period: z.string(),
+  documentType: z.string().optional(),
+  policyVersion: z.string().optional(),
+  status: z.string(),
+  checksum: z.string().optional(),
+  createdAt: z.string(),
+  templateVersion: z.string(),
+});
+
+export type PractitionerStatementItemDto = z.infer<
+  typeof practitionerStatementItemSchema
+>;
+
 export function maskAccountNumber(accountNumber?: string): string {
   if (!accountNumber) return "";
   const cleaned = accountNumber.trim();
@@ -91,6 +156,43 @@ export const payoutService = {
     await apiRequest<void>("/payout/agreements/accept", {
       method: "POST",
       adapter: noContentAdapter,
+    });
+  },
+
+  /**
+   * Ringkasan pendapatan dan riwayat pencairan praktisi yang sedang login.
+   */
+  async getMyEarnings(signal?: AbortSignal): Promise<PractitionerEarningsDto> {
+    return apiRequest<PractitionerEarningsDto>("/payout/earnings/me", {
+      method: "GET",
+      signal,
+      adapter: zodAdapter(practitionerEarningsSchema),
+    });
+  },
+
+  /**
+   * Status verifikasi profil pajak praktisi yang sedang login.
+   */
+  async getMyTaxProfile(
+    signal?: AbortSignal,
+  ): Promise<PractitionerTaxProfileDto> {
+    return apiRequest<PractitionerTaxProfileDto>("/payout/tax-profile/me", {
+      method: "GET",
+      signal,
+      adapter: zodAdapter(practitionerTaxProfileSchema),
+    });
+  },
+
+  /**
+   * Daftar laporan pendapatan (statement) praktisi yang sedang login.
+   */
+  async getMyStatements(
+    signal?: AbortSignal,
+  ): Promise<PractitionerStatementItemDto[]> {
+    return apiRequest<PractitionerStatementItemDto[]>("/statements/me", {
+      method: "GET",
+      signal,
+      adapter: zodAdapter(z.array(practitionerStatementItemSchema)),
     });
   },
 };

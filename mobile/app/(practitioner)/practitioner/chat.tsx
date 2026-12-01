@@ -19,6 +19,7 @@ import {
   useConsultations,
   useActiveConsultation,
   useConsultationNotes,
+  useConsultationTriageHistory,
   useCreateSoapNote,
   useJoinConsultation,
   useRoomMessages,
@@ -89,6 +90,10 @@ export default function PractitionerChatScreen() {
   useRoomRealtimeSync(activeContext?.roomId, activeContext?.status);
   const sendMessageMutation = useSendRoomMessage();
   const notesQuery = useConsultationNotes(activeConsultationId);
+  const triageHistoryQuery = useConsultationTriageHistory(activeConsultationId, {
+    enabled: !isGuest && Boolean(activeConsultationId),
+  });
+  const latestTriage = triageHistoryQuery.data?.[0];
   const soapMutation = useCreateSoapNote();
   const joinMutation = useJoinConsultation();
   const [assessmentSent, setAssessmentSent] = useState(false);
@@ -366,14 +371,26 @@ export default function PractitionerChatScreen() {
           <PatientContextView
             patientName={currentPatientName}
             patientBio={patientBioText}
-            chiefComplaint={notesQuery.data?.[0]?.soap?.subjective}
-            functionalImpact={notesQuery.data?.[0]?.soap?.objective}
+            chiefComplaint={
+              notesQuery.data?.[0]?.soap?.subjective ||
+              (latestTriage
+                ? `Skrining pra-sesi ${latestTriage.questionnaireType} (skor ${latestTriage.score}, level ${latestTriage.level})`
+                : undefined)
+            }
+            functionalImpact={
+              notesQuery.data?.[0]?.soap?.objective ||
+              (latestTriage
+                ? `Disposisi: ${latestTriage.disposition}${latestTriage.hasRedFlags ? " · Terdeteksi red flag" : " · Tanpa red flag"}`
+                : undefined)
+            }
             urgencyLevel={
-              activeListItem?.status === "ACTIVE"
-                ? "Sesi sedang berlangsung"
-                : activeListItem?.status === "FINISHED"
-                  ? "Sesi selesai"
-                  : undefined
+              latestTriage
+                ? `${latestTriage.level}${latestTriage.hasRedFlags ? " (RED FLAG)" : ""}`
+                : activeListItem?.status === "ACTIVE"
+                  ? "Sesi sedang berlangsung"
+                  : activeListItem?.status === "FINISHED"
+                    ? "Sesi selesai"
+                    : undefined
             }
             sessionHistory={(consultationsQuery.data ?? [])
               .filter(

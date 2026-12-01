@@ -15,7 +15,11 @@ import { prescriptionService } from "../src/api/prescription.service";
 import { patientService } from "../src/api/patient.service";
 import { formatRupiah } from "../src/utils/format";
 import { validateStrongPassword } from "../src/utils/validation";
-import { normalizePsychometricCode } from "../src/api/psychometrics.service";
+import {
+  normalizePsychometricCode,
+  psychometricsService,
+} from "../src/api/psychometrics.service";
+import { triageService } from "../src/api/triage.service";
 import { savePendingDisplayName, getPendingDisplayName } from "../src/utils/profile-name";
 import { chatSocketClient } from "../src/services/chat-socket";
 import * as clientModule from "../src/api/client";
@@ -626,7 +630,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       });
       const callCountAfterCreate = fetchSpy.mock.calls.length;
       const cachedOrder = await paymentService.getCurrentBillingOrder("cons-cache-1");
-      expect(cachedOrder.id).toBe("order-cached-1");
+      expect(cachedOrder?.id).toBe("order-cached-1");
       expect(fetchSpy.mock.calls.length).toBe(callCountAfterCreate);
 
       const prescriptionSrc = fs.readFileSync(
@@ -710,6 +714,206 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       );
       expect(practProfileSrc).toContain("launchDiditVerification");
       expect(practProfileSrc).toContain("appointments={scheduleAppointments}");
+    });
+
+    it("handles empty 200 /billing-orders/current as null and integrates triage history, patient assessments, and practitioner earnings", async () => {
+      const fetchSpy = global.fetch as jest.Mock;
+
+      // 1. Empty 200 on /billing-orders/current returns null cleanly without throwing 502
+      fetchSpy.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-length": "0" }),
+        text: async () => "",
+      }));
+      const emptyOrder = await paymentService.getCurrentBillingOrder("cons-empty-1");
+      expect(emptyOrder).toBeNull();
+
+      // 2. Consultation triage history parses summary cleanly
+      fetchSpy.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          data: [
+            {
+              id: "tri-1",
+              patientId: "pat-1",
+              questionnaireType: "PHQ9",
+              score: 12,
+              level: "MODERATE",
+              disposition: "REGULAR_PSYCHOLOGIST",
+              hasRedFlags: false,
+              createdAt: "2026-11-30T08:00:00.000Z",
+              updatedAt: "2026-11-30T08:00:00.000Z",
+            },
+          ],
+          meta: { itemCount: 1, totalItems: 1, itemsPerPage: 10, totalPages: 1, currentPage: 1 },
+        }),
+      }));
+      const triageHistory = await triageService.getConsultationTriageHistory("cons-123");
+      expect(triageHistory).toHaveLength(1);
+      expect(triageHistory[0].score).toBe(12);
+      expect(triageHistory[0].disposition).toBe("REGULAR_PSYCHOLOGIST");
+
+      // 3. Patient assessment start + answer translates severity labels without dry-run 403
+      fetchSpy
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          status: 201,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            id: "assm-1",
+            patientId: "pat-1",
+            typeCode: "GAD7",
+            typeVersion: 1,
+            status: "DRAFT",
+            createdAt: "2026-11-30T08:00:00.000Z",
+          }),
+        }))
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          status: 201,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            id: "assm-1",
+            patientId: "pat-1",
+            typeCode: "GAD7",
+            typeVersion: 1,
+            status: "COMPLETED",
+            result: {
+              typeCode: "GAD7",
+              typeVersion: 1,
+              engineVersion: 1,
+              totalScore: 7,
+              dimensionScores: { anxiety: 7 },
+              severity: { anxiety: "MILD" },
+              hasRedFlags: false,
+              redFlagItems: [],
+              normalizedAnswers: { q1: 1 },
+            },
+            createdAt: "2026-11-30T08:00:00.000Z",
+            completedAt: "2026-11-30T08:01:00.000Z",
+          }),
+        }));
+      const submittedAssessment = await psychometricsService.submitPatientAssessment(
+        "GAD7",
+        1,
+        { q1: 1 },
+      );
+      expect(submittedAssessment.status).toBe("COMPLETED");
+      expect(submittedAssessment.result?.severity?.label).toBe("Ringan");
+
+      // 4. Practitioner earnings / tax / statements endpoints parse real DTOs
+      fetchSpy
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            currency: "IDR",
+            summary: {
+              pending: 0,
+              available: 90000,
+              locked: 0,
+              paidOut: 180000,
+              withheldTotal: 10000,
+              totalGross: 280000,
+            },
+            entries: [],
+            payoutHistory: [
+              {
+                itemId: "pi-1",
+                runId: "pr-1",
+                period: "2026-11",
+                status: "PAID_OUT",
+                gross: 190000,
+                pph21: 5000,
+                bpjs: 0,
+                payoutFee: 5000,
+                takeHome: 180000,
+                currency: "IDR",
+                createdAt: "2026-11-30T08:00:00.000Z",
+              },
+            ],
+          }),
+        }))
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ practitionerId: "prac-1", npwpVerified: true }),
+        }))
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => [
+            {
+              id: "st-1",
+              practitionerId: "prac-1",
+              period: "2026-11",
+              documentType: "PRACTITIONER_MONTHLY_STATEMENT",
+              policyVersion: "STAGING-V1",
+              status: "FINAL",
+              createdAt: "2026-11-30T08:00:00.000Z",
+              templateVersion: "v1",
+            },
+          ],
+        }));
+      const earnings = await payoutService.getMyEarnings();
+      expect(earnings.summary.paidOut).toBe(180000);
+      const taxProfile = await payoutService.getMyTaxProfile();
+      expect(taxProfile.npwpVerified).toBe(true);
+      const statements = await payoutService.getMyStatements();
+      expect(statements[0].status).toBe("FINAL");
+
+      const selfScreeningSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/self-screening.tsx"),
+        "utf-8",
+      );
+      expect(selfScreeningSrc).toContain("useMyAssessments");
+      expect(selfScreeningSrc).toContain("useSubmitPatientAssessment");
+      expect(selfScreeningSrc).not.toContain("useScorePsychometricDryRun");
+
+      const practHistorySrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/history.tsx"),
+        "utf-8",
+      );
+      expect(practHistorySrc).toContain("useMyEarningsQuery");
+      expect(practHistorySrc).toContain("items={payoutItems}");
+    });
+
+    it("parses public sanitized GET /practitioner directory payload without requiring private NIK/userId fields", async () => {
+      const { practitionerService } = require("../src/api/practitioner.service");
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          data: [
+            {
+              id: "01STG000000000000000000201",
+              fullName: "Dr. Maya Sari",
+              type: "PSYCHOLOGIST",
+              availabilityStatus: "AVAILABLE",
+              averageRating: 4.8,
+            },
+          ],
+          meta: {
+            itemCount: 1,
+            totalItems: 1,
+            itemsPerPage: 100,
+            totalPages: 1,
+            currentPage: 1,
+          },
+        }),
+      });
+
+      const list = await practitionerService.getPractitioners({ limit: 100 });
+      expect(list.data).toHaveLength(1);
+      expect(list.data[0].fullName).toBe("Dr. Maya Sari");
+      expect(list.data[0].rating).toBe(4.8);
     });
   });
 });

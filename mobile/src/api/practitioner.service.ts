@@ -140,7 +140,79 @@ const practitionerAdapter = (value: unknown): PractitionerResponseDto => {
   };
 };
 
-const practitionerListAdapter = paginatedAdapter(practitionerAdapter);
+const practitionerListItemSchema = z.object({
+  id: z.string(),
+  userId: z.string().optional().default(""),
+  type: z.preprocess(uppercased, z.enum(PRACTITIONER_TYPES)),
+  fullName: z.string().optional(),
+  fullNameWithTitle: z.string().optional(),
+  title: z.string().optional(),
+  specialization: z.string().optional(),
+  avatar: z.string().optional(),
+  consultationFee: z.number().optional(),
+  totalSessions: z.number().optional(),
+  experienceYears: z.number().optional(),
+  supportsBpjs: z.boolean().optional(),
+  availabilityStatus: z.preprocess(
+    uppercased,
+    z.enum(["AVAILABLE", "ON_LEAVE", "SUSPENDED", "INACTIVE"]),
+  ),
+  verificationStatus: z
+    .enum(["PENDING", "VERIFIED", "REJECTED"])
+    .optional()
+    .default("VERIFIED"),
+  averageRating: z.number().optional().default(0),
+  educations: z.array(educationSchema).optional().default([]),
+  experiences: z.array(experienceSchema).optional().default([]),
+  psychologistProfile: z
+    .object({
+      level: z.string(),
+      totalPracticeHours: z.number(),
+      sippNumber: z.string(),
+    })
+    .optional(),
+  psychiatristProfile: z
+    .object({
+      strNumber: z.string(),
+      sipNumber: z.string(),
+      canPrescribe: z.boolean(),
+    })
+    .optional(),
+});
+
+const practitionerListItemAdapter = (value: unknown): PractitionerResponseDto => {
+  const practitioner = practitionerListItemSchema.parse(value);
+  const isPsychiatrist = practitioner.type === "PSYCHIATRIST";
+  const psychiatristProfile = practitioner.psychiatristProfile;
+  const psychologistProfile = practitioner.psychologistProfile;
+  const sippNumber =
+    (isPsychiatrist
+      ? psychiatristProfile?.sipNumber
+      : psychologistProfile?.sippNumber) ?? "";
+
+  return {
+    id: practitioner.id,
+    userId: practitioner.userId || practitioner.id,
+    fullName: practitioner.fullName || practitioner.fullNameWithTitle,
+    title: practitioner.title || practitioner.fullNameWithTitle,
+    specialization: practitioner.specialization,
+    avatar: practitioner.avatar,
+    consultationFee: practitioner.consultationFee,
+    totalSessions: practitioner.totalSessions,
+    experienceYears: practitioner.experienceYears,
+    supportsBpjs: practitioner.supportsBpjs,
+    strNumber: isPsychiatrist ? psychiatristProfile?.strNumber : undefined,
+    sippNumber,
+    type: practitioner.type,
+    availabilityStatus: practitioner.availabilityStatus,
+    verificationStatus: practitioner.verificationStatus,
+    rating: practitioner.averageRating,
+    educations: practitioner.educations,
+    experiences: practitioner.experiences,
+  };
+};
+
+const practitionerListAdapter = paginatedAdapter(practitionerListItemAdapter);
 
 const scheduleItemResponseSchema = z
   .object({

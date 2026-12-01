@@ -125,6 +125,12 @@ export const queryKeys = {
     queue: () => [...queryKeys.triage.all, "queue"] as const,
     detail: (id: string) =>
       [...queryKeys.triage.all, "detail", privacyToken(id)] as const,
+    consultationHistory: (consultationId: string) =>
+      [
+        ...queryKeys.triage.all,
+        "consultationHistory",
+        privacyToken(consultationId),
+      ] as const,
   },
   prescriptions: {
     all: ["prescriptions"] as const,
@@ -229,6 +235,21 @@ export const queryKeys = {
     instruments: () => [...queryKeys.psychometrics.all, "instruments"] as const,
     form: (code: string) =>
       [...queryKeys.psychometrics.all, "form", privacyToken(code)] as const,
+    myAssessments: () =>
+      [...queryKeys.psychometrics.all, "myAssessments"] as const,
+    assessmentDetail: (id: string) =>
+      [
+        ...queryKeys.psychometrics.all,
+        "assessmentDetail",
+        privacyToken(id),
+      ] as const,
+  },
+  payout: {
+    all: ["payout"] as const,
+    bankAccount: () => [...queryKeys.payout.all, "bankAccount", "me"] as const,
+    earnings: () => [...queryKeys.payout.all, "earnings", "me"] as const,
+    taxProfile: () => [...queryKeys.payout.all, "taxProfile", "me"] as const,
+    statements: () => [...queryKeys.payout.all, "statements", "me"] as const,
   },
   diagnosisCodes: {
     all: ["diagnosisCodes"] as const,

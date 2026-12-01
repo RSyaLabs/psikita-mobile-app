@@ -246,6 +246,8 @@ export interface RequestOptions<T = unknown> extends RequestInit {
   skipAuth?: boolean;
   /** Runtime response contract. Successful requests fail closed when omitted. */
   adapter?: ResponseAdapter<T>;
+  /** Treat HTTP 200/204 with empty or JSON `null` body as `null` without failing closed. */
+  allowEmpty?: boolean;
   _isRetry?: boolean;
 }
 
@@ -513,6 +515,9 @@ export async function apiRequest<T>(
         }
         throw toSafeHttpError(response.status, undefined);
       }
+      if (options.allowEmpty) {
+        return parseApiData(null, responseAdapter);
+      }
       if (responseAdapter !== noContentAdapter && responseAdapter !== healthAdapter) {
         throw invalidResponseError();
       }
@@ -563,6 +568,9 @@ export async function apiRequest<T>(
     }
 
     if (data === undefined) {
+      if (options.allowEmpty) {
+        return parseApiData(null, responseAdapter);
+      }
       if (responseAdapter !== noContentAdapter && responseAdapter !== healthAdapter) {
         throw invalidResponseError();
       }
