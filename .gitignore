@@ -53,8 +53,3 @@ graphify-out/
 
 # uxaudit skill workspace (regenerate: run the skill, do not commit its output)
 .uxaudit/
-
-# Agent skills installed by `npx skills add`. Root-scoped so the tracked
-# mobile/.agents/skills/gluestack-ui-v5/ documentation is unaffected.
-/.agents/
-skills-lock.json
