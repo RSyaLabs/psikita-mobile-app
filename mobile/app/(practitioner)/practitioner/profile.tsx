@@ -77,7 +77,7 @@ export default function PractitionerProfileScreen() {
     (consultations ?? []).map((c) => c.patientId),
   );
   const { data: bankData } = usePayoutBankAccountQuery();
-  const { user, signOut } = useAuth();
+  const { user, signOut, setAppRole } = useAuth();
   const startPractitionerVerification = useStartPractitionerVerification();
 
   const [selectedDay, setSelectedDay] = useState<string>(
@@ -527,9 +527,10 @@ export default function PractitionerProfileScreen() {
                 `${ROUTES.PRACTITIONER.HISTORY}?view=payout-history`,
               )
             }
-            onSwitchToPatientView={() =>
-              router.push(ROUTES.PATIENT.DASHBOARD)
-            }
+            onSwitchToPatientView={() => {
+              setAppRole?.("patient");
+              router.replace(ROUTES.PATIENT.DASHBOARD);
+            }}
             onOpenSettings={() => setActiveView("pengaturan")}
             onOpenHelp={handleHelpAction}
             onSignOut={handleSignOut}

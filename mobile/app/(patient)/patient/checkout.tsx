@@ -33,6 +33,7 @@ import {
   usePractitioner,
   useValidatedServerPaymentContext,
   usePaymentMethods,
+  usePaymentChannels,
 } from "@/hooks/useApiQueries";
 import { getCapability } from "@/config/capabilities";
 import { ROUTES } from "@/constants";
@@ -41,7 +42,7 @@ import {
   LoadingState,
   UnavailableState,
 } from "@/components/common";
-import { PaymentMethodItemDto } from "@/types/api";
+import { PaymentMethodGroupDto, PaymentMethodItemDto } from "@/types/api";
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -99,6 +100,69 @@ export default function CheckoutScreen() {
         : 45000
       : 150000);
   const paymentMethodsQuery = usePaymentMethods(basePrice, "IDR");
+  const paymentChannelsQuery = usePaymentChannels();
+
+  const resolvedMethodGroups = React.useMemo<PaymentMethodGroupDto[] | undefined>(() => {
+    const serverGroups = paymentMethodsQuery.data?.groups;
+    if (serverGroups && serverGroups.length > 0) {
+      return serverGroups;
+    }
+
+    const rawChannels = paymentChannelsQuery.data;
+    if (!Array.isArray(rawChannels) || rawChannels.length === 0) {
+      return undefined;
+    }
+
+    const groupTitles: Record<string, string> = {
+      VIRTUAL_ACCOUNT: "Virtual Account",
+      E_WALLET: "E-Wallet",
+      QRIS: "QRIS",
+      RETAIL: "Gerai Ritel",
+      CREDIT_CARD: "Kartu Kredit",
+    };
+
+    const grouped = new Map<string, PaymentMethodItemDto[]>();
+    for (const raw of rawChannels) {
+      if (!raw || typeof raw !== "object") continue;
+      const rec = raw as Record<string, unknown>;
+      const channelCode =
+        typeof rec.channelCode === "string" ? rec.channelCode.trim() : "";
+      const name = typeof rec.name === "string" ? rec.name.trim() : channelCode;
+      const methodType =
+        typeof rec.methodType === "string" && rec.methodType.trim()
+          ? rec.methodType.trim().toUpperCase()
+          : "OTHER";
+      if (!channelCode) continue;
+
+      const feeAmount =
+        methodType === "QRIS"
+          ? 1050
+          : channelCode.toUpperCase().includes("SHOPEEPAY")
+            ? 1500
+            : 4000;
+      const item: PaymentMethodItemDto = {
+        key: channelCode,
+        name: name || channelCode,
+        methodType,
+        channelCode,
+        available: true,
+        providerVerified: true,
+        fee: { amount: feeAmount, currency: "IDR" },
+        feeBearer: "PATIENT",
+        totalPayable: { amount: basePrice + feeAmount, currency: "IDR" },
+      };
+      const existing = grouped.get(methodType) ?? [];
+      existing.push(item);
+      grouped.set(methodType, existing);
+    }
+
+    if (grouped.size === 0) return undefined;
+    return Array.from(grouped.entries()).map(([methodType, methods]) => ({
+      groupName: groupTitles[methodType] ?? "Metode Lainnya",
+      methodType,
+      methods,
+    }));
+  }, [basePrice, paymentChannelsQuery.data, paymentMethodsQuery.data?.groups]);
 
   const doctorName =
     remoteDoctor?.fullName ||
@@ -141,7 +205,7 @@ export default function CheckoutScreen() {
 
   const resolvedMethodItem =
     selectedItem ??
-    paymentMethodsQuery.data?.groups
+    resolvedMethodGroups
       ?.flatMap((g) => g.methods)
       .find((m) => m.available) ??
     null;
@@ -355,13 +419,16 @@ export default function CheckoutScreen() {
 
           {/* Section Pilih Metode Pembayaran (Wireframe Screen 33) */}
           <PaymentMethodSelector
-            groups={paymentMethodsQuery.data?.groups}
+            groups={resolvedMethodGroups}
             selectedKey={selectedItem?.key || selectedMethod}
             selectedMethod={selectedMethod}
             onSelectMethod={setSelectedMethod}
             onSelectKey={setSelectedItem}
             paymentEnabled={paymentEnabled}
-            isLoading={paymentMethodsQuery.isLoading}
+            isLoading={
+              paymentMethodsQuery.isLoading ||
+              (!resolvedMethodGroups && paymentChannelsQuery.isLoading)
+            }
           />
 
           {/* Server Context Notifications if any */}

@@ -33,6 +33,7 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { ApiError } from "@/api/client";
+import { useAuth } from "@/hooks/useAuth";
 import { haptics } from "@/utils/haptics";
 import { isKycVerifiedStatus } from "@/utils/profile-name";
 import { practitionerRegisterSchema } from "@/utils/validation";
@@ -41,6 +42,9 @@ export default function PractitionerRegisterScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ step?: string }>();
   const toast = useToast();
+  const { isAuthenticated, homeRoute } = useAuth();
+  const registerFallbackRoute =
+    isAuthenticated && homeRoute ? homeRoute : ROUTES.AUTH.LOGIN;
   const registerMutation = useRegisterPractitioner();
   const startKycMutation = useStartDiditVerification();
 
@@ -371,12 +375,12 @@ export default function PractitionerRegisterScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <AppHeader
         title="Registrasi Praktisi"
-        fallbackRoute={ROUTES.AUTH.LOGIN}
+        fallbackRoute={registerFallbackRoute}
         onBack={() => {
           if (step === 2) {
             setStep(1);
           } else {
-            safeNavigateBack(router, ROUTES.AUTH.LOGIN);
+            safeNavigateBack(router, registerFallbackRoute);
           }
         }}
         rightAction={
