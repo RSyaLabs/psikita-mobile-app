@@ -17,6 +17,7 @@ import {
   usePatientsMap,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
+import { practitionerPresenceSocketClient } from "@/services/practitioner-presence-socket";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
@@ -71,6 +72,26 @@ export default function PractitionerDashboardScreen() {
       : undefined;
 
   const isOnline = profile?.availabilityStatus === "AVAILABLE";
+
+  React.useEffect(() => {
+    if (
+      isGuest ||
+      !profile?.id ||
+      profile.verificationStatus !== "VERIFIED" ||
+      !isOnline
+    ) {
+      practitionerPresenceSocketClient.disconnect();
+      return;
+    }
+
+    void practitionerPresenceSocketClient.connect().catch(() => {
+      // Keep dashboard responsive if realtime socket is temporarily unreachable.
+    });
+
+    return () => {
+      practitionerPresenceSocketClient.disconnect();
+    };
+  }, [isGuest, isOnline, profile?.id, profile?.verificationStatus]);
   const doctorName =
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
 

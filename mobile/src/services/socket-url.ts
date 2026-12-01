@@ -8,7 +8,9 @@ export interface SocketTarget {
 /**
  * Resolve Socket.IO namespace URL & path from configured Core API base URL.
  */
-export function resolveSocketTarget(namespace: "messaging" | "war-room"): SocketTarget {
+export function resolveSocketTarget(
+  namespace: "messaging" | "war-room" | "practitioner-presence",
+): SocketTarget {
   const normalizedBase = API_BASE_URL.replace(/\/+$/, "");
   try {
     const parsed = new URL(normalizedBase);
