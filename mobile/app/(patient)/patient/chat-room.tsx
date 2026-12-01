@@ -24,7 +24,10 @@ import {
 import { ROUTES } from "@/constants/routes";
 import {
   useActiveConsultation,
+  useAnswerConsultationAssessment,
+  useConsultationAssessments,
   useConsultationLifecycle,
+  usePsychometricForm,
   useRoomMessages,
   useRoomRealtimeSync,
   useSendRoomMessage,
@@ -60,6 +63,16 @@ export default function ChatRoomScreen() {
   const messagesQuery = useRoomMessages(context?.roomId, context?.status);
   useRoomRealtimeSync(context?.roomId, context?.status);
   const sendMessageMutation = useSendRoomMessage();
+  const assessmentsQuery = useConsultationAssessments(context?.consultationId, {
+    enabled: !isGuest && Boolean(context?.consultationId),
+  });
+  const pendingAssessment = assessmentsQuery.data?.find(
+    (a) => a.status !== "COMPLETED" && a.status !== "CANCELLED" && a.status !== "DECLINED",
+  );
+  const assessmentFormQuery = usePsychometricForm(
+    !isGuest ? pendingAssessment?.typeCode : undefined,
+  );
+  const answerAssessmentMutation = useAnswerConsultationAssessment();
 
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
@@ -254,8 +267,34 @@ export default function ChatRoomScreen() {
         <InSessionAssessmentModal
           isOpen={isAssessmentOpen}
           practitionerName={practitionerName}
+          questions={
+            assessmentFormQuery.data?.questions?.length
+              ? assessmentFormQuery.data.questions.map((q) => ({
+                  id: q.id,
+                  question: q.questionText,
+                }))
+              : undefined
+          }
           onClose={() => setIsAssessmentOpen(false)}
-          onSubmitAnswers={() => {
+          onSubmitAnswers={async (submittedAnswers) => {
+            if (!isGuest && context?.consultationId && pendingAssessment?.id) {
+              try {
+                await answerAssessmentMutation.mutateAsync({
+                  consultationId: context.consultationId,
+                  assessmentId: pendingAssessment.id,
+                  answers: submittedAnswers,
+                });
+              } catch (err: unknown) {
+                haptics.error();
+                Alert.alert(
+                  "Gagal Mengirim Jawaban",
+                  err instanceof ApiError
+                    ? err.message
+                    : "Jawaban asesmen belum tersimpan ke server.",
+                );
+                return;
+              }
+            }
             setIsAssessmentCompleted(true);
             setIsAssessmentOpen(false);
             haptics.success();

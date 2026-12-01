@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronLeft, ChevronRight, Globe, Volume2 } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Globe, Trash2, Volume2 } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
@@ -7,6 +7,7 @@ export interface PractitionerSettingsViewProps {
   onBack: () => void;
   onChangeLanguage?: () => void;
   onChangeSound?: () => void;
+  onDeleteAccount?: () => void;
 }
 
 function SwitchPill({ checked }: { checked: boolean }) {
@@ -21,6 +22,7 @@ export const PractitionerSettingsView = React.memo(function PractitionerSettings
   onBack,
   onChangeLanguage,
   onChangeSound,
+  onDeleteAccount,
 }: PractitionerSettingsViewProps) {
   const [notifNewCase, setNotifNewCase] = useState(true);
   const [notifResultPending, setNotifResultPending] = useState(true);
@@ -117,6 +119,33 @@ export const PractitionerSettingsView = React.memo(function PractitionerSettings
               Kategori wajib vs opsional ditentukan produk.
             </Text>
           </Box>
+
+          {onDeleteAccount && (
+            <Pressable
+              onPress={() => {
+                haptics.medium();
+                onDeleteAccount();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Ajukan penghapusan akun praktisi"
+              className="p-4 border border-destructive/40 bg-destructive/5 rounded-2xl flex-row items-center justify-between active:opacity-80"
+            >
+              <HStack space="sm" className="items-center flex-1 pr-2">
+                <Box className="w-8 h-8 rounded-xl bg-destructive/10 items-center justify-center">
+                  <Trash2 size={18} color="#DC2626" />
+                </Box>
+                <VStack className="flex-1">
+                  <Text size="md" bold className="text-destructive">
+                    Hapus Akun
+                  </Text>
+                  <Text size="sm" className="text-muted-foreground">
+                    Jadwalkan penghapusan akun permanen (30 hari)
+                  </Text>
+                </VStack>
+              </HStack>
+              <ChevronRight size={18} color="#DC2626" />
+            </Pressable>
+          )}
         </VStack>
       </ScrollView>
     </VStack>

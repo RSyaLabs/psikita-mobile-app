@@ -20,6 +20,7 @@ import {
 import { paymentService, isPaymentSettled } from "@/api/payment.service";
 import {
   useCreatePayment,
+  usePaymentInvoice,
   useValidatedServerPaymentContext,
 } from "@/hooks/useApiQueries";
 import { PaymentResponseDto } from "@/types/api";
@@ -105,6 +106,9 @@ export default function PaymentRegularScreen() {
   const [paymentResult, setPaymentResult] = useState<PaymentResponseDto | null>(null);
   const [isCheckingStatus, setIsCheckingStatus] = useState<boolean>(false);
   const [serverReason, setServerReason] = useState<string | undefined>(undefined);
+  const paymentInvoiceQuery = usePaymentInvoice(
+    activeMode === "invoice" ? paymentResult?.id : undefined,
+  );
 
   const createPaymentMutation = useCreatePayment();
   const paymentCapability = getCapability("payment");
@@ -381,18 +385,23 @@ export default function PaymentRegularScreen() {
       {/* Screen 40: Invoice */}
       {activeMode === "invoice" && (
         <PaymentInvoiceView
-          invoiceNumber={paymentResult?.id || "-"}
+          invoiceNumber={
+            paymentInvoiceQuery.data?.invoiceNumber || paymentResult?.id || "-"
+          }
           dateText={(() => {
-            const parsed = paymentResult?.createdAt
-              ? new Date(paymentResult.createdAt)
-              : null;
+            const rawDate =
+              paymentInvoiceQuery.data?.paidAt ||
+              paymentInvoiceQuery.data?.issuedAt ||
+              paymentResult?.createdAt;
+            const parsed = rawDate ? new Date(rawDate) : null;
             return parsed && !Number.isNaN(parsed.getTime())
               ? parsed.toLocaleString("id-ID")
               : "Hari ini";
           })()}
           doctorName={doctorName}
           paymentMethodName={
-            method === "qris"
+            paymentInvoiceQuery.data?.paymentMethod?.label ||
+            (method === "qris"
               ? "QRIS (Semua Pembayaran)"
               : method.includes("mandiri")
               ? "Mandiri Virtual Account"
@@ -400,18 +409,37 @@ export default function PaymentRegularScreen() {
               ? "ShopeePay"
               : method.includes("dana")
               ? "DANA"
-              : "BCA Virtual Account"
+              : "BCA Virtual Account")
           }
-          status={paymentResult?.transactionStatus || "SETTLEMENT"}
-          serviceFee={paymentContextQuery?.billingOrder?.grossAmount ?? totalAmount}
-          discount={paymentContextQuery?.billingOrder?.discountAmount ?? 0}
+          status={
+            paymentInvoiceQuery.data?.status ||
+            paymentResult?.transactionStatus ||
+            "SETTLEMENT"
+          }
+          serviceFee={
+            paymentInvoiceQuery.data?.breakdown?.grossAmount ??
+            paymentContextQuery?.billingOrder?.grossAmount ??
+            totalAmount
+          }
+          discount={
+            paymentInvoiceQuery.data?.breakdown?.discountAmount ??
+            paymentContextQuery?.billingOrder?.discountAmount ??
+            0
+          }
           adminFee={(() => {
+            if (typeof paymentInvoiceQuery.data?.breakdown?.feeAmount === "number") {
+              return paymentInvoiceQuery.data.breakdown.feeAmount;
+            }
             const base = paymentContextQuery?.billingOrder?.grossAmount ?? totalAmount;
             const disc = paymentContextQuery?.billingOrder?.discountAmount ?? 0;
             const gross = paymentResult?.grossAmount ?? totalAmount;
             return Math.max(0, gross - (base - disc));
           })()}
-          total={paymentResult?.grossAmount ?? totalAmount}
+          total={
+            paymentInvoiceQuery.data?.breakdown?.totalAmount ??
+            paymentResult?.grossAmount ??
+            totalAmount
+          }
           onBack={() => setActiveMode("checking")}
           onProceedToChat={handleProceedToChatRoom}
         />

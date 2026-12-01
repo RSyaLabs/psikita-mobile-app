@@ -1055,5 +1055,123 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(practChatSrc).toContain("useConsultationLifecycle");
       expect(practChatSrc).not.toContain("consultationsQuery.data?.[0]?.id");
     });
+
+    it("wires launch-readiness OpenAPI contracts: reschedule, in-session assessments, invoice, public pricing, strict SubmitTriage/CreateConsultation bodies, and practitioner delete account", async () => {
+      const fs = require("node:fs");
+      const path = require("node:path");
+      const { consultationService } = require("../src/api/consultation.service");
+      const { paymentService } = require("../src/api/payment.service");
+      const { triageService } = require("../src/api/triage.service");
+      const { practitionerService } = require("../src/api/practitioner.service");
+      const { patientService } = require("../src/api/patient.service");
+      const { authService } = require("../src/api/auth.service");
+
+      const fetchMock = global.fetch as jest.Mock;
+      fetchMock.mockClear();
+
+      // Verify SubmitTriageDto wire payload omits stripped score/hasRedFlags
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "trg-wire-1",
+          patientId: "pat-1",
+          assessedBy: "pat-1",
+          questionnaireType: "PHQ_9",
+          score: 7,
+          hasRedFlags: false,
+          level: "YELLOW",
+          disposition: "COUNSELING",
+          assessmentType: "SELF_ASSESSMENT",
+          answers: { q1: 1 },
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+        }),
+      });
+      await triageService.submitTriage(
+        {
+          score: 7,
+          hasRedFlags: false,
+          assessmentType: "SELF_ASSESSMENT",
+          answers: { q1: 1 },
+          functionalImpact: "MILD",
+        },
+        "wire-key-1",
+      );
+      const triageSentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(triageSentBody.score).toBeUndefined();
+      expect(triageSentBody.hasRedFlags).toBeUndefined();
+      expect(triageSentBody.questionnaireType).toBe("PHQ_9");
+      expect(triageSentBody.functionalImpact).toBe("MILD");
+
+      // Verify CreateConsultationDto wire payload omits extra patientId
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "cons-wire-1",
+          patientId: "pat-1",
+          practitionerId: "prac-1",
+          status: "WAITING",
+          durationMinutes: 60,
+          participants: [],
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+        }),
+      });
+      await consultationService.create({
+        practitionerId: "prac-1",
+        patientId: "pat-1",
+        matchingRequestId: "mr-1",
+      });
+      const consSentBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+      expect(consSentBody.patientId).toBeUndefined();
+      expect(consSentBody.practitionerId).toBe("prac-1");
+      expect(consSentBody.matchingRequestId).toBe("mr-1");
+
+      // Verify reschedule + assessment + invoice + public pricing + context profile + exception + activation helpers exist
+      expect(typeof consultationService.reschedule).toBe("function");
+      expect(typeof consultationService.assignAssessment).toBe("function");
+      expect(typeof consultationService.answerAssessment).toBe("function");
+      expect(typeof paymentService.getPaymentInvoice).toBe("function");
+      expect(typeof paymentService.getPublicPricing).toBe("function");
+      expect(typeof paymentService.getPaymentChannels).toBe("function");
+      expect(typeof paymentService.cancelPayment).toBe("function");
+      expect(typeof practitionerService.createScheduleException).toBe("function");
+      expect(typeof patientService.getMyContextProfile).toBe("function");
+      expect(typeof authService.confirmActivation).toBe("function");
+
+      const followUpsSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/follow-ups.tsx"),
+        "utf-8",
+      );
+      expect(followUpsSrc).toContain("useRescheduleConsultation");
+
+      const paymentRegularSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/payment-regular.tsx"),
+        "utf-8",
+      );
+      expect(paymentRegularSrc).toContain("usePaymentInvoice");
+
+      const practProfileSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/profile.tsx"),
+        "utf-8",
+      );
+      expect(practProfileSrc).toContain("deleteMyAccount");
+
+      const practChatSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
+        "utf-8",
+      );
+      expect(practChatSrc).toContain("useAssignConsultationAssessment");
+
+      const patientChatSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/chat-room.tsx"),
+        "utf-8",
+      );
+      expect(patientChatSrc).toContain("useAnswerConsultationAssessment");
+    });
   });
 });

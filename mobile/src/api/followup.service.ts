@@ -104,4 +104,12 @@ export const followUpService = {
       adapter: (v) => (isRecord(v) ? (v as any) : { success: true }),
     });
   },
+
+  /** Release a booked follow-up slot before consultation starts. */
+  releaseFollowUpSlot: async (followUpId: string): Promise<void> => {
+    await apiRequest<void>(`/follow-ups/${encodeURIComponent(followUpId.trim())}/release`, {
+      method: "POST",
+      adapter: (v) => undefined,
+    });
+  },
 };

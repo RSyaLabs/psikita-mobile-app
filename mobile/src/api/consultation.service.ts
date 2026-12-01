@@ -234,6 +234,7 @@ const patientConsultationItemSchema = z
     cancelledAt: z.unknown().nullable().optional(),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1),
+    warRoomMatchingRequestId: z.string().trim().min(1).nullish().transform((v) => v ?? undefined),
     patientFacingAdvice: z.unknown().nullable().optional(),
   })
   .passthrough();
@@ -249,6 +250,7 @@ const patientConsultationItemAdapter = (value: unknown): ConsultationResponseDto
     durationMinutes: item.durationMinutes,
     status: item.status,
     participants: [],
+    warRoomMatchingRequestId: item.warRoomMatchingRequestId,
     startedAt: normalizeIso(item.startedAt),
     finishedAt: normalizeIso(item.finishedAt),
     cancelledAt: normalizeIso(item.cancelledAt),
@@ -268,22 +270,20 @@ const patientConsultationItemAdapter = (value: unknown): ConsultationResponseDto
 export const consultationService = {
   /** Create a consultation and accept only a validated server response. */
   async create(dto: CreateConsultationDto): Promise<ConsultationResponseDto> {
-    let resolvedPatientId = dto.patientId;
-    if (!resolvedPatientId) {
-      const token = await getAuthToken();
-      const claims = token ? decodeAccessToken(token) : null;
-      if (claims?.role === "USER" && claims.sub) {
-        resolvedPatientId = claims.sub;
-      }
-    }
-    const payload = parseCreateRequest({
-      ...dto,
-      ...(resolvedPatientId ? { patientId: resolvedPatientId } : {}),
-    });
+    const validated = parseCreateRequest(dto);
+    const wireBody = {
+      practitionerId: validated.practitionerId,
+      ...(validated.matchingRequestId
+        ? { matchingRequestId: validated.matchingRequestId }
+        : {}),
+      ...(validated.durationMinutes
+        ? { durationMinutes: validated.durationMinutes }
+        : {}),
+    };
     return apiRequest<ConsultationResponseDto>("/consultations", {
       method: "POST",
-      body: JSON.stringify(payload),
-      adapter: consultationAdapter(undefined, payload.practitionerId),
+      body: JSON.stringify(wireBody),
+      adapter: consultationAdapter(undefined, validated.practitionerId),
     });
   },
 
@@ -347,6 +347,136 @@ export const consultationService = {
       {
         method: "POST",
         adapter: consultationAdapter(normalizedId),
+      },
+    );
+  },
+
+  /** Request or resolve consultation reschedule / proposal / reassignment. */
+  async reschedule(
+    consultationId: string,
+    dto: {
+      action:
+        | "PROPOSE"
+        | "RESCHEDULE"
+        | "ACCEPT_PROPOSAL"
+        | "DECLINE_PROPOSAL"
+        | "REASSIGN_WAR_ROOM"
+        | "CANCEL_REFUND";
+      newStartTime?: string;
+      reason?: string;
+    },
+  ): Promise<ConsultationResponseDto> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<ConsultationResponseDto>(
+      `/consultations/${encodeURIComponent(normalizedId)}/reschedule`,
+      {
+        method: "POST",
+        body: JSON.stringify(dto),
+        adapter: consultationAdapter(normalizedId),
+      },
+    );
+  },
+
+  /** List psychometric instruments eligible for an in-session assessment. */
+  async getAssessmentInstruments(
+    consultationId: string,
+    preference?: string,
+    signal?: AbortSignal,
+  ): Promise<Array<{ code: string; version: number; name?: string; title?: string }>> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    const path = withQueryParams(
+      `/consultations/${encodeURIComponent(normalizedId)}/assessments/instruments`,
+      preference ? { preference } : {},
+    );
+    return apiRequest(path, {
+      signal,
+      adapter: (v) =>
+        Array.isArray(v)
+          ? v
+          : isRecord(v) && Array.isArray((v as any).data)
+            ? ((v as any).data as any[])
+            : [],
+    });
+  },
+
+  /** List in-session clinical assessments assigned within a consultation. */
+  async getAssessments(
+    consultationId: string,
+    signal?: AbortSignal,
+  ): Promise<
+    Array<{
+      id: string;
+      consultationId: string;
+      typeCode: string;
+      typeVersion: number;
+      status: string;
+      totalScore?: number | null;
+      hasRedFlags?: boolean;
+      createdAt?: string;
+      completedAt?: string | null;
+    }>
+  > {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest(
+      `/consultations/${encodeURIComponent(normalizedId)}/assessments`,
+      {
+        signal,
+        adapter: (v) =>
+          Array.isArray(v)
+            ? v
+            : isRecord(v) && Array.isArray((v as any).data)
+              ? ((v as any).data as any[])
+              : [],
+      },
+    );
+  },
+
+  /** Assign a psychometric assessment to a patient during a live consultation. */
+  async assignAssessment(
+    consultationId: string,
+    dto: { typeCode: string; version: number },
+  ): Promise<{ id: string; consultationId: string; typeCode: string; typeVersion: number; status: string }> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest(
+      `/consultations/${encodeURIComponent(normalizedId)}/assessments`,
+      {
+        method: "POST",
+        body: JSON.stringify(dto),
+        adapter: (v) => v as any,
+      },
+    );
+  },
+
+  /** Submit patient answers to an assigned in-session consultation assessment. */
+  async answerAssessment(
+    consultationId: string,
+    assessmentId: string,
+    answers: Record<string, number>,
+  ): Promise<Record<string, unknown>> {
+    const cId = requireServerId(consultationId, "consultationId");
+    const aId = requireServerId(assessmentId, "assessmentId");
+    return apiRequest(
+      `/consultations/${encodeURIComponent(cId)}/assessments/${encodeURIComponent(aId)}/answers`,
+      {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+        adapter: (v) => (isRecord(v) ? v : {}),
+      },
+    );
+  },
+
+  /** Patient declines an assigned in-session consultation assessment. */
+  async declineAssessment(
+    consultationId: string,
+    assessmentId: string,
+  ): Promise<Record<string, unknown>> {
+    const cId = requireServerId(consultationId, "consultationId");
+    const aId = requireServerId(assessmentId, "assessmentId");
+    return apiRequest(
+      `/consultations/${encodeURIComponent(cId)}/assessments/${encodeURIComponent(aId)}/decline`,
+      {
+        method: "POST",
+        adapter: (v) => (isRecord(v) ? v : {}),
       },
     );
   },

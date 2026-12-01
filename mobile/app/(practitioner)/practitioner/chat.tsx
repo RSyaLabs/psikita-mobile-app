@@ -18,6 +18,7 @@ import {
 import {
   useConsultations,
   useActiveConsultation,
+  useAssignConsultationAssessment,
   useConsultationLifecycle,
   useConsultationNotes,
   useConsultationTriageHistory,
@@ -30,6 +31,7 @@ import {
   usePatientsMap,
   usePsychometricInstruments,
 } from "@/hooks/useApiQueries";
+import { normalizePsychometricCode } from "@/api/psychometrics.service";
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils";
@@ -108,6 +110,7 @@ export default function PractitionerChatScreen() {
   const latestTriage = triageHistoryQuery.data?.[0];
   const soapMutation = useCreateSoapNote();
   const joinMutation = useJoinConsultation();
+  const assignAssessmentMutation = useAssignConsultationAssessment();
   const [assessmentSent, setAssessmentSent] = useState(false);
   const [guestMessages, setGuestMessages] = useState<
     Array<{ id: string; sender: "practitioner" | "patient"; text: string }>
@@ -455,17 +458,40 @@ export default function PractitionerChatScreen() {
                 Alert.alert("Sesi Belum Aktif", "Pilih konsultasi aktif untuk mengirim asesmen.");
                 return;
               }
-              if (!isGuest && activeContext?.roomId) {
-                const chosen = psychometricInstruments.data?.find((i) => i.code === instrumentId);
-                await sendMessageMutation
-                  .mutateAsync({
-                    roomId: activeContext.roomId,
+              if (!isGuest && activeContext?.consultationId) {
+                const chosen = psychometricInstruments.data?.find(
+                  (i) => i.code === instrumentId || normalizePsychometricCode(i.code) === normalizePsychometricCode(instrumentId),
+                );
+                const typeCode = normalizePsychometricCode(chosen?.code || instrumentId);
+                try {
+                  await assignAssessmentMutation.mutateAsync({
+                    consultationId: activeContext.consultationId,
                     dto: {
-                      content: `[Permintaan Asesmen] Silakan lengkapi instrumen ${chosen?.title || instrumentId} melalui menu skrining/tindak lanjut.`,
-                      senderRole: "PRACTITIONER",
+                      typeCode,
+                      version: chosen?.version ?? 1,
                     },
-                  })
-                  .catch(() => {});
+                  });
+                } catch (err: unknown) {
+                  haptics.error();
+                  Alert.alert(
+                    "Gagal Mengirim Asesmen",
+                    err instanceof ApiError
+                      ? err.message
+                      : "Instrumen asesmen belum dapat ditugaskan ke sesi ini.",
+                  );
+                  return;
+                }
+                if (activeContext.roomId) {
+                  await sendMessageMutation
+                    .mutateAsync({
+                      roomId: activeContext.roomId,
+                      dto: {
+                        content: `[Permintaan Asesmen] Silakan lengkapi instrumen ${chosen?.title || typeCode} pada kartu asesmen sesi.`,
+                        senderRole: "PRACTITIONER",
+                      },
+                    })
+                    .catch(() => {});
+                }
               }
               setAssessmentSent(true);
               haptics.success();

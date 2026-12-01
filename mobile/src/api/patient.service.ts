@@ -219,4 +219,23 @@ export const patientService = {
       },
     );
   },
+
+  /** Get optional clinical context profile for authenticated patient. */
+  async getMyContextProfile(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return apiRequest<Record<string, unknown>>("/patient/me/context-profile", {
+      signal,
+      adapter: (v) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {}),
+    });
+  },
+
+  /** Update optional clinical context profile for authenticated patient. */
+  async updateMyContextProfile(
+    dto: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    return apiRequest<Record<string, unknown>>("/patient/me/context-profile", {
+      method: "PUT",
+      body: JSON.stringify(dto),
+      adapter: (v) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {}),
+    });
+  },
 };

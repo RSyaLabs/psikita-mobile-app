@@ -195,4 +195,25 @@ export const payoutService = {
       adapter: zodAdapter(z.array(practitionerStatementItemSchema)),
     });
   },
+
+  /**
+   * Unduh dokumen/metadata statement pencairan milik praktisi yang sedang login.
+   */
+  async downloadMyStatement(
+    statementId: string,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const normalizedId = statementId.trim();
+    if (!normalizedId) {
+      throw new Error("Statement ID wajib diisi.");
+    }
+    return apiRequest<unknown>(
+      `/statements/me/${encodeURIComponent(normalizedId)}/download`,
+      {
+        method: "GET",
+        signal,
+        adapter: (v) => v,
+      },
+    );
+  },
 };

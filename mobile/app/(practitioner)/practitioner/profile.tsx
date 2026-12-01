@@ -15,6 +15,7 @@ import { ChangePhotoModal } from "@/components/modals";
 import { PractitionerTabBar } from "@/components/navigation";
 import { ROUTES } from "@/constants";
 import { haptics } from "@/utils/haptics";
+import { authService } from "@/api/auth.service";
 import { practitionerService } from "@/api/practitioner.service";
 import { ApiError } from "@/api/client";
 import {
@@ -259,6 +260,42 @@ export default function PractitionerProfileScreen() {
           ? "Perlu perbaikan"
           : "Belum diatur";
 
+  const handleDeleteAccount = () => {
+    haptics.medium();
+    if (isGuest) {
+      Alert.alert("Mode Preview", "Masuk dengan akun praktisi untuk menghapus akun.");
+      return;
+    }
+    Alert.alert(
+      "Hapus Akun Praktisi?",
+      "Permintaan penghapusan akun dijadwalkan selama 30 hari sesuai kebijakan privasi SeraPhany sebelum permanen.",
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Hapus Akun",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const res = await authService.deleteMyAccount();
+              haptics.success();
+              Alert.alert("Penghapusan Dijadwalkan", res.message);
+              await signOut().catch(() => {});
+              router.replace(ROUTES.AUTH.LOGIN);
+            } catch (err: unknown) {
+              haptics.error();
+              Alert.alert(
+                "Gagal Menghapus Akun",
+                err instanceof ApiError
+                  ? err.message
+                  : "Permintaan penghapusan akun tidak dapat diproses saat ini.",
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleSignOut = async () => {
     haptics.medium();
     try {
@@ -458,6 +495,7 @@ export default function PractitionerProfileScreen() {
               "Nada dering notifikasi kasus baru diatur ke nada standar perangkat.",
             );
           }}
+          onDeleteAccount={handleDeleteAccount}
         />
       )}
 

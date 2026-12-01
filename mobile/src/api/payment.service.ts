@@ -781,4 +781,67 @@ export const paymentService = {
       },
     );
   },
+
+  /** Public consultation pricing rates by practitioner type, level, and duration. */
+  async getPublicPricing(
+    signal?: AbortSignal,
+  ): Promise<
+    Array<{
+      practitionerType: string;
+      level: number;
+      durationMinutes: number;
+      amount: number;
+      currency: string;
+    }>
+  > {
+    return apiRequest("/pricing/public", {
+      skipAuth: true,
+      signal,
+      adapter: (v) => (Array.isArray(v) ? v : []),
+    });
+  },
+
+  /** Supported payment channels configured on Core API. */
+  async getPaymentChannels(signal?: AbortSignal): Promise<unknown[]> {
+    return apiRequest("/payments/channels", {
+      signal,
+      adapter: (v) => (Array.isArray(v) ? v : []),
+    });
+  },
+
+  /** Fetch official server payment invoice / receipt. */
+  async getPaymentInvoice(
+    paymentId: string,
+    signal?: AbortSignal,
+  ): Promise<{
+    invoiceNumber: string;
+    paymentId: string;
+    externalTransactionId?: string | null;
+    status: string;
+    issuedAt?: string;
+    paidAt?: string | null;
+    breakdown?: {
+      grossAmount?: number;
+      discountAmount?: number;
+      feeAmount?: number;
+      totalAmount?: number;
+    };
+    paymentMethod?: { label?: string; code?: string };
+  }> {
+    const id = requireContextValue(paymentId, "paymentId");
+    return apiRequest(`/payments/${encodeURIComponent(id)}/invoice`, {
+      signal,
+      adapter: (v) => v as any,
+    });
+  },
+
+  /** Cancel a pending payment before settlement. */
+  async cancelPayment(paymentId: string, reason: string): Promise<unknown> {
+    const id = requireContextValue(paymentId, "paymentId");
+    return apiRequest(`/payments/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+      adapter: (v) => v,
+    });
+  },
 };

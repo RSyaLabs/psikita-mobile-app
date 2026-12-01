@@ -16,6 +16,7 @@ import {
   usePractitioner,
   useMyFollowUps,
   useFollowUpSlots,
+  useRescheduleConsultation,
 } from "@/hooks/useApiQueries";
 import { followUpService } from "@/api";
 import { ApiError } from "@/api/client";
@@ -46,6 +47,7 @@ export default function FollowUpsScreen() {
     guest,
     date: routeDate,
     time: routeTime,
+    mode: routeMode,
   } = useLocalSearchParams<{
     consultationId?: string;
     step?: string;
@@ -53,9 +55,11 @@ export default function FollowUpsScreen() {
     guest?: string;
     date?: string;
     time?: string;
+    mode?: string;
   }>();
 
   const isGuest = guest === "true";
+  const isRescheduleMode = routeMode === "reschedule";
   const consultationId = Array.isArray(routeConsultationId)
     ? routeConsultationId[0]
     : routeConsultationId || "";
@@ -65,6 +69,7 @@ export default function FollowUpsScreen() {
   const targetConsultationId = context?.consultationId || consultationId;
 
   const { data: myFollowUps, refetch: refetchFollowUps } = useMyFollowUps();
+  const rescheduleMutation = useRescheduleConsultation();
   const activeFollowUp = myFollowUps?.[0];
   const [selectedSlotDateIso, setSelectedSlotDateIso] = useState<string>(() => {
     const tomorrow = new Date();
@@ -146,7 +151,7 @@ export default function FollowUpsScreen() {
       return;
     }
 
-    if (!activeFollowUp?.id) {
+    if (!activeFollowUp?.id && !(isRescheduleMode && targetConsultationId)) {
       Alert.alert(
         "Rekomendasi Belum Tersedia",
         "Belum ada sesi tindak lanjut yang disiapkan oleh praktisi untuk dijadwalkan.",
@@ -169,8 +174,19 @@ export default function FollowUpsScreen() {
       const slotIso = selectedDate.includes("T")
         ? selectedDate
         : `${baseDate}T${normalizedTime}:00+07:00`;
-      await followUpService.bookFollowUpSlot(activeFollowUp.id, slotIso);
-      await refetchFollowUps();
+      if (isRescheduleMode && targetConsultationId) {
+        await rescheduleMutation.mutateAsync({
+          consultationId: targetConsultationId,
+          dto: {
+            action: "RESCHEDULE",
+            newStartTime: new Date(slotIso).toISOString(),
+            reason: "Perubahan jadwal sesi oleh pasien",
+          },
+        });
+      } else if (activeFollowUp?.id) {
+        await followUpService.bookFollowUpSlot(activeFollowUp.id, slotIso);
+        await refetchFollowUps();
+      }
       haptics.success();
       setConfirmedSchedule({
         date: selectedDate,

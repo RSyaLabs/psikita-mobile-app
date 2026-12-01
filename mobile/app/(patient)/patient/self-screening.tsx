@@ -100,8 +100,8 @@ export default function SelfScreeningScreen() {
           id: item.id,
           code: normalizePsychometricCode(item.typeCode),
           testName: inst?.title || item.typeCode,
-          category: "Selesai dinilai server",
-          score: 0,
+          category: item.result?.severity?.label || "Selesai dinilai server",
+          score: item.result?.totalScore ?? 0,
           maxScore: (inst?.totalQuestions ?? 9) * 3,
           date:
             parsedDate && !Number.isNaN(parsedDate.getTime())

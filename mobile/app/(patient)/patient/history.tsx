@@ -244,6 +244,7 @@ export default function HistoryScreen() {
               pathname: ROUTES.PATIENT.FOLLOW_UPS,
               params: {
                 step: "picker",
+                mode: "reschedule",
                 ...((sessionId || selectedSession?.id) ? { consultationId: sessionId || selectedSession?.id } : {}),
                 ...(isGuest ? { guest: "true" } : {}),
               },

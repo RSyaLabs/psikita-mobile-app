@@ -201,6 +201,12 @@ export const queryKeys = {
         "iceServers",
         privacyToken(roomId),
       ] as const,
+    assessments: (consultationId: string) =>
+      [
+        ...queryKeys.consultations.all,
+        "assessments",
+        privacyToken(consultationId),
+      ] as const,
   },
   community: {
     all: ["community"] as const,

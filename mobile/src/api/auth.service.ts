@@ -354,4 +354,24 @@ export const authService = {
       adapter: noContentAdapter,
     });
   },
+
+  /** Confirm user email activation token. */
+  async confirmActivation(token: string): Promise<void> {
+    await apiRequest<void>("/auth/confirm-activation", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ token }),
+      adapter: noContentAdapter,
+    });
+  },
+
+  /** Resend activation email to a newly registered account. */
+  async resendActivation(email: string): Promise<void> {
+    await apiRequest<void>("/auth/resend-activation", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ email }),
+      adapter: noContentAdapter,
+    });
+  },
 };

@@ -168,6 +168,76 @@ export function useConsultationLifecycle(
   }, [enabled, isLiveStatus, normalizedId, queryClient]);
 }
 
+export function useRescheduleConsultation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      consultationId,
+      dto,
+    }: {
+      consultationId: string;
+      dto: Parameters<typeof consultationService.reschedule>[1];
+    }) => consultationService.reschedule(consultationId, dto),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.consultations.detail(updated.id), updated);
+      queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.patient.all });
+    },
+  });
+}
+
+export function useConsultationAssessments(
+  consultationId?: string,
+  options?: { enabled?: boolean },
+) {
+  const normalizedId = consultationId?.trim() || "";
+  return useQuery({
+    queryKey: queryKeys.consultations.assessments(normalizedId || "none"),
+    queryFn: ({ signal }) =>
+      callWithSignal(consultationService.getAssessments, signal, normalizedId),
+    enabled: Boolean(normalizedId) && (options?.enabled ?? true),
+    staleTime: 15 * 1000,
+  });
+}
+
+export function useAssignConsultationAssessment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      consultationId,
+      dto,
+    }: {
+      consultationId: string;
+      dto: { typeCode: string; version: number };
+    }) => consultationService.assignAssessment(consultationId, dto),
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.assessments(vars.consultationId),
+      });
+    },
+  });
+}
+
+export function useAnswerConsultationAssessment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      consultationId,
+      assessmentId,
+      answers,
+    }: {
+      consultationId: string;
+      assessmentId: string;
+      answers: Record<string, number>;
+    }) => consultationService.answerAssessment(consultationId, assessmentId, answers),
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.assessments(vars.consultationId),
+      });
+    },
+  });
+}
+
 export function useCreateDiagnosis() {
   const queryClient = useQueryClient();
   return useMutation({

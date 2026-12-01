@@ -514,4 +514,38 @@ export const practitionerService = {
       },
     );
   },
+
+  /** Add a schedule exception (OFF or EXTRA duty) for current practitioner. */
+  async createScheduleException(dto: {
+    date: string;
+    kind: "OFF" | "EXTRA";
+    timezone: string;
+    noteCode: string;
+    startTime?: string;
+    endTime?: string;
+  }): Promise<Record<string, unknown>> {
+    return apiRequest<Record<string, unknown>>(
+      "/practitioner/me/schedules/exceptions",
+      {
+        method: "POST",
+        body: JSON.stringify(dto),
+        adapter: (v): Record<string, unknown> =>
+          typeof v === "object" && v !== null && !Array.isArray(v)
+            ? (v as Record<string, unknown>)
+            : {},
+      },
+    );
+  },
+
+  /** Delete a schedule exception for current practitioner. */
+  async deleteScheduleException(exceptionId: string): Promise<void> {
+    const id = requireServerId(exceptionId, "exceptionId");
+    await apiRequest<void>(
+      `/practitioner/me/schedules/exceptions/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        adapter: noContentAdapter,
+      },
+    );
+  },
 };

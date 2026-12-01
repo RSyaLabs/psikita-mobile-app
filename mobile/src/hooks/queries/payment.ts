@@ -38,6 +38,32 @@ export function usePaymentMethods(amount?: number, currency = "IDR") {
   });
 }
 
+export function usePublicPricing() {
+  return useQuery({
+    queryKey: ["pricing", "public"],
+    queryFn: ({ signal }) => paymentService.getPublicPricing(signal),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function usePaymentChannels() {
+  return useQuery({
+    queryKey: ["paymentChannels"],
+    queryFn: ({ signal }) => paymentService.getPaymentChannels(signal),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function usePaymentInvoice(paymentId?: string) {
+  const normalizedId = paymentId?.trim() || "";
+  return useQuery({
+    queryKey: ["paymentInvoice", normalizedId],
+    queryFn: ({ signal }) => paymentService.getPaymentInvoice(normalizedId, signal),
+    enabled: Boolean(normalizedId),
+    retry: false,
+  });
+}
+
 /**
  * Fetch the active billing order for a consultation (`GET /consultations/{id}/billing-orders/current`)
  * and extract its API-adapter-minted ServerPaymentContext. If no billing order exists yet (404),
