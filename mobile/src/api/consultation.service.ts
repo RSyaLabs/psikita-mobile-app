@@ -43,6 +43,7 @@ const consultationSchema = z.object({
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
   billingOrderId: z.string().trim().min(1).optional(),
+  warRoomMatchingRequestId: z.string().trim().min(1).nullish().transform((v) => v ?? undefined),
   fee: z.number().optional(),
   practitionerName: z.string().optional(),
   practitionerTitle: z.string().optional(),
@@ -129,6 +130,7 @@ const consultationAdapter =
       status: consultation.status,
       participants: consultation.participants,
       roomId: consultation.roomId ?? consultation.room?.id,
+      warRoomMatchingRequestId: consultation.warRoomMatchingRequestId,
       startedAt: consultation.startedAt ?? undefined,
       finishedAt: consultation.finishedAt ?? undefined,
       cancelledAt: consultation.cancelledAt ?? undefined,
@@ -296,6 +298,52 @@ export const consultationService = {
     const normalizedId = requireServerId(consultationId, "consultationId");
     return apiRequest<ConsultationResponseDto>(
       `/consultations/${encodeURIComponent(normalizedId)}/join`,
+      {
+        method: "POST",
+        adapter: consultationAdapter(normalizedId),
+      },
+    );
+  },
+
+  /** Send active-room participant heartbeat (returns remaining minutes and peer liveness). */
+  async heartbeat(consultationId: string): Promise<{
+    consultationId: string;
+    serverTimestamp: string;
+    status: string;
+    isPeerAlive: boolean;
+    sessionRemainingMinutes: number;
+  }> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest(`/consultations/${encodeURIComponent(normalizedId)}/heartbeat`, {
+      method: "POST",
+      body: JSON.stringify({ clientTimestamp: new Date().toISOString() }),
+      adapter: (value) => {
+        const record = isRecord(value) ? value : {};
+        return {
+          consultationId:
+            typeof record.consultationId === "string"
+              ? record.consultationId
+              : normalizedId,
+          serverTimestamp:
+            typeof record.serverTimestamp === "string"
+              ? record.serverTimestamp
+              : new Date().toISOString(),
+          status: typeof record.status === "string" ? record.status : "ACTIVE",
+          isPeerAlive: Boolean(record.isPeerAlive),
+          sessionRemainingMinutes:
+            typeof record.sessionRemainingMinutes === "number"
+              ? record.sessionRemainingMinutes
+              : 0,
+        };
+      },
+    });
+  },
+
+  /** Mark participant as having left the active consultation room. */
+  async leave(consultationId: string): Promise<ConsultationResponseDto> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<ConsultationResponseDto>(
+      `/consultations/${encodeURIComponent(normalizedId)}/leave`,
       {
         method: "POST",
         adapter: consultationAdapter(normalizedId),

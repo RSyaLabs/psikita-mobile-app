@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/api/client";
 import {
   payoutService,
   type PractitionerEarningsDto,
@@ -11,11 +12,19 @@ import {
 } from "@/types/api";
 import { queryKeys } from "../useQueryKeys";
 
+const shouldRetryPayoutRead = (failureCount: number, error: unknown): boolean => {
+  if (error instanceof ApiError && (error.statusCode === 403 || error.statusCode === 404)) {
+    return false;
+  }
+  return failureCount < 2;
+};
+
 export function usePayoutBankAccountQuery() {
   return useQuery<PayoutBankAccountStatusDto>({
     queryKey: queryKeys.payout.bankAccount(),
     queryFn: () => payoutService.getMyBankAccountStatus(),
     staleTime: 60 * 1000,
+    retry: shouldRetryPayoutRead,
   });
 }
 
@@ -25,6 +34,7 @@ export function useMyEarningsQuery(options?: { enabled?: boolean }) {
     queryFn: ({ signal }) => payoutService.getMyEarnings(signal),
     enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
+    retry: shouldRetryPayoutRead,
   });
 }
 
@@ -34,6 +44,7 @@ export function useMyTaxProfileQuery(options?: { enabled?: boolean }) {
     queryFn: ({ signal }) => payoutService.getMyTaxProfile(signal),
     enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
+    retry: shouldRetryPayoutRead,
   });
 }
 
@@ -43,6 +54,7 @@ export function useMyStatementsQuery(options?: { enabled?: boolean }) {
     queryFn: ({ signal }) => payoutService.getMyStatements(signal),
     enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
+    retry: shouldRetryPayoutRead,
   });
 }
 

@@ -118,11 +118,15 @@ export const queryKeys = {
     waitingRoom: () => [...queryKeys.matching.all, "waitingRoom"] as const,
     detail: (id: string) =>
       [...queryKeys.matching.all, "detail", privacyToken(id)] as const,
+    brief: (id: string) =>
+      [...queryKeys.matching.all, "brief", privacyToken(id)] as const,
     offers: () => [...queryKeys.matching.all, "offers"] as const,
   },
   triage: {
     all: ["triage"] as const,
     queue: () => [...queryKeys.triage.all, "queue"] as const,
+    latest: () => [...queryKeys.triage.all, "latest"] as const,
+    history: () => [...queryKeys.triage.all, "history"] as const,
     detail: (id: string) =>
       [...queryKeys.triage.all, "detail", privacyToken(id)] as const,
     consultationHistory: (consultationId: string) =>

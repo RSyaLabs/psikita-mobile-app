@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   useQuery,
   useMutation,
@@ -10,6 +11,8 @@ import {
   matchingService,
   triageService,
 } from "@/api";
+import { warRoomSocketClient } from "@/services/war-room-socket";
+import type { SubmitTriageDto } from "@/types/api";
 import {
   queryKeys,
 } from "../useQueryKeys";
@@ -76,13 +79,81 @@ export function useTriageAssessment(id?: string) {
 export function useSubmitTriage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dto: import("@/types/api").SubmitTriageDto) =>
-      triageService.submitTriage(dto),
+    mutationFn: (
+      input:
+        | SubmitTriageDto
+        | { dto: SubmitTriageDto; idempotencyKey?: string },
+    ) => {
+      if ("dto" in input) {
+        return triageService.submitTriage(input.dto, input.idempotencyKey);
+      }
+      return triageService.submitTriage(input);
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.triage.detail(data.id), data);
+      queryClient.setQueryData(queryKeys.triage.latest(), data);
       queryClient.invalidateQueries({ queryKey: queryKeys.triage.queue() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.triage.history() });
     },
   });
+}
+
+export function useMyLatestTriage(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.triage.latest(),
+    queryFn: ({ signal }) => callWithSignal(triageService.getMyLatest, signal),
+    enabled: options?.enabled ?? true,
+    retry: false,
+  });
+}
+
+export function useMyTriageHistory(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.triage.history(),
+    queryFn: ({ signal }) => callWithSignal(triageService.getMyHistory, signal),
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useMatchingRequestBrief(matchingRequestId?: string) {
+  const normalizedId = matchingRequestId?.trim() || "";
+  return useQuery({
+    queryKey: queryKeys.matching.brief(normalizedId),
+    queryFn: ({ signal }) =>
+      callWithSignal(matchingService.getMatchingRequestBrief, signal, normalizedId),
+    enabled: Boolean(normalizedId),
+    retry: false,
+  });
+}
+
+/**
+ * Subscribe to real-time Socket.IO `/war-room` events and invalidate matching/consultation queries immediately.
+ */
+export function useWarRoomRealtimeSync(options?: { enabled?: boolean }) {
+  const queryClient = useQueryClient();
+  const enabled = options?.enabled ?? true;
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const unsubscribe = warRoomSocketClient.subscribe((event) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.matching.all });
+      if (
+        event.type === "matching_request_claimed" ||
+        event.type === "matching_request_auto_allocated" ||
+        event.type === "matching_claim_result"
+      ) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.consultations.all,
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.patient.all });
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [enabled, queryClient]);
 }
 
 /**

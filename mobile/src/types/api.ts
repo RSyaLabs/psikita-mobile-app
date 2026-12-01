@@ -259,6 +259,7 @@ export interface ConsultationResponseDto {
   durationMinutes: number;
   /** Only populated when returned by the server response. */
   roomId?: string;
+  warRoomMatchingRequestId?: string;
   resultStatus?: string;
   patientFacingAdvice?: string;
   activeConsultation?: ActiveConsultationContext;

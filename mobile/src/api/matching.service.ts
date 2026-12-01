@@ -307,6 +307,31 @@ export const matchingService = {
     );
   },
 
+  /** Fetch anonymized clinical brief for a matching offer. */
+  async getMatchingRequestBrief(
+    matchingRequestId: string,
+    signal?: AbortSignal,
+  ): Promise<{ tier: string; brief: MatchingOfferBriefDto }> {
+    const normalizedId = requireServerId(
+      matchingRequestId,
+      "matchingRequestId",
+    );
+    return apiRequest<{ tier: string; brief: MatchingOfferBriefDto }>(
+      `/matching-requests/${encodeURIComponent(normalizedId)}/brief`,
+      {
+        signal,
+        adapter: (value) => {
+          const rec = asRecordOrUndefined(value) ?? {};
+          const rawBrief = asRecordOrUndefined(rec.brief) ?? {};
+          return {
+            tier: typeof rec.tier === "string" ? rec.tier : "ANONYMIZED",
+            brief: rawBrief as MatchingOfferBriefDto,
+          };
+        },
+      },
+    );
+  },
+
   /** Fetch live matching offers waiting for the authenticated practitioner. */
   async getMyOffers(signal?: AbortSignal): Promise<MatchingOfferDto[]> {
     return apiRequest<MatchingOfferDto[]>("/matching-requests/offers/me", {

@@ -915,5 +915,145 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(list.data[0].fullName).toBe("Dr. Maya Sari");
       expect(list.data[0].rating).toBe(4.8);
     });
+
+    it("supports Issue #10 contracts: stable triage Idempotency-Key, /triage/me/latest, /matching-requests/:id/brief, /heartbeat & /leave, and /war-room socket target", async () => {
+      const fs = require("node:fs");
+      const path = require("node:path");
+      const { triageService } = require("../src/api/triage.service");
+      const { matchingService } = require("../src/api/matching.service");
+      const { consultationService } = require("../src/api/consultation.service");
+      const { resolveSocketTarget } = require("../src/services/socket-url");
+
+      const fetchMock = global.fetch as jest.Mock;
+      const sampleTriage = {
+        id: "trg-stable-1",
+        patientId: "pat-1",
+        assessedBy: "pat-1",
+        questionnaireType: "PHQ9",
+        score: 8,
+        hasRedFlags: false,
+        level: "YELLOW",
+        disposition: "COUNSELING",
+        assessmentType: "SELF_ASSESSMENT",
+        answers: { q1: 2 },
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      };
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => sampleTriage,
+      });
+      const submitted = await triageService.submitTriage(
+        {
+          score: 8,
+          hasRedFlags: false,
+          assessmentType: "SELF_ASSESSMENT",
+          answers: { q1: 2 },
+        },
+        "stable-triage-key-123",
+      );
+      expect(submitted.id).toBe("trg-stable-1");
+      const triageInit = fetchMock.mock.calls[fetchMock.mock.calls.length - 1]?.[1];
+      expect(
+        triageInit?.headers?.["Idempotency-Key"] ??
+          triageInit?.headers?.get?.("Idempotency-Key"),
+      ).toBe("stable-triage-key-123");
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => sampleTriage,
+      });
+      const latest = await triageService.getMyLatest();
+      expect(latest.id).toBe("trg-stable-1");
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          tier: "ANONYMIZED",
+          brief: {
+            acuity: "moderate",
+            chiefComplaint: "Kecemasan kerja berkelanjutan",
+          },
+        }),
+      });
+      const briefRes = await matchingService.getMatchingRequestBrief("mr-1");
+      expect(briefRes.brief.chiefComplaint).toBe("Kecemasan kerja berkelanjutan");
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          consultationId: "cons-1",
+          clientTimestamp: "2026-12-01T00:00:00.000Z",
+          serverTimestamp: "2026-12-01T00:00:01.000Z",
+          status: "ACTIVE",
+          isPeerAlive: true,
+          sessionRemainingMinutes: 42,
+        }),
+      });
+      const hb = await consultationService.heartbeat("cons-1");
+      expect(hb.sessionRemainingMinutes).toBe(42);
+      expect(hb.isPeerAlive).toBe(true);
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "cons-1",
+          patientId: "pat-1",
+          practitionerId: "prac-1",
+          status: "ACTIVE",
+          durationMinutes: 60,
+          participants: [],
+          warRoomMatchingRequestId: "mr-1",
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:01.000Z",
+        }),
+      });
+      const left = await consultationService.leave("cons-1");
+      expect(left.warRoomMatchingRequestId).toBe("mr-1");
+
+      const warRoomTarget = resolveSocketTarget("war-room");
+      expect(warRoomTarget.namespaceUrl).toMatch(/\/war-room$/);
+      expect(warRoomTarget.path).toMatch(/\/socket\.io$/);
+
+      const matchingSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
+        "utf-8",
+      );
+      expect(matchingSrc).toContain("useWarRoomRealtimeSync");
+      expect(matchingSrc).toContain("warRoomMatchingRequestId");
+      expect(matchingSrc).toContain("patientConsultations.refetch()");
+
+      const warRoomSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
+        "utf-8",
+      );
+      expect(warRoomSrc).toContain("useWarRoomRealtimeSync");
+      expect(warRoomSrc).toContain("useMatchingRequestBrief");
+      expect(warRoomSrc).toContain("warRoomMatchingRequestId === selectedOffer.id");
+
+      const chatRoomSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/chat-room.tsx"),
+        "utf-8",
+      );
+      expect(chatRoomSrc).toContain("useConsultationLifecycle");
+
+      const practChatSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
+        "utf-8",
+      );
+      expect(practChatSrc).toContain("useConsultationLifecycle");
+      expect(practChatSrc).not.toContain("consultationsQuery.data?.[0]?.id");
+    });
   });
 });

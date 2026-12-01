@@ -18,6 +18,7 @@ import {
 import {
   useConsultations,
   useActiveConsultation,
+  useConsultationLifecycle,
   useConsultationNotes,
   useConsultationTriageHistory,
   useCreateSoapNote,
@@ -80,9 +81,20 @@ export default function PractitionerChatScreen() {
     (consultationsQuery.data ?? []).map((c) => c.patientId),
   );
   const activeConsultationId =
-    consultationId || consultationsQuery.data?.[0]?.id || "";
+    consultationId ||
+    (activeView !== "lobby"
+      ? consultationsQuery.data?.find(
+          (c) => c.status === "ACTIVE" || c.status === "WAITING",
+        )?.id
+      : undefined) ||
+    "";
   const activeConsultation = useActiveConsultation(activeConsultationId || undefined);
   const activeContext = activeConsultation.context;
+  useConsultationLifecycle(
+    activeContext?.consultationId,
+    activeContext?.status,
+    !isGuest && activeView === "room" && Boolean(activeContext?.consultationId),
+  );
   const activePatientId = activeConsultation.data?.patientId ?? activeContext?.patientId;
   const { data: currentPatient } = usePatient(activePatientId);
   const psychometricInstruments = usePsychometricInstruments();

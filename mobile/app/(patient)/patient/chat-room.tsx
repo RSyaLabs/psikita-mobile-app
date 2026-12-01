@@ -24,6 +24,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import {
   useActiveConsultation,
+  useConsultationLifecycle,
   useRoomMessages,
   useRoomRealtimeSync,
   useSendRoomMessage,
@@ -50,6 +51,12 @@ export default function ChatRoomScreen() {
 
   const consultation = useActiveConsultation(consultationId);
   const context = consultation.context;
+  const isGuest = guest === "true";
+  useConsultationLifecycle(
+    context?.consultationId,
+    context?.status,
+    !isGuest && Boolean(context?.consultationId),
+  );
   const messagesQuery = useRoomMessages(context?.roomId, context?.status);
   useRoomRealtimeSync(context?.roomId, context?.status);
   const sendMessageMutation = useSendRoomMessage();
@@ -63,7 +70,6 @@ export default function ChatRoomScreen() {
 
   // Local message state for guest preview / immediate optimistic feedback
   const [localMessages, setLocalMessages] = useState<ChatMessageItem[]>([]);
-  const isGuest = guest === "true";
 
   const practitioner = usePractitioner(context?.practitionerId);
   const practitionerName = practitioner.data?.fullName || "Psikolog Sesi";

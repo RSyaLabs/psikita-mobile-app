@@ -6,31 +6,15 @@
  */
 
 import { io, type Socket } from "socket.io-client";
-import { API_BASE_URL, ApiError, getAuthToken } from "@/api/client";
+import { ApiError, getAuthToken } from "@/api/client";
 import { requireServerId } from "@/api/response";
+import { resolveSocketTarget } from "@/services/socket-url";
 
 interface SocketSendMessageInput {
   roomId: string;
   clientMessageId: string;
   ciphertext: string;
   metadata?: Record<string, unknown>;
-}
-
-function resolveMessagingSocketTarget(): { namespaceUrl: string; path: string } {
-  const normalizedBase = API_BASE_URL.replace(/\/+$/, "");
-  try {
-    const parsed = new URL(normalizedBase);
-    const prefix = parsed.pathname.replace(/\/+$/, "");
-    return {
-      namespaceUrl: `${parsed.origin}/messaging`,
-      path: `${prefix}/socket.io`,
-    };
-  } catch {
-    return {
-      namespaceUrl: "https://api.staging.seraphany.id/messaging",
-      path: "/core/socket.io",
-    };
-  }
 }
 
 function extractWsExceptionMessage(payload: unknown, fallback: string): string {
@@ -69,7 +53,7 @@ class ChatSocketClient {
       this.joinedRooms.clear();
     }
 
-    const { namespaceUrl, path } = resolveMessagingSocketTarget();
+    const { namespaceUrl, path } = resolveSocketTarget("messaging");
     const socket = io(namespaceUrl, {
       path,
       auth: { token },

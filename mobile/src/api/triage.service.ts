@@ -50,18 +50,39 @@ const triageAdapter = (expectedId?: string) => {
 };
 
 export const triageService = {
-  /** Submit a complete, explicitly supplied assessment to the server. */
-  async submitTriage(dto: SubmitTriageDto): Promise<TriageResponseDto> {
+  /** Submit a complete, explicitly supplied assessment with caller-stabilized Idempotency-Key. */
+  async submitTriage(
+    dto: SubmitTriageDto,
+    idempotencyKey?: string,
+  ): Promise<TriageResponseDto> {
     const payload = parseRequest(dto);
-    const idempotencyKey = `triage-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const resolvedKey =
+      idempotencyKey?.trim() ||
+      `triage-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
     return apiRequest<TriageResponseDto>("/triage", {
       method: "POST",
       headers: {
-        "Idempotency-Key": idempotencyKey,
+        "Idempotency-Key": resolvedKey,
       },
       body: JSON.stringify(payload),
       adapter: triageAdapter(),
+    });
+  },
+
+  /** Read the authenticated patient's most recent triage record. */
+  async getMyLatest(signal?: AbortSignal): Promise<TriageResponseDto> {
+    return apiRequest<TriageResponseDto>("/triage/me/latest", {
+      adapter: triageAdapter(),
+      signal,
+    });
+  },
+
+  /** List the authenticated patient's triage history records. */
+  async getMyHistory(signal?: AbortSignal): Promise<TriageResponseDto[]> {
+    return apiRequest<TriageResponseDto[]>("/triage/me/history", {
+      adapter: collectionAdapter(triageAdapter()),
+      signal,
     });
   },
 

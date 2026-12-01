@@ -170,6 +170,7 @@ export default function TriageScreen() {
 
   const [currentStep, setCurrentStep] = useState<number>(() => parseStepParam(step));
   const [submittedTriageId, setSubmittedTriageId] = useState<string | undefined>(undefined);
+  const submitAttemptKeyRef = React.useRef<{ signature: string; key: string } | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, number>>(() => {
     if (isGuest && step === "review") {
@@ -315,12 +316,23 @@ export default function TriageScreen() {
       if (val === 3) hasSevere = true;
     }
 
+    const signature = JSON.stringify(numericAnswers);
+    if (!submitAttemptKeyRef.current || submitAttemptKeyRef.current.signature !== signature) {
+      submitAttemptKeyRef.current = {
+        signature,
+        key: `triage-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      };
+    }
+
     submitTriageMutation.mutate(
       {
-        score: totalScore,
-        hasRedFlags: totalScore >= 10 || hasSevere,
-        assessmentType: "SELF_ASSESSMENT",
-        answers: numericAnswers,
+        dto: {
+          score: totalScore,
+          hasRedFlags: totalScore >= 10 || hasSevere,
+          assessmentType: "SELF_ASSESSMENT",
+          answers: numericAnswers,
+        },
+        idempotencyKey: submitAttemptKeyRef.current.key,
       },
       {
         onSuccess: (data) => {

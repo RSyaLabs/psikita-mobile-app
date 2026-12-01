@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
   useQuery,
   useMutation,
@@ -115,6 +115,57 @@ export function useJoinConsultation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
     },
   });
+}
+
+export function useLeaveConsultation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (consultationId: string) => consultationService.leave(consultationId),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.consultations.detail(updated.id), updated);
+      queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
+    },
+  });
+}
+
+/**
+ * Manage HTTP consultation room lifecycle: POST /join on entry, periodic /heartbeat while open, and /leave on exit.
+ */
+export function useConsultationLifecycle(
+  consultationId?: string,
+  status?: string,
+  enabled = true,
+) {
+  const queryClient = useQueryClient();
+  const normalizedId = consultationId?.trim() || "";
+  const isLiveStatus = status === "WAITING" || status === "ACTIVE";
+
+  useEffect(() => {
+    if (!enabled || !normalizedId || !isLiveStatus) return;
+
+    let stopped = false;
+    void consultationService
+      .join(normalizedId)
+      .then((updated) => {
+        if (!stopped) {
+          queryClient.setQueryData(queryKeys.consultations.detail(updated.id), updated);
+        }
+      })
+      .catch(() => {
+        // Ignore idempotent / already-active join responses gracefully
+      });
+
+    const intervalId = setInterval(() => {
+      if (stopped) return;
+      void consultationService.heartbeat(normalizedId).catch(() => {});
+    }, 25000);
+
+    return () => {
+      stopped = true;
+      clearInterval(intervalId);
+      void consultationService.leave(normalizedId).catch(() => {});
+    };
+  }, [enabled, isLiveStatus, normalizedId, queryClient]);
 }
 
 export function useCreateDiagnosis() {

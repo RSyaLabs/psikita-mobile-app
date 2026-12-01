@@ -15,6 +15,8 @@ import {
 import { PractitionerTabBar } from "@/components/navigation";
 import {
   useMatchingOffers,
+  useMatchingRequestBrief,
+  useWarRoomRealtimeSync,
   useClaimMatching,
   useConsultations,
   usePatientsMap,
@@ -47,6 +49,10 @@ export default function WarRoomScreen() {
   }, [params.view]);
 
   const offersQuery = useMatchingOffers({ enabled: !isGuest });
+  useWarRoomRealtimeSync({ enabled: !isGuest });
+  const selectedBriefQuery = useMatchingRequestBrief(
+    !isGuest ? selectedOffer?.id : undefined,
+  );
   const consultationsQuery = useConsultations();
   const claimMutation = useClaimMatching();
   const { getPatientName } = usePatientsMap(
@@ -160,7 +166,7 @@ export default function WarRoomScreen() {
           const candidate =
             refreshed?.data?.find((c) => c.id === resolvedId) ??
             refreshed?.data?.find(
-              (c) => c.status === "WAITING" || c.status === "ACTIVE",
+              (c) => c.warRoomMatchingRequestId === selectedOffer.id,
             );
           resolvedId = resolvedId || candidate?.id;
           resolvedPatientId = resolvedPatientId || candidate?.patientId;
@@ -192,7 +198,17 @@ export default function WarRoomScreen() {
 
       {view === "summary" && (
         <CaseSummaryView
-          caseData={selectedOffer || undefined}
+          caseData={
+            selectedOffer
+              ? {
+                  ...selectedOffer,
+                  chiefComplaint:
+                    selectedBriefQuery.data?.brief?.chiefComplaint ||
+                    selectedBriefQuery.data?.brief?.summaryText ||
+                    selectedOffer.chiefComplaint,
+                }
+              : undefined
+          }
           isClaiming={claimMutation.isPending}
           onBack={() => setView("offers")}
           onAcceptCase={handleAcceptCase}

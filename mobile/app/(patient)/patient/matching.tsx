@@ -38,6 +38,7 @@ import { ROUTES } from "@/constants/routes";
 import {
   useCreateConsultation,
   useWaitingRoomStatus,
+  useWarRoomRealtimeSync,
   useMatchingRequest,
   usePatientConsultations,
   usePractitioners,
@@ -54,7 +55,8 @@ export default function MatchingScreen() {
   const params = useLocalSearchParams<{ state?: string; guest?: string }>();
   const toast = useToast();
   const isGuest = params.guest === "true";
-  const waitingRoom = useWaitingRoomStatus();
+  const waitingRoom = useWaitingRoomStatus({ enabled: !isGuest });
+  useWarRoomRealtimeSync({ enabled: !isGuest });
   const createConsultation = useCreateConsultation();
   const startKycMutation = useStartDiditVerification();
   const [isKycLaunching, setIsKycLaunching] = React.useState(false);
@@ -194,15 +196,31 @@ export default function MatchingScreen() {
     return items.find((p) => p.id === resolvedPractitionerId);
   }, [practitionersDirectory.data?.data, resolvedPractitionerId]);
 
-  const existingWaitingConsultation = React.useMemo(() => {
-    const list = patientConsultations.data ?? [];
-    if (!resolvedPractitionerId) return undefined;
-    return list.find(
-      (c) =>
-        (c.status === "WAITING" || c.status === "ACTIVE") &&
-        c.practitionerId === resolvedPractitionerId,
-    );
-  }, [patientConsultations.data, resolvedPractitionerId]);
+  const findAllocatedConsultation = React.useCallback(
+    (list: typeof patientConsultations.data) => {
+      if (!list || list.length === 0) return undefined;
+      if (room?.matchingRequestId) {
+        const exactByTicket = list.find(
+          (c) =>
+            c.warRoomMatchingRequestId === room.matchingRequestId &&
+            c.status !== "CANCELLED",
+        );
+        if (exactByTicket) return exactByTicket;
+      }
+      if (!resolvedPractitionerId) return undefined;
+      return list.find(
+        (c) =>
+          (c.status === "WAITING" || c.status === "ACTIVE") &&
+          c.practitionerId === resolvedPractitionerId,
+      );
+    },
+    [resolvedPractitionerId, room?.matchingRequestId],
+  );
+
+  const existingWaitingConsultation = React.useMemo(
+    () => findAllocatedConsultation(patientConsultations.data),
+    [findAllocatedConsultation, patientConsultations.data],
+  );
 
   const isDeadlinePassed = Boolean(
     !isGuest &&
@@ -260,7 +278,7 @@ export default function MatchingScreen() {
       (resolvedPractitionerId || existingWaitingConsultation?.id),
   );
 
-  const handleCreateConsultation = () => {
+  const handleCreateConsultation = async () => {
     if (!canRequestConsultation) {
       haptics.error();
       toast.show({
@@ -277,13 +295,19 @@ export default function MatchingScreen() {
       return;
     }
 
-    if (existingWaitingConsultation?.id) {
+    const allocated =
+      existingWaitingConsultation ??
+      findAllocatedConsultation(
+        (await patientConsultations.refetch().catch(() => null))?.data,
+      );
+
+    if (allocated?.id) {
       haptics.success();
       router.push({
         pathname: ROUTES.PATIENT.CHECKOUT,
         params: {
-          consultationId: existingWaitingConsultation.id,
-          doctorId: existingWaitingConsultation.practitionerId,
+          consultationId: allocated.id,
+          doctorId: allocated.practitionerId || resolvedPractitionerId,
           doctorName: resolvedDoctorName,
         },
       } as never);
