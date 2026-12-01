@@ -304,8 +304,15 @@ export default function PatientOnboardingScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <AppHeader
         title="Pendaftaran Profil Pasien"
-        fallbackRoute={ROUTES.AUTH.LOGIN}
-        onBack={handleSignOut}
+        fallbackRoute={ROUTES.PATIENT.DASHBOARD}
+        onBack={() => {
+          haptics.light();
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace(ROUTES.PATIENT.DASHBOARD);
+          }
+        }}
         rightAction={
           <Pressable
             onPress={handleSignOut}

@@ -100,6 +100,14 @@ export default function LoginScreen() {
         (await resolveEffectiveAppRole(response)) ?? parsedSession.user.role;
       haptics.success();
 
+      if (typeof (router as { dismissAll?: () => void }).dismissAll === "function") {
+        try {
+          (router as { dismissAll: () => void }).dismissAll();
+        } catch {
+          // Safe fallback if root stack has a single entry.
+        }
+      }
+
       if (triageId) {
         router.replace({
           pathname: ROUTES.PATIENT.MATCHING,

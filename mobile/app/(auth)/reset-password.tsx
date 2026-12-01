@@ -143,6 +143,13 @@ export default function ResetPasswordScreen() {
         // Alur Wireframe MS4: OTP Login Langsung Masuk ke Dashboard sesuai peran akun
         const resolvedRole = (await resolveEffectiveAppRole(tokens)) ?? "patient";
         acceptSession(tokens, undefined, resolvedRole);
+        if (typeof (router as { dismissAll?: () => void }).dismissAll === "function") {
+          try {
+            (router as { dismissAll: () => void }).dismissAll();
+          } catch {
+            // Safe fallback if root stack has a single entry.
+          }
+        }
         const targetHome = getHomeRouteForRole(resolvedRole);
         router.replace(targetHome as any);
       } else {

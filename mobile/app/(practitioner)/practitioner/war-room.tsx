@@ -237,7 +237,7 @@ export default function WarRoomScreen() {
             )}
           <NewCaseListView
             offers={mappedOffers}
-            onBack={() => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)}
+            onBack={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
             onSelectOffer={handleSelectOffer}
           />
         </>
@@ -292,14 +292,14 @@ export default function WarRoomScreen() {
       {view === "expired" && (
         <OfferExpiredView
           onViewOtherOffers={() => setView("offers")}
-          onBackToDashboard={() => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)}
+          onBackToDashboard={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
         />
       )}
 
       {view === "taken" && (
         <CaseTakenView
           onViewOtherOffers={() => setView("offers")}
-          onBackToDashboard={() => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)}
+          onBackToDashboard={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
         />
       )}
 
