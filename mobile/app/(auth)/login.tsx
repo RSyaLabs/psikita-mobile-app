@@ -24,16 +24,17 @@ import {
 import { haptics } from "@/utils/haptics";
 import {
   useAuth,
-  getHomeRouteForResponse,
+  getHomeRouteForRole,
   parseServerSession,
 } from "@/hooks/useAuth";
+import { resolveEffectiveAppRole } from "@/hooks/queries/auth";
 import { decodeAccessToken } from "@/utils/jwt";
 import { useLogin } from "@/hooks/useApiQueries";
 import { ApiError, WEB_BASE_URL } from "@/api/client";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { status, homeRoute, acceptSession } = useAuth();
+  const { status, homeRoute } = useAuth();
   const { redirect, triageId } = useLocalSearchParams<{
     redirect?: string;
     triageId?: string;
@@ -95,8 +96,9 @@ export default function LoginScreen() {
         return;
       }
 
+      const resolvedRole =
+        (await resolveEffectiveAppRole(response)) ?? parsedSession.user.role;
       haptics.success();
-      await acceptSession(response);
 
       if (triageId) {
         router.replace({
@@ -106,7 +108,7 @@ export default function LoginScreen() {
       } else if (redirect) {
         router.replace(redirect as any);
       } else {
-        const targetRoute = getHomeRouteForResponse(response);
+        const targetRoute = getHomeRouteForRole(resolvedRole);
         router.replace(targetRoute as any);
       }
     } catch (err: unknown) {
@@ -119,6 +121,10 @@ export default function LoginScreen() {
         } else if (err.statusCode === 403) {
           setLoginErrorMsg(
             "Akun belum aktif. Silakan periksa inbox email Anda untuk aktivasi akun.",
+          );
+        } else if (err.statusCode === 408 || err.error === "TIMEOUT") {
+          setLoginErrorMsg(
+            "Koneksi ke server kehabisan waktu (timeout). Periksa koneksi internet Anda lalu coba lagi.",
           );
         } else {
           setLoginErrorMsg(

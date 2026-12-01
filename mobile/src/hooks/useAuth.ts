@@ -24,7 +24,12 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   isAuthenticated: boolean;
-  acceptSession(response: TokenResponseDto, attempt?: AuthAttempt): void;
+  acceptSession(
+    response: TokenResponseDto,
+    attempt?: AuthAttempt,
+    roleOverride?: AppRole,
+  ): void;
+  setAppRole?(role: AppRole): void;
   beginAuthAttempt(): AuthAttempt;
   signOut(): Promise<void>;
   clearSession(): void;

@@ -56,6 +56,8 @@ export const identityVerificationService = {
       "/identity/verification/didit/session",
       {
         method: "POST",
+        timeoutMs: 45000,
+        retryOnTimeout: true,
         signal,
         adapter: sessionAdapter,
       },
@@ -73,6 +75,7 @@ export const identityVerificationService = {
       return await apiRequest<IdentityVerificationStatusDto>(
         "/identity/verification/me",
         {
+          timeoutMs: 45000,
           signal,
           adapter: statusAdapter,
         },
@@ -97,6 +100,8 @@ export const identityVerificationService = {
       `/practitioner/${encodeURIComponent(practitionerId)}/verify-identity`,
       {
         method: "POST",
+        timeoutMs: 45000,
+        retryOnTimeout: true,
         signal,
         adapter: sessionAdapter,
       },

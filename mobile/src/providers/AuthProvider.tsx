@@ -10,6 +10,7 @@ import { z } from "zod";
 import { LoadingState } from "@/components/common";
 import { decodeAccessToken, isTokenExpired } from "@/utils/jwt";
 import { authService } from "@/api/auth.service";
+import { practitionerService } from "@/api/practitioner.service";
 import { clearActiveConsultationContextCache } from "@/clinical/activeConsultation";
 import {
   getAuthToken,
@@ -128,7 +129,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clearLocalSession, invalidateAuthAttempts]);
 
   const acceptSession = useCallback(
-    (response: TokenResponseDto, attempt?: AuthAttempt) => {
+    (
+      response: TokenResponseDto,
+      attempt?: AuthAttempt,
+      roleOverride?: AppRole,
+    ) => {
       if (
         attempt &&
         (attempt.epoch !== sessionVersionRef.current ||
@@ -156,6 +161,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
       }
 
+      const effectiveUser: AuthUser =
+        roleOverride && roleOverride !== session.user.role
+          ? { ...session.user, role: roleOverride }
+          : session.user;
+
       invalidateAuthContext();
       clearActiveConsultationContextCache();
       sessionVersionRef.current += 1;
@@ -166,30 +176,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (cancellation && typeof cancellation.catch === "function") {
         void cancellation.catch(() => undefined);
       }
-      // invalidateQueries rather than clear().
-      //
-      // clear() empties the query cache AND the mutation cache while this
-      // sign-in mutation is still executing. Per-call callbacks such as the
-      // onSuccess that performs the post-sign-in navigation are delivered by
-      // MutationObserver._notify, which fires them only while the observer
-      // still has listeners; clearing the cache from inside the running
-      // mutation destroys the very state the callback depends on, so the
-      // navigation never happened and the user stayed on the login screen.
-      //
-      // invalidateQueries() is the documented operation for "the session
-      // changed, cached data is stale": it marks queries stale and refetches
-      // the active ones, without removing the mutation that is running.
-      // Clear the query cache directly rather than through queryClient.clear().
-      //
-      // queryClient.clear() empties BOTH caches, and emptying the mutation
-      // cache while this sign-in mutation is still executing removes the very
-      // state the post-sign-in callback depends on: MutationObserver delivers
-      // per-call onSuccess only while the observer still has listeners, so the
-      // navigation never ran and the user stayed on the login screen.
-      //
-      // queryCache.clear() removes every cached query and nothing else, so the
-      // previous user's data is gone before any screen can read it, which is
-      // what these tests require, and the running mutation is untouched.
       queryClient.getQueryCache().clear();
       setAuthTokens({
         accessToken: session.accessToken,
@@ -200,13 +186,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           AUTH_USER_STORAGE_KEY,
           JSON.stringify({
             version: AUTH_SESSION_VERSION,
-            user: session.user,
+            user: effectiveUser,
           }),
         ),
       );
-      setState({ status: "authenticated", user: session.user });
+      setState({ status: "authenticated", user: effectiveUser });
     },
     [enqueueStorage, queryClient],
+  );
+
+  const setAppRole = useCallback(
+    (role: AppRole) => {
+      setState((prev) => {
+        if (prev.status !== "authenticated" || !prev.user) {
+          return prev;
+        }
+        if (prev.user.role === role) {
+          return prev;
+        }
+        const nextUser: AuthUser = { ...prev.user, role };
+        enqueueStorage(() =>
+          secureStorage.setItem(
+            AUTH_USER_STORAGE_KEY,
+            JSON.stringify({
+              version: AUTH_SESSION_VERSION,
+              user: nextUser,
+            }),
+          ),
+        );
+        return { status: "authenticated", user: nextUser };
+      });
+    },
+    [enqueueStorage],
   );
 
   const signOut = useCallback(async () => {
@@ -266,6 +277,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        let activeToken = token;
         const claims = decodeAccessToken(token);
         if (!claims || isTokenExpired(claims)) {
           // Stored access token expired: attempt renewal with ULID refresh token
@@ -279,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             clearSession();
             return;
           }
+          activeToken = refreshedToken;
         }
 
         const user = readPersistedUser(storedUser);
@@ -287,7 +300,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        setState({ status: "authenticated", user });
+        let resolvedUser = user;
+        if (user.role === "patient") {
+          const isPractitioner =
+            await practitionerService.hasPractitionerProfileForToken(activeToken);
+          if (
+            !active ||
+            explicitMutationRef.current ||
+            sessionVersionRef.current !== hydrationVersion
+          ) {
+            return;
+          }
+          if (isPractitioner) {
+            resolvedUser = { ...user, role: "practitioner" };
+            enqueueStorage(() =>
+              secureStorage.setItem(
+                AUTH_USER_STORAGE_KEY,
+                JSON.stringify({
+                  version: AUTH_SESSION_VERSION,
+                  user: resolvedUser,
+                }),
+              ),
+            );
+          }
+        }
+
+        setState({ status: "authenticated", user: resolvedUser });
       } catch {
         if (active && !explicitMutationRef.current) {
           clearSession();
@@ -300,7 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [clearSession]);
+  }, [clearSession, enqueueStorage]);
 
   const hasRole = useCallback(
     (role: AppRole) => state.user?.role === role,
@@ -313,13 +351,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: state.user,
       isAuthenticated: state.status === "authenticated" && state.user !== null,
       acceptSession,
+      setAppRole,
       beginAuthAttempt,
       signOut,
       clearSession,
       hasRole,
       homeRoute: state.user ? getHomeRouteForRole(state.user.role) : null,
     }),
-    [acceptSession, beginAuthAttempt, clearSession, hasRole, signOut, state],
+    [acceptSession, beginAuthAttempt, clearSession, hasRole, setAppRole, signOut, state],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

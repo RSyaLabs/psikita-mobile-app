@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import {
   useMutation,
   useQueryClient,
@@ -20,7 +20,35 @@ import {
 import {
   queryKeys,
 } from "../useQueryKeys";
-import { useAuth, type AuthAttempt } from "../useAuth";
+import {
+  AuthContext,
+  parseServerSession,
+  useAuth,
+  type AppRole,
+  type AuthAttempt,
+} from "../useAuth";
+
+/**
+ * Resolves the effective mobile app role for a server TokenResponseDto.
+ * Pending/unverified psychologists and psychiatrists receive JWT `role: "USER"`,
+ * which would otherwise default to `"patient"`. If JWT claims map to `"patient"`,
+ * probe `GET /practitioner/me` with that access token to route them to the
+ * practitioner dashboard cleanly.
+ */
+export async function resolveEffectiveAppRole(
+  response: TokenResponseDto,
+): Promise<AppRole | null> {
+  const parsed = parseServerSession(response);
+  if (!parsed) return null;
+  if (parsed.user.role === "practitioner") {
+    return "practitioner";
+  }
+  const isPractitioner =
+    await practitionerService.hasPractitionerProfileForToken(
+      response.accessToken,
+    );
+  return isPractitioner ? "practitioner" : "patient";
+}
 
 
 /**
@@ -88,7 +116,8 @@ function useAuthLoginMutation<TVariables extends object>(
   >({
     mutationFn: async ({ variables, attempt }) => {
       const response = await login(variables);
-      auth.acceptSession(response, attempt);
+      const resolvedRole = await resolveEffectiveAppRole(response);
+      auth.acceptSession(response, attempt, resolvedRole ?? undefined);
       return response;
     },
   });
@@ -142,10 +171,12 @@ export function useRegisterPatient() {
  */
 export function useRegisterPractitioner() {
   const queryClient = useQueryClient();
+  const auth = useContext(AuthContext);
   return useMutation({
     mutationFn: (dto: CreatePractitionerDto) =>
       practitionerService.createProfile(dto),
     onSuccess: () => {
+      auth?.setAppRole?.("practitioner");
       queryClient.invalidateQueries({ queryKey: queryKeys.practitioner.all });
     },
   });

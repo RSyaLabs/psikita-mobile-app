@@ -28,7 +28,8 @@ import {
 import { OtpDigitInput } from "@/components/auth";
 import { haptics } from "@/utils/haptics";
 import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
-import { useAuth, parseServerSession, getHomeRouteForRole } from "@/hooks/useAuth";
+import { useAuth, getHomeRouteForRole } from "@/hooks/useAuth";
+import { resolveEffectiveAppRole } from "@/hooks/queries/auth";
 import { authService } from "@/api/auth.service";
 import { setAuthTokens, ApiError, WEB_BASE_URL } from "@/api/client";
 
@@ -140,11 +141,9 @@ export default function ResetPasswordScreen() {
 
       if (!isResetMode) {
         // Alur Wireframe MS4: OTP Login Langsung Masuk ke Dashboard sesuai peran akun
-        await acceptSession(tokens);
-        const parsedSession = parseServerSession(tokens);
-        const targetHome = parsedSession
-          ? getHomeRouteForRole(parsedSession.user.role)
-          : ROUTES.PATIENT.DASHBOARD;
+        const resolvedRole = (await resolveEffectiveAppRole(tokens)) ?? "patient";
+        acceptSession(tokens, undefined, resolvedRole);
+        const targetHome = getHomeRouteForRole(resolvedRole);
         router.replace(targetHome as any);
       } else {
         // Alur Reset Sandi: Lanjut ke Langkah 2 Buat Sandi Baru

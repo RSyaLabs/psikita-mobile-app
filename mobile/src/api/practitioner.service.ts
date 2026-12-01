@@ -286,7 +286,53 @@ const replaceSchedulesAdapter = zodAdapter(
   ]),
 );
 
+const practitionerRoleProbeCache: {
+  token: string | null;
+  isPractitioner: boolean;
+  expiresAt: number;
+} = {
+  token: null,
+  isPractitioner: false,
+  expiresAt: 0,
+};
+
 export const practitionerService = {
+  /**
+   * Checks whether an explicit Bearer access token owns a practitioner profile
+   * (`GET /practitioner/me` returns 200 with a valid `id`). Used when a newly
+   * registered / pending practitioner still carries `role: "USER"` in JWT claims.
+   */
+  async hasPractitionerProfileForToken(accessToken: string): Promise<boolean> {
+    const normalized = accessToken.trim();
+    if (!normalized) return false;
+    if (
+      practitionerRoleProbeCache.token === normalized &&
+      Date.now() < practitionerRoleProbeCache.expiresAt
+    ) {
+      return practitionerRoleProbeCache.isPractitioner;
+    }
+
+    try {
+      const profile = await apiRequest<{ id?: string }>("/practitioner/me", {
+        method: "GET",
+        skipAuth: true,
+        timeoutMs: 15000,
+        headers: { Authorization: `Bearer ${normalized}` },
+        adapter: (v) =>
+          typeof v === "object" && v !== null && !Array.isArray(v)
+            ? (v as { id?: string })
+            : {},
+      });
+      const found = typeof profile.id === "string" && profile.id.trim().length > 0;
+      practitionerRoleProbeCache.token = normalized;
+      practitionerRoleProbeCache.isPractitioner = found;
+      practitionerRoleProbeCache.expiresAt = Date.now() + 30000;
+      return found;
+    } catch {
+      return false;
+    }
+  },
+
   /**
    * Profil Praktisi saat ini (me)
    */

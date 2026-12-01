@@ -75,9 +75,22 @@ export async function launchDiditVerification(
     if (diditSdk) {
       try {
         console.info("[DiditKYC] Meluncurkan Didit Native SDK dengan session token...");
-        const result = options?.config
-          ? await diditSdk.startVerification(token, options.config)
-          : await diditSdk.startVerification(token);
+        const sdkPromise = options?.config
+          ? diditSdk.startVerification(token, options.config)
+          : diditSdk.startVerification(token);
+        let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+        const result = await Promise.race([
+          sdkPromise,
+          new Promise<never>((_, reject) => {
+            timeoutHandle = setTimeout(() => {
+              reject(new Error("Didit Native SDK verification launch timed out."));
+            }, 35000);
+          }),
+        ]).finally(() => {
+          if (timeoutHandle !== undefined) {
+            clearTimeout(timeoutHandle);
+          }
+        });
 
         switch (result?.type) {
           case "completed": {

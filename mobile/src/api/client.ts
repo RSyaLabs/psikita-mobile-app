@@ -244,11 +244,14 @@ export async function rotateAuthToken(): Promise<string | null> {
 export interface RequestOptions<T = unknown> extends RequestInit {
   timeoutMs?: number;
   skipAuth?: boolean;
+  /** Retry once automatically when a request hits timeout. Defaults to true for GET requests. */
+  retryOnTimeout?: boolean;
   /** Runtime response contract. Successful requests fail closed when omitted. */
   adapter?: ResponseAdapter<T>;
   /** Treat HTTP 200/204 with empty or JSON `null` body as `null` without failing closed. */
   allowEmpty?: boolean;
   _isRetry?: boolean;
+  _timeoutRetriesLeft?: number;
 }
 
 /**
@@ -407,13 +410,18 @@ export async function apiRequest<T>(
   options: RequestOptions<T> = {},
 ): Promise<T> {
   const {
-    timeoutMs = 15000,
+    timeoutMs = 30000,
     skipAuth = false,
+    retryOnTimeout,
     headers = {},
     signal: callerSignal,
     adapter,
+    _timeoutRetriesLeft,
     ...restOptions
   } = options;
+  const method = (restOptions.method ?? "GET").toUpperCase();
+  const shouldRetryOnTimeout = retryOnTimeout ?? method === "GET";
+  const retriesLeft = _timeoutRetriesLeft ?? (shouldRetryOnTimeout ? 1 : 0);
   const requestAuthEpoch = skipAuth ? null : authContextEpoch;
   const throwIfAuthContextChanged = (): void => {
     if (requestAuthEpoch !== null && requestAuthEpoch !== authContextEpoch) {
@@ -482,6 +490,7 @@ export async function apiRequest<T>(
     }
   };
 
+  let retryAfterTimeout = false;
   try {
     const response = await fetch(url, {
       ...restOptions,
@@ -589,36 +598,63 @@ export async function apiRequest<T>(
 
     return parseApiData(data, responseAdapter);
   } catch (error) {
-    if (isAbortError(error)) {
-      if (abortReason === "timeout") {
-        throw new ApiError(
-          "Request timeout. Server backend tidak merespons.",
-          408,
-          "TIMEOUT",
-        );
-      }
-      if (abortReason === "caller" || callerSignal?.aborted) {
-        throw error;
-      }
-    }
-    if (error instanceof ApiError) {
-      throw error;
-    }
     const rawMsg =
       error instanceof Error ? error.message : typeof error === "string" ? error : "";
     const isSslFailure =
       /cert|certificate|ssl|tls|handshake|peerunverified|trustanchor|spki|pinning/i.test(
         rawMsg,
       );
-    if (isSslFailure) {
-      const safeMsg = sanitizeNetworkError(error, url);
-      throw new ApiError(safeMsg, 0, "SSL_PINNING_FAILED");
+    const isTimeoutFailure =
+      (isAbortError(error) && abortReason === "timeout") ||
+      (error instanceof ApiError && error.error === "TIMEOUT") ||
+      (!isSslFailure && /timeout|timed out/i.test(rawMsg));
+
+    if (
+      isTimeoutFailure &&
+      retriesLeft > 0 &&
+      !callerSignal?.aborted &&
+      (requestAuthEpoch === null || requestAuthEpoch === authContextEpoch)
+    ) {
+      retryAfterTimeout = true;
+    } else {
+      if (isAbortError(error)) {
+        if (abortReason === "timeout") {
+          throw new ApiError(
+            "Request timeout. Server backend tidak merespons.",
+            408,
+            "TIMEOUT",
+          );
+        }
+        if (abortReason === "caller" || callerSignal?.aborted) {
+          throw error;
+        }
+      }
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      if (isSslFailure) {
+        const safeMsg = sanitizeNetworkError(error, url);
+        throw new ApiError(safeMsg, 0, "SSL_PINNING_FAILED");
+      }
+      throw error;
     }
-    throw error;
   } finally {
     clearTimeout(timeout);
     callerSignal?.removeEventListener?.("abort", onCallerAbort);
   }
+
+  if (retryAfterTimeout) {
+    return apiRequest<T>(endpoint, {
+      ...options,
+      _timeoutRetriesLeft: retriesLeft - 1,
+    });
+  }
+
+  throw new ApiError(
+    "Request timeout. Server backend tidak merespons.",
+    408,
+    "TIMEOUT",
+  );
 }
 
 /**
@@ -627,7 +663,7 @@ export async function apiRequest<T>(
 export async function checkBackendHealth(): Promise<boolean> {
   try {
     await apiRequest<unknown>("/health/live", {
-      timeoutMs: 3000,
+      timeoutMs: 8000,
       skipAuth: true,
       adapter: healthAdapter,
     });

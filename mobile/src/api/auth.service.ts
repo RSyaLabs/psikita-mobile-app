@@ -122,6 +122,8 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuth: true,
+      timeoutMs: 45000,
+      retryOnTimeout: true,
       adapter: tokenResponseAdapter,
     });
     return res;
@@ -137,6 +139,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(dto),
       skipAuth: true,
+      timeoutMs: 45000,
       adapter: registerResponseAdapter,
     });
   },
@@ -149,6 +152,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(dto),
       skipAuth: true,
+      timeoutMs: 45000,
       adapter: otpResponseAdapter,
     });
   },
@@ -170,6 +174,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuth: true,
+      timeoutMs: 45000,
       adapter: tokenResponseAdapter,
     });
   },
@@ -182,6 +187,8 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(dto),
       skipAuth: true,
+      timeoutMs: 45000,
+      retryOnTimeout: true,
       adapter: tokenResponseAdapter,
     });
     return res;
@@ -267,6 +274,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ email }),
       skipAuth: true,
+      timeoutMs: 45000,
       adapter: noContentAdapter,
     });
   },
@@ -279,6 +287,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ token, password: newPassword }),
       skipAuth: true,
+      timeoutMs: 45000,
       adapter: noContentAdapter,
     });
   },
@@ -321,6 +330,7 @@ export const authService = {
     return apiRequest<TokenResponseDto>("/auth/refresh", {
       method: "POST",
       body: JSON.stringify({ refreshToken }),
+      timeoutMs: 45000,
       adapter: tokenResponseAdapter,
     });
   },
@@ -360,6 +370,7 @@ export const authService = {
     await apiRequest<void>("/auth/confirm-activation", {
       method: "POST",
       skipAuth: true,
+      timeoutMs: 45000,
       body: JSON.stringify({ token }),
       adapter: noContentAdapter,
     });
@@ -370,6 +381,7 @@ export const authService = {
     await apiRequest<void>("/auth/resend-activation", {
       method: "POST",
       skipAuth: true,
+      timeoutMs: 45000,
       body: JSON.stringify({ email }),
       adapter: noContentAdapter,
     });

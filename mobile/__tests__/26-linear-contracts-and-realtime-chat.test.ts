@@ -13,6 +13,8 @@ import { cdssService } from "../src/api/cdss.service";
 import { followUpService } from "../src/api/followup.service";
 import { prescriptionService } from "../src/api/prescription.service";
 import { patientService } from "../src/api/patient.service";
+import { identityVerificationService } from "../src/api/identity-verification.service";
+import { resolveEffectiveAppRole } from "../src/hooks/queries/auth";
 import { formatRupiah } from "../src/utils/format";
 import { validateStrongPassword } from "../src/utils/validation";
 import {
@@ -1215,6 +1217,151 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(typeof chatSocketClient.sendWebRtcAnswer).toBe("function");
       expect(typeof chatSocketClient.sendWebRtcIceCandidate).toBe("function");
       expect(typeof chatSocketClient.subscribeWebRtcSignals).toBe("function");
+    });
+
+    it("routes pending practitioners with JWT role USER to practitioner dashboard via /practitioner/me probe", async () => {
+      const encodeJwt = (payload: Record<string, unknown>) => {
+        const header = Buffer.from(
+          JSON.stringify({ alg: "HS256", typ: "JWT" }),
+        ).toString("base64url");
+        const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+        return `${header}.${body}.sig`;
+      };
+
+      const pendingPractitionerToken = encodeJwt({
+        sub: "user-prac-pending",
+        email: "maya.psychologist@seraphany.id",
+        role: "USER",
+        isActive: true,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      });
+      const regularPatientToken = encodeJwt({
+        sub: "user-patient-regular",
+        email: "nadia.patient@seraphany.id",
+        role: "USER",
+        isActive: true,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      });
+      const verifiedPractitionerToken = encodeJwt({
+        sub: "user-prac-verified",
+        email: "arif.psychologist@seraphany.id",
+        role: "PSYCHOLOGIST",
+        isActive: true,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      });
+
+      const fetchSpy = jest
+        .spyOn(global, "fetch")
+        .mockImplementation(async (input) => {
+          const url = typeof input === "string" ? input : (input as Request).url;
+          if (url.endsWith("/practitioner/me")) {
+            return {
+              ok: true,
+              status: 200,
+              headers: new Headers({ "content-type": "application/json" }),
+              json: async () => ({
+                id: "01STG000000000000000000201",
+                verificationStatus: "PENDING",
+              }),
+            } as unknown as Response;
+          }
+          return {
+            ok: false,
+            status: 404,
+            headers: new Headers({ "content-type": "application/json" }),
+            json: async () => ({ message: "Not found" }),
+          } as unknown as Response;
+        });
+
+      const pendingRole = await resolveEffectiveAppRole({
+        accessToken: pendingPractitionerToken,
+        refreshToken: "ref-1",
+      });
+      expect(pendingRole).toBe("practitioner");
+
+      fetchSpy.mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ message: "PRACTITIONER_NOT_FOUND" }),
+      } as unknown as Response);
+
+      const patientRole = await resolveEffectiveAppRole({
+        accessToken: regularPatientToken,
+        refreshToken: "ref-2",
+      });
+      expect(patientRole).toBe("patient");
+
+      fetchSpy.mockClear();
+      const verifiedRole = await resolveEffectiveAppRole({
+        accessToken: verifiedPractitionerToken,
+        refreshToken: "ref-3",
+      });
+      expect(verifiedRole).toBe("practitioner");
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("retries transient timeouts cleanly and enforces >= 45s budgets on login and Didit verification", async () => {
+      const apiRequestSpy = jest.spyOn(clientModule, "apiRequest");
+
+      apiRequestSpy
+        .mockResolvedValueOnce({
+          accessToken: "a.b.c",
+          refreshToken: "ref-login",
+        })
+        .mockResolvedValueOnce({
+          sessionId: "sess-1",
+          sessionToken: "tok-1",
+          url: "https://verify.didit.me/session/tok-1",
+          status: "Not Started",
+        });
+
+      await authService.loginWithPassword({
+        username: "maya",
+        password: "secret",
+      });
+      expect(apiRequestSpy).toHaveBeenLastCalledWith(
+        "/auth/password/login",
+        expect.objectContaining({
+          timeoutMs: 45000,
+          retryOnTimeout: true,
+        }),
+      );
+
+      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      await identityVerificationService.startAccountVerification();
+      expect(apiRequestSpy).toHaveBeenLastCalledWith(
+        "/identity/verification/didit/session",
+        expect.objectContaining({
+          timeoutMs: 45000,
+          retryOnTimeout: true,
+        }),
+      );
+
+      apiRequestSpy.mockRestore();
+      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+
+      let attempt = 0;
+      const fetchSpy = jest.spyOn(global, "fetch").mockImplementation(async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          throw new clientModule.ApiError(
+            "Request timeout. Server backend tidak merespons.",
+            408,
+            "TIMEOUT",
+          );
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ status: "NOT_STARTED" }),
+        } as unknown as Response;
+      });
+
+      const status = await identityVerificationService.getMyVerificationStatus();
+      expect(status.status).toBe("NOT_STARTED");
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
     });
   });
 });
