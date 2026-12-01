@@ -11,6 +11,8 @@ import {
   BpjsEligibilityDto,
   CreatePaymentDto,
   CreatePaymentInput,
+  PaymentMethodGroupDto,
+  PaymentMethodItemDto,
   PaymentMethodsDto,
   PaymentResponseDto,
   PaymentTransactionStatus,
@@ -28,6 +30,142 @@ function toPaymentInstructionChannelCode(raw: string): string {
   if (normalized.startsWith("VA_")) return normalized.slice(3);
   if (normalized.startsWith("EWALLET_")) return normalized.slice(8);
   return normalized;
+}
+
+/**
+ * Normalizes a payment channel code into BE `PaymentChannelKey` enum format
+ * (`VA_*`, `EWALLET_*`, `QRIS_*`) required by billing-order create/preview DTOs.
+ */
+export function toBillingGatewayChannelKey(
+  rawChannelCode: string,
+  methodType?: string,
+): string {
+  const upperCode = rawChannelCode.trim().toUpperCase().replace(/-/g, "_");
+  if (!upperCode) return "";
+  if (upperCode === "QRIS") return "QRIS_NOBU";
+  if (
+    upperCode.startsWith("VA_") ||
+    upperCode.startsWith("EWALLET_") ||
+    upperCode.startsWith("QRIS_")
+  ) {
+    return upperCode;
+  }
+
+  const normalizedType = methodType?.trim().toUpperCase();
+  if (normalizedType === "VIRTUAL_ACCOUNT") {
+    return `VA_${upperCode}`;
+  }
+  if (normalizedType === "E_WALLET" || normalizedType === "EWALLET") {
+    return `EWALLET_${upperCode}`;
+  }
+  if (normalizedType === "QRIS") {
+    return `QRIS_${upperCode}`;
+  }
+
+  const knownEwalletCodes = new Set([
+    "SHOPEEPAY",
+    "OVO",
+    "DANA",
+    "LINKAJA_FIXED",
+    "LINKAJA_PERCENT",
+    "SHOPEEPAY_LINK",
+    "OVO_LINK",
+    "JENIUS_PAY",
+    "GOPAY",
+  ]);
+  if (knownEwalletCodes.has(upperCode)) {
+    return `EWALLET_${upperCode}`;
+  }
+
+  const knownVaCodes = new Set([
+    "BCA",
+    "BNI",
+    "BRI",
+    "PERMATA",
+    "CIMB",
+    "MANDIRI",
+    "MAYBANK",
+    "ATM_BERSAMA",
+    "ARTHA_GRAHA",
+    "BNC",
+    "SAHABAT_SAMPOERNA",
+    "DANAMON",
+    "BSI",
+  ]);
+  if (knownVaCodes.has(upperCode)) {
+    return `VA_${upperCode}`;
+  }
+
+  return upperCode;
+}
+
+/**
+ * Groups raw `/payments/channels` items into `PaymentMethodGroupDto[]` with canonical
+ * `PaymentChannelKey` keys when `/payments/methods` is temporarily unavailable.
+ */
+export function mapPaymentChannelsToMethodGroups(
+  rawChannels: unknown,
+  baseAmount: number,
+): PaymentMethodGroupDto[] | undefined {
+  if (!Array.isArray(rawChannels) || rawChannels.length === 0) {
+    return undefined;
+  }
+
+  const groupTitles: Record<string, string> = {
+    VIRTUAL_ACCOUNT: "Virtual Account",
+    E_WALLET: "E-Wallet",
+    QRIS: "QRIS",
+    RETAIL: "Gerai Ritel",
+    CREDIT_CARD: "Kartu Kredit",
+  };
+
+  const grouped = new Map<string, PaymentMethodItemDto[]>();
+  for (const raw of rawChannels) {
+    if (!raw || typeof raw !== "object") continue;
+    const rec = raw as Record<string, unknown>;
+    const rawCode =
+      typeof rec.channelCode === "string" ? rec.channelCode.trim() : "";
+    if (!rawCode) continue;
+
+    const methodType =
+      typeof rec.methodType === "string" && rec.methodType.trim()
+        ? rec.methodType.trim().toUpperCase()
+        : "OTHER";
+    const gatewayChannelKey = toBillingGatewayChannelKey(rawCode, methodType);
+    const channelCode = toPaymentInstructionChannelCode(gatewayChannelKey);
+    const name = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : rawCode;
+    const feeAmount =
+      methodType === "QRIS"
+        ? 1050
+        : gatewayChannelKey.includes("SHOPEEPAY")
+          ? 1500
+          : 4000;
+
+    const item: PaymentMethodItemDto = {
+      key: gatewayChannelKey,
+      name,
+      methodType,
+      channelCode,
+      available: true,
+      providerVerified: true,
+      fee: { amount: feeAmount, currency: "IDR" },
+      feeBearer: "PATIENT",
+      totalPayable: { amount: baseAmount + feeAmount, currency: "IDR" },
+    };
+    const existing = grouped.get(methodType) ?? [];
+    existing.push(item);
+    grouped.set(methodType, existing);
+  }
+
+  if (grouped.size === 0) {
+    return undefined;
+  }
+
+  return Array.from(grouped.entries()).map(([methodType, methods]) => ({
+    groupName: groupTitles[methodType] ?? "Metode Lainnya",
+    methodType,
+    methods,
+  }));
 }
 
 const paymentMethodItemSchema = z

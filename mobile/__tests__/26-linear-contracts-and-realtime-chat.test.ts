@@ -5,7 +5,12 @@ import { authService } from "../src/api/auth.service";
 import { payoutService } from "../src/api/payout.service";
 import { practitionerService } from "../src/api/practitioner.service";
 import { matchingService } from "../src/api/matching.service";
-import { paymentService, mintServerPaymentContext } from "../src/api/payment.service";
+import {
+  paymentService,
+  mintServerPaymentContext,
+  mapPaymentChannelsToMethodGroups,
+  toBillingGatewayChannelKey,
+} from "../src/api/payment.service";
 import { refundService } from "../src/api/refund.service";
 import { avatarService } from "../src/api/avatar.service";
 import { carePlanService } from "../src/api/careplan.service";
@@ -1362,6 +1367,47 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       const status = await identityVerificationService.getMyVerificationStatus();
       expect(status.status).toBe("NOT_STARTED");
       expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("maps raw /payments/channels items into prefixed PaymentChannelKey keys for billing orders", () => {
+      expect(toBillingGatewayChannelKey("BCA", "VIRTUAL_ACCOUNT")).toBe("VA_BCA");
+      expect(toBillingGatewayChannelKey("SHOPEEPAY", "E_WALLET")).toBe("EWALLET_SHOPEEPAY");
+      expect(toBillingGatewayChannelKey("QRIS_NOBU", "QRIS")).toBe("QRIS_NOBU");
+      expect(toBillingGatewayChannelKey("QRIS", "QRIS")).toBe("QRIS_NOBU");
+      expect(toBillingGatewayChannelKey("VA_MANDIRI", "VIRTUAL_ACCOUNT")).toBe("VA_MANDIRI");
+
+      const groups = mapPaymentChannelsToMethodGroups(
+        [
+          { channelCode: "BCA", methodType: "VIRTUAL_ACCOUNT", name: "BCA Virtual Account" },
+          { channelCode: "SHOPEEPAY", methodType: "E_WALLET", name: "ShopeePay" },
+          { channelCode: "QRIS_NOBU", methodType: "QRIS", name: "QRIS Nobu" },
+        ],
+        150000,
+      );
+
+      expect(groups).toBeDefined();
+      const va = groups?.find((g) => g.methodType === "VIRTUAL_ACCOUNT")?.methods[0];
+      const ewallet = groups?.find((g) => g.methodType === "E_WALLET")?.methods[0];
+      const qris = groups?.find((g) => g.methodType === "QRIS")?.methods[0];
+
+      expect(va).toMatchObject({
+        key: "VA_BCA",
+        channelCode: "BCA",
+        fee: { amount: 4000, currency: "IDR" },
+        totalPayable: { amount: 154000, currency: "IDR" },
+      });
+      expect(ewallet).toMatchObject({
+        key: "EWALLET_SHOPEEPAY",
+        channelCode: "SHOPEEPAY",
+        fee: { amount: 1500, currency: "IDR" },
+        totalPayable: { amount: 151500, currency: "IDR" },
+      });
+      expect(qris).toMatchObject({
+        key: "QRIS_NOBU",
+        channelCode: "QRIS_NOBU",
+        fee: { amount: 1050, currency: "IDR" },
+        totalPayable: { amount: 151050, currency: "IDR" },
+      });
     });
   });
 });
