@@ -17,6 +17,17 @@ interface SocketSendMessageInput {
   metadata?: Record<string, unknown>;
 }
 
+export type WebRtcSignalType =
+  | "webrtc_offer"
+  | "webrtc_answer"
+  | "webrtc_ice_candidate";
+
+export interface WebRtcSignalEvent {
+  type: WebRtcSignalType;
+  roomId: string;
+  signal: unknown;
+}
+
 function extractWsExceptionMessage(payload: unknown, fallback: string): string {
   if (typeof payload === "string" && payload.trim()) return payload;
   if (payload && typeof payload === "object") {
@@ -35,6 +46,7 @@ class ChatSocketClient {
   private joinedRooms = new Set<string>();
   private desiredRooms = new Set<string>();
   private messageListeners = new Set<(message: unknown) => void>();
+  private webRtcListeners = new Set<(event: WebRtcSignalEvent) => void>();
 
   private async ensureConnected(): Promise<Socket> {
     const token = await getAuthToken();
@@ -66,6 +78,31 @@ class ChatSocketClient {
     socket.on("message_received", (payload: unknown) => {
       this.messageListeners.forEach((listener) => listener(payload));
     });
+
+    for (const signalType of [
+      "webrtc_offer",
+      "webrtc_answer",
+      "webrtc_ice_candidate",
+    ] as const) {
+      socket.on(
+        signalType,
+        (payload: { roomId?: unknown; signal?: unknown } | unknown) => {
+          const roomId =
+            payload &&
+            typeof payload === "object" &&
+            typeof (payload as { roomId?: unknown }).roomId === "string"
+              ? (payload as { roomId: string }).roomId
+              : "";
+          const signal =
+            payload && typeof payload === "object" && "signal" in payload
+              ? (payload as { signal: unknown }).signal
+              : payload;
+          this.webRtcListeners.forEach((listener) =>
+            listener({ type: signalType, roomId, signal }),
+          );
+        },
+      );
+    }
 
     socket.on("disconnect", () => {
       this.joinedRooms.clear();
@@ -273,6 +310,40 @@ class ChatSocketClient {
     this.messageListeners.add(listener);
     return () => {
       this.messageListeners.delete(listener);
+    };
+  }
+
+  async emitWebRtcSignal(
+    roomId: string,
+    type: WebRtcSignalType,
+    signal: unknown,
+  ): Promise<void> {
+    const normalizedRoomId = requireServerId(roomId, "roomId");
+    const socket = await this.ensureConnected();
+    if (!this.joinedRooms.has(normalizedRoomId)) {
+      await this.joinRoom(normalizedRoomId);
+    }
+    socket.emit(type, { roomId: normalizedRoomId, signal });
+  }
+
+  async sendWebRtcOffer(roomId: string, signal: unknown): Promise<void> {
+    return this.emitWebRtcSignal(roomId, "webrtc_offer", signal);
+  }
+
+  async sendWebRtcAnswer(roomId: string, signal: unknown): Promise<void> {
+    return this.emitWebRtcSignal(roomId, "webrtc_answer", signal);
+  }
+
+  async sendWebRtcIceCandidate(roomId: string, signal: unknown): Promise<void> {
+    return this.emitWebRtcSignal(roomId, "webrtc_ice_candidate", signal);
+  }
+
+  subscribeWebRtcSignals(
+    listener: (event: WebRtcSignalEvent) => void,
+  ): () => void {
+    this.webRtcListeners.add(listener);
+    return () => {
+      this.webRtcListeners.delete(listener);
     };
   }
 

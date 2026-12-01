@@ -163,10 +163,29 @@ export default function MatchingScreen() {
   const showMatchedPreview = isGuest && params.state === "matched";
   const showOfflinePreview = isGuest && params.state === "offline";
   const normalizedStatus = room?.status?.trim().toUpperCase();
+  const patientConsultations = usePatientConsultations();
+
+  const existingWaitingConsultation = React.useMemo(() => {
+    const list = patientConsultations.data ?? [];
+    if (list.length === 0) return undefined;
+    if (room?.matchingRequestId) {
+      const exactByTicket = list.find(
+        (c) =>
+          c.warRoomMatchingRequestId === room.matchingRequestId &&
+          c.status !== "CANCELLED",
+      );
+      if (exactByTicket) return exactByTicket;
+    }
+    return list.find((c) => c.status === "WAITING" || c.status === "ACTIVE");
+  }, [patientConsultations.data, room?.matchingRequestId]);
+
   const isMatched =
     normalizedStatus === "MATCHED" ||
     normalizedStatus === "AUTO_ALLOCATED" ||
     normalizedStatus === "CLAIMED" ||
+    normalizedStatus === "ALLOCATED" ||
+    Boolean(room?.assignedDoctor?.id) ||
+    Boolean(existingWaitingConsultation) ||
     showMatchedPreview;
 
   const matchingDetail = useMatchingRequest(
@@ -174,12 +193,12 @@ export default function MatchingScreen() {
       ? room?.matchingRequestId
       : undefined,
   );
-  const patientConsultations = usePatientConsultations();
 
   const resolvedPractitionerId =
     room?.assignedDoctor?.id ||
     matchingDetail.data?.assignedPractitionerId ||
     matchingDetail.data?.practitionerId ||
+    existingWaitingConsultation?.practitionerId ||
     undefined;
 
   const practitionersDirectory = usePractitioners();
@@ -215,11 +234,6 @@ export default function MatchingScreen() {
       );
     },
     [resolvedPractitionerId, room?.matchingRequestId],
-  );
-
-  const existingWaitingConsultation = React.useMemo(
-    () => findAllocatedConsultation(patientConsultations.data),
-    [findAllocatedConsultation, patientConsultations.data],
   );
 
   const isDeadlinePassed = Boolean(
@@ -778,11 +792,16 @@ export default function MatchingScreen() {
                 <VStack space="xs" className="w-full mt-2">
                   <Button
                     size="lg"
-                    isDisabled={!canRequestConsultation || createConsultation.isPending || matchingDetail.isLoading}
+                    isDisabled={
+                      !canRequestConsultation ||
+                      createConsultation.isPending ||
+                      (matchingDetail.isLoading && !resolvedPractitionerId && !existingWaitingConsultation?.id)
+                    }
                     onPress={handleCreateConsultation}
                     className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
                   >
-                    {createConsultation.isPending || matchingDetail.isLoading ? (
+                    {createConsultation.isPending ||
+                    (matchingDetail.isLoading && !resolvedPractitionerId && !existingWaitingConsultation?.id) ? (
                       <ButtonSpinner />
                     ) : (
                       <>

@@ -4,9 +4,19 @@ import { Bell, ChevronRight } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 import { AppIcon } from "@/components/common/AppIcon";
 
+export interface PractitionerVerificationBanner {
+  status: "UNREGISTERED" | "PENDING" | "REJECTED";
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  onPress: () => void;
+}
+
 interface PractitionerDashboardViewProps {
   doctorName?: string;
   isAvailable?: boolean;
+  availabilityHint?: string;
+  verificationBanner?: PractitionerVerificationBanner;
   pendingResultTitle?: string;
   pendingResultSubtitle?: string;
   pendingResultCta?: string;
@@ -24,6 +34,8 @@ interface PractitionerDashboardViewProps {
 export function PractitionerDashboardView({
   doctorName = "Praktisi",
   isAvailable = true,
+  availabilityHint = "Kasus baru hanya masuk saat ini aktif.",
+  verificationBanner,
   pendingResultTitle = "Hasil sesi belum dikirim",
   pendingResultSubtitle = "Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya.",
   pendingResultCta = "Selesaikan Hasil",
@@ -61,11 +73,42 @@ export function PractitionerDashboardView({
         </Pressable>
       </View>
 
+      {/* Verification / Onboarding Banner when practitioner is unregistered or not VERIFIED */}
+      {verificationBanner && (
+        <View
+          className={`border-[1.5px] rounded-[14px] p-4 gap-2.5 ${
+            verificationBanner.status === "REJECTED"
+              ? "border-[#CF2424] bg-[#FEF2F2]"
+              : "border-[#D97706] bg-[#FFFBEB]"
+          }`}
+        >
+          <Text className="text-[15px] font-bold text-[#222222]">
+            {verificationBanner.title}
+          </Text>
+          <Text className="text-sm leading-relaxed text-[#444444]">
+            {verificationBanner.subtitle}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={verificationBanner.ctaLabel}
+            onPress={() => {
+              haptics.medium();
+              verificationBanner.onPress();
+            }}
+            className="h-11 rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90 mt-0.5"
+          >
+            <Text className="text-sm font-semibold text-white">
+              {verificationBanner.ctaLabel}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
       {/* Switch Availability Card */}
       <View className="flex-row items-center justify-between min-h-[60px] border-[1.5px] border-[#333333] rounded-[14px] px-4 py-2 bg-white">
         <View className="flex-1 mr-3">
           <Text className="text-[15px] font-bold text-[#222222]">Siap menerima kasus</Text>
-          <Text className="text-sm text-[#555555] mt-0.5">Kasus baru hanya masuk saat ini aktif.</Text>
+          <Text className="text-sm text-[#555555] mt-0.5">{availabilityHint}</Text>
         </View>
         <Switch
           value={isAvailable}

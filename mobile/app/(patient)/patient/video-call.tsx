@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,6 +34,7 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { useActiveConsultation, useIceServers } from "@/hooks/useApiQueries";
+import { chatSocketClient } from "@/services/chat-socket";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
 
@@ -55,6 +56,30 @@ export default function VideoCallScreen() {
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isFrontCamera, setIsFrontCamera] = useState(true);
   const [showEndModal, setShowEndModal] = useState(false);
+  const [signalState, setSignalState] = useState<
+    "idle" | "joined" | "signaling_active"
+  >("idle");
+
+  useEffect(() => {
+    const roomId = context?.roomId;
+    if (!roomId) return;
+    let mounted = true;
+    chatSocketClient
+      .joinRoom(roomId)
+      .then(() => {
+        if (mounted) setSignalState("joined");
+      })
+      .catch(() => {});
+    const unsubscribe = chatSocketClient.subscribeWebRtcSignals((event) => {
+      if (event.roomId === roomId) {
+        setSignalState("signaling_active");
+      }
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [context?.roomId]);
 
   const handleBack = () => {
     haptics.light();
@@ -132,11 +157,13 @@ export default function VideoCallScreen() {
           className="border-primary-foreground/30 bg-card/90 rounded-full px-3 py-1"
         >
           <BadgeText className="text-sm font-semibold text-foreground">
-            {iceConfig?.iceServers
-              ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur)`
-              : isLoadingIce
-                ? "Menghubungkan Koneksi Video..."
-                : "Sesi Video Terenkripsi"}
+            {signalState === "signaling_active"
+              ? "Signaling WebRTC Aktif"
+              : iceConfig?.iceServers
+                ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
+                : isLoadingIce
+                  ? "Menghubungkan Koneksi Video..."
+                  : "Sesi Video Terenkripsi"}
           </BadgeText>
         </Badge>
       </Box>

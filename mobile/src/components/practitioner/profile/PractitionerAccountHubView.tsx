@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeftRight, BadgeCheck, Bell, Building2, Check, ChevronRight, Clock, FileText, HelpCircle, LogOut, Receipt } from "lucide-react-native";
+import { AlertCircle, ArrowLeftRight, BadgeCheck, Bell, Building2, Check, ChevronRight, Clock, FileText, HelpCircle, LogOut, Receipt } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, Avatar, AvatarFallbackText, AvatarImage, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 import { getInitials } from "@/utils/format";
@@ -85,8 +85,22 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                     </Text>
                   </VStack>
                 </HStack>
-                <Box className="w-6 h-6 rounded-full bg-emerald-500/15 items-center justify-center">
-                  <Check size={14} color="#059669" />
+                <Box
+                  className={`w-6 h-6 rounded-full items-center justify-center ${
+                    verificationStatus === "REJECTED"
+                      ? "bg-destructive/15"
+                      : verificationStatus === "PENDING"
+                        ? "bg-amber-500/15"
+                        : "bg-emerald-500/15"
+                  }`}
+                >
+                  {verificationStatus === "REJECTED" ? (
+                    <AlertCircle size={14} color="#DC2626" />
+                  ) : verificationStatus === "PENDING" ? (
+                    <Clock size={14} color="#D97706" />
+                  ) : (
+                    <Check size={14} color="#059669" />
+                  )}
                 </Box>
               </Box>
 

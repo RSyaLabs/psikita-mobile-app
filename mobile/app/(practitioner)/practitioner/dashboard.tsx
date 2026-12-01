@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PractitionerDashboardView } from "@/components/practitioner/dashboard";
+import {
+  PractitionerDashboardView,
+  type PractitionerVerificationBanner,
+} from "@/components/practitioner/dashboard";
 import { PractitionerNotifModal } from "@/components/modals";
 import { PractitionerTabBar } from "@/components/navigation";
 import {
@@ -24,11 +27,48 @@ export default function PractitionerDashboardScreen() {
   const isGuest = params.guest === "true";
   const { user } = useAuth();
   const [showNotifModal, setShowNotifModal] = useState(false);
-  const { data: profile } = usePractitionerProfile();
+  const {
+    data: profile,
+    isFetched: isProfileFetched,
+  } = usePractitionerProfile();
   const { data: consultations } = useConsultations();
-  const offersQuery = useMatchingOffers({ enabled: !isGuest });
+  const offersQuery = useMatchingOffers({
+    enabled: !isGuest && profile?.verificationStatus === "VERIFIED",
+  });
   const { data: bankData } = usePayoutBankAccountQuery();
   const changeAvailabilityMutation = useChangeAvailability();
+
+  const verificationBanner: PractitionerVerificationBanner | undefined =
+    !isGuest && isProfileFetched
+      ? !profile?.id
+        ? {
+            status: "UNREGISTERED",
+            title: "Profil Mitra Praktisi Belum Lengkap",
+            subtitle:
+              "Selesaikan verifikasi e-KTP Didit dan lengkapi data STR/SIP Kemenkes bersama agar akun Anda bisa diverifikasi Admin.",
+            ctaLabel: "Lengkapi Data & Verifikasi Didit",
+            onPress: () => router.push(ROUTES.PRACTITIONER.REGISTER as any),
+          }
+        : profile.verificationStatus === "PENDING"
+          ? {
+              status: "PENDING",
+              title: "Menunggu Verifikasi Admin & e-KTP",
+              subtitle:
+                "Pengajuan mitra Anda sedang ditinjau. Pastikan verifikasi e-KTP Didit dan berkas STR/SIP sudah dilengkapi.",
+              ctaLabel: "Cek Kelengkapan & Verifikasi",
+              onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
+            }
+          : profile.verificationStatus === "REJECTED"
+            ? {
+                status: "REJECTED",
+                title: "Pengajuan Mitra Perlu Perbaikan",
+                subtitle:
+                  "Periksa kembali kredensial STR/SIP dan verifikasi e-KTP Didit Anda lalu ajukan ulang.",
+                ctaLabel: "Perbaiki Profil & Kredensial",
+                onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
+              }
+            : undefined
+      : undefined;
 
   const isOnline = profile?.availabilityStatus === "AVAILABLE";
   const doctorName =
@@ -97,6 +137,12 @@ export default function PractitionerDashboardScreen() {
       <PractitionerDashboardView
         doctorName={doctorName}
         isAvailable={isOnline}
+        availabilityHint={
+          !isGuest && profile?.verificationStatus !== "VERIFIED"
+            ? "Status siap menerima kasus aktif setelah verifikasi mitra disetujui."
+            : "Kasus baru hanya masuk saat ini aktif."
+        }
+        verificationBanner={verificationBanner}
         pendingResultTitle={
           pendingResultSession
             ? `Hasil sesi ${getPatientName(pendingResultSession.patientId, pendingResultSession.patientName)} belum dikirim`

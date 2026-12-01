@@ -1173,5 +1173,48 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       );
       expect(patientChatSrc).toContain("useAnswerConsultationAssessment");
     });
+
+    it("aligns yesterday's QA items: concurrent Didit + input-data CTA, matching allocation state, practitioner clarity, and WebRTC signaling", () => {
+      const patientDashSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/dashboard.tsx"),
+        "utf-8",
+      );
+      expect(patientDashSrc).toContain("useWarRoomRealtimeSync");
+      expect(patientDashSrc).toContain("Lengkapi Data & Verifikasi Bersama");
+      expect(patientDashSrc).toContain("Lengkapi Data Pasien Sekarang");
+      expect(patientDashSrc).toContain("isWaitingRoomDeadlinePassed");
+      expect(patientDashSrc).toContain("Tiket Kedaluwarsa");
+
+      const matchingSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
+        "utf-8",
+      );
+      expect(matchingSrc).toContain('normalizedStatus === "ALLOCATED"');
+
+      const practDashSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/dashboard.tsx"),
+        "utf-8",
+      );
+      expect(practDashSrc).toContain("verificationBanner");
+      expect(practDashSrc).toContain("Lengkapi Data & Verifikasi Didit");
+
+      const practWarRoomSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
+        "utf-8",
+      );
+      expect(practWarRoomSrc).toContain("usePractitionerProfile");
+
+      const chatSocketSrc = fs.readFileSync(
+        path.resolve(__dirname, "../src/services/chat-socket.ts"),
+        "utf-8",
+      );
+      expect(chatSocketSrc).toContain("webrtc_offer");
+      expect(chatSocketSrc).toContain("webrtc_answer");
+      expect(chatSocketSrc).toContain("webrtc_ice_candidate");
+      expect(typeof chatSocketClient.sendWebRtcOffer).toBe("function");
+      expect(typeof chatSocketClient.sendWebRtcAnswer).toBe("function");
+      expect(typeof chatSocketClient.sendWebRtcIceCandidate).toBe("function");
+      expect(typeof chatSocketClient.subscribeWebRtcSignals).toBe("function");
+    });
   });
 });

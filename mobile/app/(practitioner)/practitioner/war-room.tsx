@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Alert } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import {
   NewCaseListView,
   CaseSummaryView,
@@ -16,6 +16,7 @@ import { PractitionerTabBar } from "@/components/navigation";
 import {
   useMatchingOffers,
   useMatchingRequestBrief,
+  usePractitionerProfile,
   useWarRoomRealtimeSync,
   useClaimMatching,
   useConsultations,
@@ -48,7 +49,12 @@ export default function WarRoomScreen() {
     }
   }, [params.view]);
 
-  const offersQuery = useMatchingOffers({ enabled: !isGuest });
+  const { data: practitionerProfile, isFetched: isPractitionerFetched } =
+    usePractitionerProfile();
+  const offersQuery = useMatchingOffers({
+    enabled:
+      !isGuest && practitionerProfile?.verificationStatus === "VERIFIED",
+  });
   useWarRoomRealtimeSync({ enabled: !isGuest });
   const selectedBriefQuery = useMatchingRequestBrief(
     !isGuest ? selectedOffer?.id : undefined,
@@ -189,11 +195,52 @@ export default function WarRoomScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "bottom"]}>
       {view === "offers" && (
-        <NewCaseListView
-          offers={mappedOffers}
-          onBack={() => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)}
-          onSelectOffer={handleSelectOffer}
-        />
+        <>
+          {!isGuest &&
+            isPractitionerFetched &&
+            (!practitionerProfile?.id ||
+              practitionerProfile.verificationStatus !== "VERIFIED") && (
+              <View className="mx-5 mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 gap-2">
+                <Text className="text-sm font-bold text-amber-900">
+                  {!practitionerProfile?.id
+                    ? "Profil Mitra Praktisi Belum Lengkap"
+                    : practitionerProfile.verificationStatus === "REJECTED"
+                      ? "Pengajuan Mitra Perlu Perbaikan"
+                      : "Menunggu Verifikasi Mitra Admin"}
+                </Text>
+                <Text className="text-sm text-amber-800 leading-snug">
+                  {!practitionerProfile?.id
+                    ? "Penawaran kasus baru aktif setelah verifikasi e-KTP Didit dan data STR/SIP selesai dikirim."
+                    : practitionerProfile.verificationStatus === "REJECTED"
+                      ? "Perbarui dokumen & data kredensial Anda di menu Profil terlebih dahulu."
+                      : "Penawaran kasus akan muncul otomatis setelah verifikasi mitra disetujui."}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    haptics.selection();
+                    router.push(
+                      (!practitionerProfile?.id
+                        ? ROUTES.PRACTITIONER.REGISTER
+                        : ROUTES.PRACTITIONER.PROFILE) as any,
+                    );
+                  }}
+                  className="self-start px-3 py-1.5 rounded-lg bg-[#222222]"
+                >
+                  <Text className="text-sm font-semibold text-white">
+                    {!practitionerProfile?.id
+                      ? "Lengkapi Data & Didit"
+                      : "Cek Status & Profil"}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          <NewCaseListView
+            offers={mappedOffers}
+            onBack={() => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)}
+            onSelectOffer={handleSelectOffer}
+          />
+        </>
       )}
 
       {view === "summary" && (

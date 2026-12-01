@@ -49,6 +49,8 @@ import {
   useMyVerificationStatus,
   useStartDiditVerification,
   useWaitingRoomStatus,
+  useMatchingRequest,
+  useWarRoomRealtimeSync,
   usePatientConsultations,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
@@ -81,14 +83,18 @@ export default function PatientDashboard() {
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
 
   // Queries
+  const { user } = useAuth();
   const { data: patient, isFetched: isPatientFetched } = usePatientProfile();
   const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
-  const { data: waitingRoom } = useWaitingRoomStatus();
+  const { data: waitingRoom } = useWaitingRoomStatus({ enabled: Boolean(user) });
+  useWarRoomRealtimeSync({ enabled: Boolean(user) });
+  const { data: matchingDetail } = useMatchingRequest(waitingRoom?.matchingRequestId);
   const { data: allPatientConsultations } = usePatientConsultations();
   const startKycMutation = useStartDiditVerification();
 
   // Verification state: Wireframe BR1 (unverified) vs BR2/BR3 (verified)
   const isVerified = isKycVerifiedStatus(kycStatus?.status);
+  const hasPatientProfile = Boolean(patient?.id);
 
   // Active consultation state: Wireframe BR3
   const waitingRoomStatus = waitingRoom?.status?.trim().toUpperCase();
@@ -101,13 +107,20 @@ export default function PatientDashboard() {
   const isWaitingRoomMatched =
     waitingRoomStatus === "AUTO_ALLOCATED" ||
     waitingRoomStatus === "CLAIMED" ||
+    waitingRoomStatus === "ALLOCATED" ||
     waitingRoomStatus === "MATCHED";
   const activeConsultation = (allPatientConsultations ?? []).find(
     (c) => c.status === "ACTIVE" || c.status === "WAITING",
   );
+  const isWaitingRoomDeadlinePassed = Boolean(
+    isWaitingRoomMatched &&
+      !activeConsultation &&
+      matchingDetail?.deadlineAt &&
+      Number.isFinite(Date.parse(matchingDetail.deadlineAt)) &&
+      Date.parse(matchingDetail.deadlineAt) < Date.now(),
+  );
   const hasActiveConsultation = isWaitingRoomActive || Boolean(activeConsultation);
 
-  const { user } = useAuth();
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -325,8 +338,22 @@ export default function PatientDashboard() {
                     </ButtonText>
                   </Button>
 
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onPress={() => {
+                      haptics.selection();
+                      router.push(ROUTES.PATIENT.ONBOARDING as any);
+                    }}
+                    className="w-full h-[48px] rounded-xl border-border bg-card active:bg-muted flex-row items-center justify-center"
+                  >
+                    <ButtonText className="text-foreground font-semibold text-sm">
+                      Lengkapi Data & Verifikasi Bersama
+                    </ButtonText>
+                  </Button>
+
                   <Text className="text-sm text-muted-foreground text-center">
-                    Agar akun dan data kesehatanmu tetap aman.
+                    Verifikasi e-KTP Didit dan data profil dapat dilakukan bersama agar akun langsung aktif.
                   </Text>
                 </VStack>
               </Box>
@@ -379,9 +406,11 @@ export default function PatientDashboard() {
                     >
                       <BadgeText className="text-sm font-bold text-primary">
                         {isWaitingRoomActive
-                          ? isWaitingRoomMatched
-                            ? "Psikolog ditemukan"
-                            : "Mencari psikolog"
+                          ? isWaitingRoomDeadlinePassed
+                            ? "Tiket Kedaluwarsa"
+                            : isWaitingRoomMatched
+                              ? "Psikolog ditemukan"
+                              : "Mencari psikolog"
                           : "Sesi Aktif"}
                       </BadgeText>
                     </Badge>
@@ -395,16 +424,20 @@ export default function PatientDashboard() {
                       className="text-foreground tracking-tight"
                     >
                       {isWaitingRoomActive
-                        ? isWaitingRoomMatched
-                          ? "Psikolog sudah dialokasikan untukmu"
-                          : "Kami sedang mencarikan psikolog untukmu"
+                        ? isWaitingRoomDeadlinePassed
+                          ? "Tiket alokasi psikolog berakhir"
+                          : isWaitingRoomMatched
+                            ? "Psikolog sudah dialokasikan untukmu"
+                            : "Kami sedang mencarikan psikolog untukmu"
                         : "Sesi konsultasi Anda sedang berlangsung"}
                     </Heading>
                     <Text className="text-sm text-muted-foreground leading-relaxed">
                       {isWaitingRoomActive
-                        ? isWaitingRoomMatched
-                          ? "Buka status pencocokan untuk melanjutkan ke pembayaran atau memeriksa masa berlaku tiket."
-                          : "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
+                        ? isWaitingRoomDeadlinePassed
+                          ? "Batas waktu tiket sebelumnya telah lewat. Buka status pencocokan untuk mencari psikolog baru."
+                          : isWaitingRoomMatched
+                            ? "Buka status pencocokan untuk melanjutkan ke pembayaran atau memeriksa masa berlaku tiket."
+                            : "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
                         : "Tekan tombol di bawah untuk masuk ke ruang konsultasi."}
                     </Text>
                   </VStack>
@@ -444,9 +477,11 @@ export default function PatientDashboard() {
                   >
                     <ButtonText className="text-primary-foreground font-bold text-base">
                       {isWaitingRoomActive
-                        ? isWaitingRoomMatched
-                          ? "Lanjutkan Pembayaran"
-                          : "Lihat Status Pencocokan"
+                        ? isWaitingRoomDeadlinePassed
+                          ? "Cari Psikolog Ulang"
+                          : isWaitingRoomMatched
+                            ? "Lanjutkan Pembayaran"
+                            : "Lihat Status Pencocokan"
                         : "Masuk ke Sesi Konsultasi"}
                     </ButtonText>
                     <ArrowRight size={18} color="#FFFFFF" className="ml-1" />
@@ -513,6 +548,31 @@ export default function PatientDashboard() {
              * WIREFRAME BR2: HERO STANDAR (TERVERIFIKASI & AKSES PENUH)
              * ======================================================== */
             <VStack space="lg" className="pt-1">
+              {isPatientFetched && !hasPatientProfile && (
+                <Box className="rounded-xl bg-amber-50 border border-amber-200 p-4 shadow-xs">
+                  <VStack space="sm">
+                    <Text className="text-sm font-bold text-amber-900">
+                      Identitas Terverifikasi • Lengkapi Data Rekam Medis
+                    </Text>
+                    <Text className="text-sm text-amber-800 leading-relaxed">
+                      e-KTP Anda sudah terverifikasi Didit. Lengkapi data profil pasien sekali lagi agar triase dan konsultasi bisa langsung berjalan.
+                    </Text>
+                    <Button
+                      size="default"
+                      onPress={() => {
+                        haptics.medium();
+                        router.push(ROUTES.PATIENT.ONBOARDING as any);
+                      }}
+                      className="w-full h-11 rounded-xl bg-primary items-center justify-center"
+                    >
+                      <ButtonText className="text-primary-foreground font-bold text-sm">
+                        Lengkapi Data Pasien Sekarang
+                      </ButtonText>
+                    </Button>
+                  </VStack>
+                </Box>
+              )}
+
               {/* Hero Mulai Konsultasi */}
               <Box className="rounded-xl bg-card border-[2px] border-primary/30 p-5 shadow-sm">
                 <VStack space="md">
@@ -792,9 +852,22 @@ export default function PatientDashboard() {
                 <ButtonSpinner color="#FFFFFF" />
               ) : (
                 <ButtonText className="text-base font-bold text-primary-foreground">
-                  Mulai Verifikasi Sekarang
+                  Mulai Verifikasi Didit (e-KTP)
                 </ButtonText>
               )}
+            </Button>
+            <Button
+              variant="outline"
+              onPress={() => {
+                setKycModalOpen(false);
+                haptics.selection();
+                router.push(ROUTES.PATIENT.ONBOARDING as any);
+              }}
+              className="w-full h-11 border-primary/40 bg-primary/5 rounded-xl"
+            >
+              <ButtonText className="text-sm font-bold text-primary">
+                Isi Data & Verifikasi Bersama
+              </ButtonText>
             </Button>
             <Button
               variant="outline"
