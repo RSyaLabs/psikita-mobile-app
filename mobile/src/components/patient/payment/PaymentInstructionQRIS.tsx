@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Share } from "react-native";
+import Svg, { Path, Rect } from "react-native-svg";
 import { ArrowLeft, Download, Maximize2, Check, QrCode } from "lucide-react-native";
 import {
   Box,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui";
 import { PaymentCountdownTimer } from "./PaymentCountdownTimer";
 import { haptics } from "@/utils/haptics";
+import { buildQrCodeMatrixPath, isQrImageUri } from "@/utils/qr-code";
 
 export interface PaymentInstructionQRISProps {
   amount?: number;
@@ -43,10 +45,18 @@ export function PaymentInstructionQRIS({
     };
   }, []);
 
+  const qrMatrix = useMemo(() => buildQrCodeMatrixPath(qrCodeUrl), [qrCodeUrl]);
+  const hasImageUri = isQrImageUri(qrCodeUrl);
+  const qrSize = zoomed ? 248 : 184;
+
   const handleSaveQR = () => {
     haptics.success();
     if (qrCodeUrl) {
-      void Share.share({ message: qrCodeUrl, url: qrCodeUrl }).catch(() => {});
+      void Share.share(
+        hasImageUri
+          ? { message: qrCodeUrl, url: qrCodeUrl }
+          : { message: qrCodeUrl },
+      ).catch(() => {});
     }
     setSaved(true);
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -97,9 +107,27 @@ export function PaymentInstructionQRIS({
             <Box
               className={`${
                 zoomed ? "w-[280px] h-[280px]" : "w-[220px] h-[220px]"
-              } border-2 border-dashed border-border rounded-2xl bg-muted/40 items-center justify-center p-4 overflow-hidden`}
+              } border-2 border-dashed border-border rounded-2xl ${
+                qrMatrix || hasImageUri ? "bg-white" : "bg-muted/40"
+              } items-center justify-center p-4 overflow-hidden`}
             >
-              {qrCodeUrl ? (
+              {qrMatrix ? (
+                <Svg
+                  width={qrSize}
+                  height={qrSize}
+                  viewBox={`0 0 ${qrMatrix.viewBoxSize} ${qrMatrix.viewBoxSize}`}
+                  accessibilityLabel="Kode QRIS Pembayaran"
+                >
+                  <Rect
+                    x={0}
+                    y={0}
+                    width={qrMatrix.viewBoxSize}
+                    height={qrMatrix.viewBoxSize}
+                    fill="#FFFFFF"
+                  />
+                  <Path d={qrMatrix.pathData} fill="#111827" />
+                </Svg>
+              ) : hasImageUri && qrCodeUrl ? (
                 <Image
                   source={{ uri: qrCodeUrl }}
                   alt="Kode QRIS Pembayaran"

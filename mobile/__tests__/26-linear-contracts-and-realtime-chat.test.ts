@@ -22,6 +22,7 @@ import { identityVerificationService } from "../src/api/identity-verification.se
 import { resolveEffectiveAppRole } from "../src/hooks/queries/auth";
 import { formatRupiah } from "../src/utils/format";
 import { validateStrongPassword } from "../src/utils/validation";
+import { buildQrCodeMatrixPath, isQrImageUri } from "../src/utils/qr-code";
 import {
   normalizePsychometricCode,
   psychometricsService,
@@ -1408,6 +1409,73 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         fee: { amount: 1050, currency: "IDR" },
         totalPayable: { amount: 151050, currency: "IDR" },
       });
+    });
+
+    it("encodes raw Duitku qrString payloads into an SVG QR matrix and extracts qrString from payment adapters", async () => {
+      const sampleQrString =
+        "00020101021226610014ID.CO.QRIS.WWW01189360052300000000010210SERAPHANY52048099530336054061500005802ID5909SERAPHANY6007JAKARTA6304ABCD";
+
+      expect(isQrImageUri(sampleQrString)).toBe(false);
+      expect(isQrImageUri("https://cdn.example.com/qr.png")).toBe(true);
+      expect(isQrImageUri("data:image/png;base64,AAA")).toBe(true);
+
+      const matrix = buildQrCodeMatrixPath(sampleQrString);
+      expect(matrix).not.toBeNull();
+      expect(matrix!.moduleCount).toBeGreaterThanOrEqual(21);
+      expect(matrix!.viewBoxSize).toBe(matrix!.moduleCount + 4);
+      expect(matrix!.pathData).toMatch(/^M\d+ \d+h\d+v1h-\d+z/);
+      expect(buildQrCodeMatrixPath("https://cdn.example.com/qr.png")).toBeNull();
+
+      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      const fetchSpy = jest
+        .spyOn(global, "fetch")
+        .mockClear()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            id: "pay-qr-1",
+            status: "PENDING",
+            amount: 150000,
+            contextType: "BILLING_ORDER",
+            contextId: "order-qr-1",
+            instruction: {
+              methodType: "QRIS",
+              qrString: sampleQrString,
+            },
+          }),
+        } as unknown as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            id: "pay-qr-1",
+            status: "PENDING",
+            amount: 150000,
+            contextType: "BILLING_ORDER",
+            contextId: "order-qr-1",
+            instruction: {
+              methodType: "QRIS",
+              qrString: sampleQrString,
+            },
+          }),
+        } as unknown as Response);
+
+      const created = await paymentService.createPayment({
+        methodType: "QRIS",
+        channelCode: "QRIS_NOBU",
+        context: mintServerPaymentContext({
+          consultationId: "cons-qr-1",
+          billingOrderId: "order-qr-1",
+        }),
+      });
+      expect(created.qrCodeUrl).toBe(sampleQrString);
+
+      const fetched = await paymentService.getPaymentStatus("pay-qr-1", "order-qr-1");
+      expect(fetched.qrCodeUrl).toBe(sampleQrString);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
     });
   });
 });

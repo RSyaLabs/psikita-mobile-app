@@ -477,6 +477,16 @@ function requireServerPaymentContext(value: unknown): ServerPaymentContext {
   return value;
 }
 
+function resolveQrInstructionPayload(
+  instruction?: { qrUrl?: string | null; qrString?: string | null } | null,
+): string | undefined {
+  if (!instruction) return undefined;
+  const qrUrl = typeof instruction.qrUrl === "string" ? instruction.qrUrl.trim() : "";
+  if (qrUrl) return qrUrl;
+  const qrString = typeof instruction.qrString === "string" ? instruction.qrString.trim() : "";
+  return qrString || undefined;
+}
+
 const paymentAdapter = (
   value: unknown,
   expectedContext: CreatePaymentDto,
@@ -519,12 +529,11 @@ const paymentAdapter = (
       typeof instruction.checkoutUrl === "string"
         ? instruction.checkoutUrl
         : undefined,
-    qrCodeUrl:
-      instruction &&
-      "qrUrl" in instruction &&
-      typeof instruction.qrUrl === "string"
-        ? instruction.qrUrl
+    qrCodeUrl: resolveQrInstructionPayload(
+      instruction && "methodType" in instruction
+        ? (instruction as { qrUrl?: string | null; qrString?: string | null })
         : undefined,
+    ),
   };
 };
 
@@ -579,12 +588,9 @@ function parsePaymentResponse(
       typeof instruction.checkoutUrl === "string"
         ? instruction.checkoutUrl
         : undefined,
-    qrCodeUrl:
-      "qrUrl" in instruction && typeof instruction.qrUrl === "string"
-        ? instruction.qrUrl
-        : "qrString" in instruction && typeof instruction.qrString === "string"
-          ? instruction.qrString
-          : undefined,
+    qrCodeUrl: resolveQrInstructionPayload(
+      instruction as { qrUrl?: string | null; qrString?: string | null },
+    ),
   };
 }
 
