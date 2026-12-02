@@ -371,7 +371,7 @@ export default function CheckoutScreen() {
           {/* Section Pilih Metode Pembayaran (Wireframe Screen 33) */}
           <PaymentMethodSelector
             groups={resolvedMethodGroups}
-            selectedKey={selectedItem?.key || selectedMethod}
+            selectedKey={resolvedMethodItem?.key || selectedMethod}
             selectedMethod={selectedMethod}
             onSelectMethod={setSelectedMethod}
             onSelectKey={setSelectedItem}
