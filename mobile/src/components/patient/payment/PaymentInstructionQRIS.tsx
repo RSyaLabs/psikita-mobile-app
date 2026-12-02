@@ -47,7 +47,7 @@ export function PaymentInstructionQRIS({
 
   const qrMatrix = useMemo(() => buildQrCodeMatrixPath(qrCodeUrl), [qrCodeUrl]);
   const hasImageUri = isQrImageUri(qrCodeUrl);
-  const qrSize = zoomed ? 248 : 184;
+  const qrSize = zoomed ? 236 : 176;
 
   const handleSaveQR = () => {
     haptics.success();
@@ -109,7 +109,7 @@ export function PaymentInstructionQRIS({
                 zoomed ? "w-[280px] h-[280px]" : "w-[220px] h-[220px]"
               } border-2 border-dashed border-border rounded-2xl ${
                 qrMatrix || hasImageUri ? "bg-white" : "bg-muted/40"
-              } items-center justify-center p-4 overflow-hidden`}
+              } items-center justify-center p-3 overflow-hidden`}
             >
               {qrMatrix ? (
                 <Svg
