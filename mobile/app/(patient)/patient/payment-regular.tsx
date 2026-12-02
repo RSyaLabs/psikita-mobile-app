@@ -18,6 +18,7 @@ import {
   PaymentExpiredView,
 } from "@/components/patient/payment";
 import { paymentService, isPaymentSettled } from "@/api/payment.service";
+import { buildSimulationPaymentResult } from "@/utils/payment-simulation";
 import {
   useCreatePayment,
   usePaymentInvoice,
@@ -53,11 +54,16 @@ export default function PaymentRegularScreen() {
     mode?: string;
     status?: string;
     guest?: string;
+    simulation?: string;
     channelCode?: string;
     total?: string;
   }>();
 
   const isGuest = params.guest === "true";
+  const [simulationOverride, setSimulationOverride] = useState(
+    params.simulation === "true",
+  );
+  const isSimulationMode = isGuest || simulationOverride;
   const doctorName = Array.isArray(params.doctorName)
     ? params.doctorName[0]
     : params.doctorName || "Psikolog Klinis";
@@ -106,8 +112,26 @@ export default function PaymentRegularScreen() {
   const [paymentResult, setPaymentResult] = useState<PaymentResponseDto | null>(null);
   const [isCheckingStatus, setIsCheckingStatus] = useState<boolean>(false);
   const [serverReason, setServerReason] = useState<string | undefined>(undefined);
+  const [lastInstructionMode, setLastInstructionMode] = useState<
+    "va" | "qris" | "shopeepay" | "dana"
+  >(() => {
+    const modeVal = initialMode;
+    if (
+      modeVal === "va" ||
+      modeVal === "qris" ||
+      modeVal === "shopeepay" ||
+      modeVal === "dana"
+    ) {
+      return modeVal;
+    }
+    const upperMethod = method.toUpperCase();
+    if (upperMethod.includes("QRIS")) return "qris";
+    if (upperMethod.includes("SHOPEEPAY")) return "shopeepay";
+    if (upperMethod.includes("DANA")) return "dana";
+    return "va";
+  });
   const paymentInvoiceQuery = usePaymentInvoice(
-    activeMode === "invoice" ? paymentResult?.id : undefined,
+    !isSimulationMode && activeMode === "invoice" ? paymentResult?.id : undefined,
   );
 
   const createPaymentMutation = useCreatePayment();
@@ -138,14 +162,13 @@ export default function PaymentRegularScreen() {
     } catch (err: any) {
       if (!isMountedRef.current) return;
       setServerReason(err?.message || "Koneksi gateway terputus");
+      setActiveMode("failed");
     }
   };
 
   useEffect(() => {
     if (
-      isGuest ||
       initialStatus ||
-      !serverContext ||
       paymentResult ||
       createInitiatedRef.current
     ) {
@@ -157,7 +180,7 @@ export default function PaymentRegularScreen() {
       activeMode === "shopeepay" ||
       activeMode === "dana"
     ) {
-      createInitiatedRef.current = true;
+      setLastInstructionMode(activeMode);
       const targetType =
         activeMode === "qris"
           ? "QRIS"
@@ -167,24 +190,97 @@ export default function PaymentRegularScreen() {
       const targetChan =
         channelCode ||
         (activeMode === "qris"
-          ? "QRIS_NOBU"
+          ? "QRIS_SHOPEEPAY"
           : activeMode === "shopeepay"
-            ? "EWALLET_SHOPEEPAY"
+            ? "SHOPEEPAY"
             : activeMode === "dana"
-              ? "EWALLET_DANA"
+              ? "DANA"
               : "VA_BCA");
+
+      if (isSimulationMode) {
+        createInitiatedRef.current = true;
+        setPaymentResult(
+          buildSimulationPaymentResult({
+            billingOrderId:
+              serverContext?.billingOrderId || consultationId || "SIM-ORDER-01",
+            methodType: targetType,
+            channelCode: targetChan,
+            amount: totalAmount || 150000,
+          }),
+        );
+        return;
+      }
+
+      if (!serverContext) {
+        return;
+      }
+      createInitiatedRef.current = true;
       void handleCreatePayment(targetType, targetChan);
     }
-  }, [isGuest, initialStatus, serverContext, paymentResult, activeMode, channelCode]);
+  }, [
+    isSimulationMode,
+    initialStatus,
+    serverContext,
+    consultationId,
+    totalAmount,
+    paymentResult,
+    activeMode,
+    channelCode,
+  ]);
+
+  const handleActivateSimulation = () => {
+    const targetMode = lastInstructionMode;
+    const targetType =
+      targetMode === "qris"
+        ? "QRIS"
+        : targetMode === "va"
+          ? "VIRTUAL_ACCOUNT"
+          : "E_WALLET";
+    const targetChan =
+      channelCode ||
+      (targetMode === "qris"
+        ? "QRIS_SHOPEEPAY"
+        : targetMode === "shopeepay"
+          ? "SHOPEEPAY"
+          : targetMode === "dana"
+            ? "DANA"
+            : "VA_BCA");
+    setSimulationOverride(true);
+    setServerReason(undefined);
+    createInitiatedRef.current = true;
+    setPaymentResult(
+      buildSimulationPaymentResult({
+        billingOrderId:
+          serverContext?.billingOrderId || consultationId || "SIM-ORDER-01",
+        methodType: targetType,
+        channelCode: targetChan,
+        amount: totalAmount || 150000,
+      }),
+    );
+    setActiveMode(targetMode);
+  };
 
   const handleCheckStatus = async () => {
-    if (isGuest) {
+    if (isSimulationMode) {
       setIsCheckingStatus(true);
       haptics.medium();
       setTimeout(() => {
         if (!isMountedRef.current) return;
         setIsCheckingStatus(false);
         haptics.success();
+        setPaymentResult((prev) => ({
+          ...(prev ||
+            buildSimulationPaymentResult({
+              billingOrderId:
+                serverContext?.billingOrderId || consultationId || "SIM-ORDER-01",
+              methodType: lastInstructionMode === "qris" ? "QRIS" : lastInstructionMode === "va" ? "VIRTUAL_ACCOUNT" : "E_WALLET",
+              channelCode: channelCode || "QRIS_SHOPEEPAY",
+              amount: totalAmount || 150000,
+              settled: true,
+            })),
+          transactionStatus: "SETTLEMENT",
+          status: "SUCCESS",
+        }));
         setActiveMode("invoice");
       }, 600);
       return;
@@ -252,13 +348,14 @@ export default function PaymentRegularScreen() {
       params: {
         consultationId: consultationId || "",
         ...(isGuest ? { guest: "true" } : {}),
+        ...(isSimulationMode ? { simulation: "true" } : {}),
       },
     });
   };
 
   const vaNumberDisplay =
     paymentResult?.vaNumber ||
-    (isGuest
+    (isSimulationMode
       ? "8277 0812 3456 7890"
       : serverReason
         ? "Instruksi VA tidak tersedia"
@@ -372,7 +469,7 @@ export default function PaymentRegularScreen() {
         <PaymentStatusChecking
           onCheckStatus={handleCheckStatus}
           onViewInvoice={() => {
-            if (isGuest || (paymentResult && serverContext && isPaymentSettled(paymentResult, serverContext.billingOrderId))) {
+            if (isSimulationMode || (paymentResult && serverContext && isPaymentSettled(paymentResult, serverContext.billingOrderId))) {
               setActiveMode("invoice");
             } else {
               void handleCheckStatus();
@@ -448,10 +545,17 @@ export default function PaymentRegularScreen() {
       {/* Screen 41: Pembayaran Tidak Berhasil */}
       {activeMode === "failed" && (
         <PaymentFailedView
-          methodName={method.includes("va") ? "Bank VA" : "E-wallet"}
+          methodName={
+            lastInstructionMode === "va"
+              ? "Bank VA"
+              : lastInstructionMode === "qris"
+                ? "QRIS"
+                : "E-wallet"
+          }
           serverReason={serverReason}
           onSelectOtherMethod={handleBackToCheckout}
           onCheckStatus={handleCheckStatus}
+          onSimulatePayment={handleActivateSimulation}
         />
       )}
 

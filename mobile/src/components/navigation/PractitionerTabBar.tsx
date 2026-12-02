@@ -84,6 +84,9 @@ export const PractitionerTabBar = React.memo(function PractitionerTabBar({
             />
             <Text
               size="sm"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
               className={`text-sm mt-1 ${
                 isActive
                   ? "font-bold text-primary"

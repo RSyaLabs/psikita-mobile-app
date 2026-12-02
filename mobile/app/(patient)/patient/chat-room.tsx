@@ -42,35 +42,46 @@ export default function ChatRoomScreen() {
     consultationId: routeConsultationId,
     mode,
     guest,
+    simulation,
   } = useLocalSearchParams<{
     consultationId?: string;
     mode?: string;
     guest?: string;
+    simulation?: string;
   }>();
 
   const consultationId = Array.isArray(routeConsultationId)
     ? routeConsultationId[0]
     : routeConsultationId;
 
-  const consultation = useActiveConsultation(consultationId);
-  const context = consultation.context;
   const isGuest = guest === "true";
+  const isSimulation = isGuest || simulation === "true";
+  const consultation = useActiveConsultation(
+    isSimulation ? undefined : consultationId,
+  );
+  const context = consultation.context;
   useConsultationLifecycle(
     context?.consultationId,
     context?.status,
-    !isGuest && Boolean(context?.consultationId),
+    !isSimulation && Boolean(context?.consultationId),
   );
-  const messagesQuery = useRoomMessages(context?.roomId, context?.status);
-  useRoomRealtimeSync(context?.roomId, context?.status);
+  const messagesQuery = useRoomMessages(
+    isSimulation ? undefined : context?.roomId,
+    context?.status,
+  );
+  useRoomRealtimeSync(
+    isSimulation ? undefined : context?.roomId,
+    context?.status,
+  );
   const sendMessageMutation = useSendRoomMessage();
   const assessmentsQuery = useConsultationAssessments(context?.consultationId, {
-    enabled: !isGuest && Boolean(context?.consultationId),
+    enabled: !isSimulation && Boolean(context?.consultationId),
   });
   const pendingAssessment = assessmentsQuery.data?.find(
     (a) => a.status !== "COMPLETED" && a.status !== "CANCELLED" && a.status !== "DECLINED",
   );
   const assessmentFormQuery = usePsychometricForm(
-    !isGuest ? pendingAssessment?.typeCode : undefined,
+    !isSimulation ? pendingAssessment?.typeCode : undefined,
   );
   const answerAssessmentMutation = useAnswerConsultationAssessment();
 
@@ -96,15 +107,22 @@ export default function ChatRoomScreen() {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    if (isGuest) {
-      const newMessage: ChatMessageItem = {
+    if (isSimulation) {
+      const patientMsg: ChatMessageItem = {
         id: "msg-" + Date.now(),
         senderRole: "PATIENT",
         content: trimmed,
         statusLabel: "Terkirim",
         timestamp: formatMessageTime(new Date().toISOString()),
       };
-      setLocalMessages((prev) => [...prev, newMessage]);
+      const practitionerReply: ChatMessageItem = {
+        id: "msg-reply-" + (Date.now() + 1),
+        senderRole: "PRACTITIONER",
+        content: "Terima kasih sudah bercerita. Pesanmu sudah diterima di ruang simulasi — silakan lanjutkan atau coba panggilan video.",
+        timestamp: formatMessageTime(new Date().toISOString()),
+      };
+      setLocalMessages((prev) => [...prev, patientMsg, practitionerReply]);
+      haptics.light();
       return;
     }
 
@@ -193,29 +211,29 @@ export default function ChatRoomScreen() {
           onOpenOvertime={() => setIsOvertimeOpen(true)}
           onVoiceCall={() => {
             haptics.selection();
-            router.push(
-              (context?.consultationId || consultationId
-                ? {
-                    pathname: ROUTES.PATIENT.VIDEO_CALL,
-                    params: {
-                      consultationId: context?.consultationId || consultationId,
-                    },
-                  }
-                : ROUTES.PATIENT.VIDEO_CALL) as any,
-            );
+            router.push({
+              pathname: ROUTES.PATIENT.VIDEO_CALL,
+              params: {
+                ...(context?.consultationId || consultationId
+                  ? { consultationId: context?.consultationId || consultationId }
+                  : {}),
+                ...(isGuest ? { guest: "true" } : {}),
+                ...(simulation === "true" ? { simulation: "true" } : {}),
+              },
+            } as any);
           }}
           onVideoCall={() => {
             haptics.selection();
-            router.push(
-              (context?.consultationId || consultationId
-                ? {
-                    pathname: ROUTES.PATIENT.VIDEO_CALL,
-                    params: {
-                      consultationId: context?.consultationId || consultationId,
-                    },
-                  }
-                : ROUTES.PATIENT.VIDEO_CALL) as any,
-            );
+            router.push({
+              pathname: ROUTES.PATIENT.VIDEO_CALL,
+              params: {
+                ...(context?.consultationId || consultationId
+                  ? { consultationId: context?.consultationId || consultationId }
+                  : {}),
+                ...(isGuest ? { guest: "true" } : {}),
+                ...(simulation === "true" ? { simulation: "true" } : {}),
+              },
+            } as any);
           }}
         />
 

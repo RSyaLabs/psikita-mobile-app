@@ -17,6 +17,7 @@ export interface PaymentFailedViewProps {
   serverReason?: string;
   onSelectOtherMethod: () => void;
   onCheckStatus: () => void;
+  onSimulatePayment?: () => void;
 }
 
 export function PaymentFailedView({
@@ -24,6 +25,7 @@ export function PaymentFailedView({
   serverReason,
   onSelectOtherMethod,
   onCheckStatus,
+  onSimulatePayment,
 }: PaymentFailedViewProps) {
   return (
     <Box className="flex-1 bg-background">
@@ -76,6 +78,22 @@ export function PaymentFailedView({
                 Pilih Metode Lain
               </ButtonText>
             </Button>
+
+            {onSimulatePayment && (
+              <Button
+                size="lg"
+                variant="outline"
+                onPress={() => {
+                  haptics.medium();
+                  onSimulatePayment();
+                }}
+                className="w-full h-[50px] border-2 border-primary bg-card rounded-xl flex-row items-center justify-center active:opacity-90 mt-1"
+              >
+                <ButtonText className="text-primary font-bold text-sm">
+                  Simulasi Pembayaran (Non-Duitku)
+                </ButtonText>
+              </Button>
+            )}
 
             <Pressable
               onPress={() => {

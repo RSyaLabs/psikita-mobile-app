@@ -1477,5 +1477,45 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(fetched.qrCodeUrl).toBe(sampleQrString);
       expect(fetchSpy).toHaveBeenCalledTimes(2);
     });
+
+    it("builds valid scannable EMVCo QRIS and E-Money simulation payloads without live Duitku", () => {
+      const {
+        buildSandboxQrisEmvString,
+        buildSimulationPaymentMethodGroups,
+        buildSimulationPaymentResult,
+      } = require("../src/utils/payment-simulation");
+      const { buildQrCodeMatrixPath } = require("../src/utils/qr-code");
+
+      const qrPayload = buildSandboxQrisEmvString(151050, "ORD-TEST-01");
+      expect(qrPayload.startsWith("000201010212")).toBe(true);
+      expect(qrPayload).toContain("5406151050");
+      expect(qrPayload).toMatch(/6304[0-9A-F]{4}$/);
+
+      const matrix = buildQrCodeMatrixPath(qrPayload);
+      expect(matrix).not.toBeNull();
+      expect(matrix?.pathData.length).toBeGreaterThan(20);
+
+      const groups = buildSimulationPaymentMethodGroups(150000);
+      expect(groups.some((g: { methodType: string }) => g.methodType === "QRIS")).toBe(true);
+      expect(groups.some((g: { methodType: string }) => g.methodType === "E_WALLET")).toBe(true);
+
+      const qrisSim = buildSimulationPaymentResult({
+        billingOrderId: "ORD-TEST-01",
+        methodType: "QRIS",
+        channelCode: "QRIS_SHOPEEPAY",
+        amount: 151050,
+      });
+      expect(qrisSim.qrCodeUrl).toMatch(/^000201/);
+      expect(qrisSim.status).toBe("PENDING");
+
+      const ewalletSim = buildSimulationPaymentResult({
+        billingOrderId: "ORD-TEST-02",
+        methodType: "E_WALLET",
+        channelCode: "SHOPEEPAY",
+        amount: 151500,
+      });
+      expect(ewalletSim.paymentUrl).toContain("sandbox.duitku.com");
+      expect(ewalletSim.status).toBe("PENDING");
+    });
   });
 });

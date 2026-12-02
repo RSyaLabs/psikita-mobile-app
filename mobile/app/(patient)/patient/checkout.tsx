@@ -30,6 +30,7 @@ import {
   mapPaymentChannelsToMethodGroups,
   toBillingGatewayChannelKey,
 } from "@/api/payment.service";
+import { buildSimulationPaymentMethodGroups } from "@/utils/payment-simulation";
 import { ApiError } from "@/api/client";
 import {
   usePractitioner,
@@ -58,9 +59,14 @@ export default function CheckoutScreen() {
     consultationId?: string;
     overtime?: string;
     guest?: string;
+    simulation?: string;
   }>();
 
   const isGuest = params.guest === "true";
+  const [useSimulationMode, setUseSimulationMode] = useState(
+    params.simulation === "true",
+  );
+  const isSimulation = isGuest || useSimulationMode;
   const doctorId = Array.isArray(params.doctorId)
     ? params.doctorId[0]
     : params.doctorId;
@@ -105,13 +111,16 @@ export default function CheckoutScreen() {
   const paymentChannelsQuery = usePaymentChannels();
 
   const resolvedMethodGroups = React.useMemo<PaymentMethodGroupDto[] | undefined>(() => {
+    if (isSimulation) {
+      return buildSimulationPaymentMethodGroups(basePrice);
+    }
     const serverGroups = paymentMethodsQuery.data?.groups;
     if (serverGroups && serverGroups.length > 0) {
       return serverGroups;
     }
 
     return mapPaymentChannelsToMethodGroups(paymentChannelsQuery.data, basePrice);
-  }, [basePrice, paymentChannelsQuery.data, paymentMethodsQuery.data?.groups]);
+  }, [basePrice, isSimulation, paymentChannelsQuery.data, paymentMethodsQuery.data?.groups]);
 
   const doctorName =
     remoteDoctor?.fullName ||
@@ -139,12 +148,12 @@ export default function CheckoutScreen() {
       !(paymentContextQuery?.isError ?? false));
   const paymentCapability = getCapability("payment");
   const paymentEnabled =
-    isGuest ||
+    isSimulation ||
     (paymentCapability === "live" &&
       contextReady &&
       Boolean(serverContext || consultationId));
   const paymentUnavailable =
-    !isGuest &&
+    !isSimulation &&
     (paymentCapability === "unavailable" ||
       (!isContextLoading &&
         !isContextFetching &&
@@ -230,13 +239,13 @@ export default function CheckoutScreen() {
   };
 
   const handlePay = async () => {
-    if (paymentCapability === "unavailable" && !isGuest) {
+    if (paymentCapability === "unavailable" && !isSimulation) {
       haptics.error();
       return;
     }
 
     let targetConsultationId = serverContext?.consultationId || consultationId;
-    if (!isGuest) {
+    if (!isSimulation) {
       if (!targetConsultationId) {
         haptics.error();
         Alert.alert(
@@ -312,6 +321,7 @@ export default function CheckoutScreen() {
         channelCode: resolvedGatewayChannel,
         total: String(totalAmount),
         ...(isGuest ? { guest: "true" } : {}),
+        ...(isSimulation ? { simulation: "true" } : {}),
       },
     } as any);
   };
@@ -368,6 +378,54 @@ export default function CheckoutScreen() {
             onRemovePromo={handleRemovePromo}
           />
 
+          {/* Toggle Mode Simulasi Non-Duitku (QRIS & E-Money) */}
+          {!isGuest && (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: useSimulationMode }}
+              accessibilityLabel="Mode Simulasi Non-Duitku"
+              onPress={() => {
+                haptics.selection();
+                setSelectedItem(null);
+                setUseSimulationMode((prev) => !prev);
+              }}
+              className={`p-3.5 rounded-xl border flex-row items-center justify-between active:opacity-90 ${
+                useSimulationMode
+                  ? "border-primary bg-primary/10"
+                  : "border-dashed border-border bg-card"
+              }`}
+            >
+              <VStack className="flex-1 pr-3">
+                <Text size="sm" bold className="text-foreground">
+                  Mode Simulasi (Tanpa Duitku)
+                </Text>
+                <Text size="sm" className="text-muted-foreground">
+                  {useSimulationMode
+                    ? "Aktif: tampilkan QRIS SVG & E-Money sandbox"
+                    : "Aktifkan jika gateway Duitku staging belum siap"}
+                </Text>
+              </VStack>
+              <Badge
+                variant="outline"
+                className={`px-3 py-1 rounded-full border ${
+                  useSimulationMode
+                    ? "border-primary bg-primary"
+                    : "border-border bg-muted"
+                }`}
+              >
+                <BadgeText
+                  className={`text-sm font-bold ${
+                    useSimulationMode
+                      ? "text-primary-foreground"
+                      : "text-foreground"
+                  }`}
+                >
+                  {useSimulationMode ? "Aktif" : "Nonaktif"}
+                </BadgeText>
+              </Badge>
+            </Pressable>
+          )}
+
           {/* Section Pilih Metode Pembayaran (Wireframe Screen 33) */}
           <PaymentMethodSelector
             groups={resolvedMethodGroups}
@@ -377,8 +435,9 @@ export default function CheckoutScreen() {
             onSelectKey={setSelectedItem}
             paymentEnabled={paymentEnabled}
             isLoading={
-              paymentMethodsQuery.isLoading ||
-              (!resolvedMethodGroups && paymentChannelsQuery.isLoading)
+              !isSimulation &&
+              (paymentMethodsQuery.isLoading ||
+                (!resolvedMethodGroups && paymentChannelsQuery.isLoading))
             }
           />
 
@@ -413,7 +472,7 @@ export default function CheckoutScreen() {
 
         <Button
           size="lg"
-          disabled={isCreatingOrder || (!paymentEnabled && !isGuest)}
+          disabled={isCreatingOrder || (!paymentEnabled && !isSimulation)}
           onPress={() => {
             void handlePay();
           }}

@@ -144,6 +144,12 @@ export function PaymentInstructionQRIS({
               )}
             </Box>
 
+            {qrMatrix || hasImageUri ? (
+              <Text size="sm" className="text-center text-muted-foreground font-medium">
+                Scan via aplikasi e-wallet atau APK simulator QRIS
+              </Text>
+            ) : null}
+
             {/* QR Actions */}
             <HStack space="xs" className="w-full">
               <Pressable

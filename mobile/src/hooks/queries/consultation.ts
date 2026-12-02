@@ -359,13 +359,13 @@ export function useConsultationNotes(
 /**
  * Hook to retrieve WebRTC STUN/TURN ICE servers configuration
  */
-export function useIceServers(roomId?: string) {
+export function useIceServers(roomId?: string, options?: { enabled?: boolean }) {
   const normalizedRoomId = roomId?.trim() || "";
   return useQuery({
     queryKey: queryKeys.consultations.iceServers(normalizedRoomId),
     queryFn: ({ signal }) =>
       callWithSignal(consultationService.getIceServers, signal, normalizedRoomId),
-    enabled: Boolean(normalizedRoomId),
+    enabled: Boolean(normalizedRoomId) && (options?.enabled ?? true),
     staleTime: 5 * 60 * 1000,
   });
 }

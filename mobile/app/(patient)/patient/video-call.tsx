@@ -40,16 +40,27 @@ import { safeNavigateBack } from "@/utils/navigation";
 
 export default function VideoCallScreen() {
   const router = useRouter();
-  const { consultationId: routeConsultationId } = useLocalSearchParams<{
+  const {
+    consultationId: routeConsultationId,
+    guest,
+    simulation,
+  } = useLocalSearchParams<{
     consultationId?: string;
+    guest?: string;
+    simulation?: string;
   }>();
+  const isGuest = guest === "true";
+  const isSimulation = isGuest || simulation === "true";
   const consultationId = Array.isArray(routeConsultationId)
     ? routeConsultationId[0]
     : routeConsultationId;
-  const consultation = useActiveConsultation(consultationId);
+  const consultation = useActiveConsultation(
+    isSimulation ? undefined : consultationId,
+  );
   const context = consultation.context;
   const { data: iceConfig, isLoading: isLoadingIce } = useIceServers(
-    context?.roomId,
+    isSimulation ? undefined : context?.roomId,
+    { enabled: !isSimulation },
   );
 
   const [isMicOn, setIsMicOn] = useState(true);
@@ -61,6 +72,10 @@ export default function VideoCallScreen() {
   >("idle");
 
   useEffect(() => {
+    if (isSimulation) {
+      setSignalState("joined");
+      return;
+    }
     const roomId = context?.roomId;
     if (!roomId) return;
     let mounted = true;
@@ -79,14 +94,24 @@ export default function VideoCallScreen() {
       mounted = false;
       unsubscribe();
     };
-  }, [context?.roomId]);
+  }, [context?.roomId, isSimulation]);
+
+  const simulationParams = {
+    ...(isGuest ? { guest: "true" } : {}),
+    ...(simulation === "true" ? { simulation: "true" } : {}),
+  };
 
   const handleBack = () => {
     haptics.light();
-    if (context) {
+    if (context || consultationId || isSimulation) {
       router.push({
         pathname: ROUTES.PATIENT.CHAT_ROOM,
-        params: { consultationId: context.consultationId },
+        params: {
+          ...(context?.consultationId || consultationId
+            ? { consultationId: context?.consultationId || consultationId || "" }
+            : {}),
+          ...simulationParams,
+        },
       } as never);
       return;
     }
@@ -103,10 +128,15 @@ export default function VideoCallScreen() {
       } as never);
       return;
     }
-    if (context?.consultationId || consultationId) {
+    if (context?.consultationId || consultationId || isSimulation) {
       router.replace({
         pathname: ROUTES.PATIENT.CHAT_ROOM,
-        params: { consultationId: context?.consultationId || consultationId || "" },
+        params: {
+          ...(context?.consultationId || consultationId
+            ? { consultationId: context?.consultationId || consultationId || "" }
+            : {}),
+          ...simulationParams,
+        },
       } as never);
       return;
     }
@@ -157,13 +187,15 @@ export default function VideoCallScreen() {
           className="border-primary-foreground/30 bg-card/90 rounded-full px-3 py-1"
         >
           <BadgeText className="text-sm font-semibold text-foreground">
-            {signalState === "signaling_active"
-              ? "Signaling WebRTC Aktif"
-              : iceConfig?.iceServers
-                ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
-                : isLoadingIce
-                  ? "Menghubungkan Koneksi Video..."
-                  : "Sesi Video Terenkripsi"}
+            {isSimulation
+              ? "Simulasi Video Terhubung · Terenkripsi"
+              : signalState === "signaling_active"
+                ? "Signaling WebRTC Aktif"
+                : iceConfig?.iceServers
+                  ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
+                  : isLoadingIce
+                    ? "Menghubungkan Koneksi Video..."
+                    : "Sesi Video Terenkripsi"}
           </BadgeText>
         </Badge>
       </Box>
@@ -237,9 +269,9 @@ export default function VideoCallScreen() {
             }`}
           >
             {isMicOn ? (
-              <Mic size={20} className="text-primary-foreground" />
+              <Mic size={20} color="#FFFFFF" />
             ) : (
-              <MicOff size={20} className="text-primary-foreground" />
+              <MicOff size={20} color="#FFFFFF" />
             )}
           </Pressable>
 
@@ -258,9 +290,9 @@ export default function VideoCallScreen() {
             }`}
           >
             {isVideoOn ? (
-              <Video size={20} className="text-primary-foreground" />
+              <Video size={20} color="#FFFFFF" />
             ) : (
-              <VideoOff size={20} className="text-primary-foreground" />
+              <VideoOff size={20} color="#FFFFFF" />
             )}
           </Pressable>
 
@@ -281,7 +313,7 @@ export default function VideoCallScreen() {
             }}
             className="w-12 h-12 rounded-2xl bg-primary/80 border border-primary-foreground/20 items-center justify-center"
           >
-            <SwitchCamera size={20} className="text-primary-foreground" />
+            <SwitchCamera size={20} color="#FFFFFF" />
           </Pressable>
 
           {/* Open Chat */}
@@ -290,18 +322,19 @@ export default function VideoCallScreen() {
             accessibilityLabel="Buka Chat"
             onPress={() => {
               haptics.light();
-              if (context) {
-                router.push({
-                  pathname: ROUTES.PATIENT.CHAT_ROOM,
-                  params: { consultationId: context.consultationId },
-                } as never);
-              } else {
-                router.push(ROUTES.PATIENT.CHAT_ROOM as never);
-              }
+              router.push({
+                pathname: ROUTES.PATIENT.CHAT_ROOM,
+                params: {
+                  ...(context?.consultationId || consultationId
+                    ? { consultationId: context?.consultationId || consultationId || "" }
+                    : {}),
+                  ...simulationParams,
+                },
+              } as never);
             }}
             className="w-12 h-12 rounded-2xl bg-primary/80 border border-primary-foreground/20 items-center justify-center"
           >
-            <MessageSquare size={20} className="text-primary-foreground" />
+            <MessageSquare size={20} color="#FFFFFF" />
           </Pressable>
 
           {/* End Call Button */}
@@ -314,7 +347,7 @@ export default function VideoCallScreen() {
             }}
             className="w-14 h-12 rounded-2xl bg-destructive items-center justify-center active:opacity-90"
           >
-            <PhoneOff size={22} className="text-primary-foreground" />
+            <PhoneOff size={22} color="#FFFFFF" />
           </Pressable>
         </HStack>
       </Box>

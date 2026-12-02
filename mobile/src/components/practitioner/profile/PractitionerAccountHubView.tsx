@@ -204,9 +204,9 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
             </Box>
           </VStack>
 
-          <Button variant="outline" onPress={() => { haptics.medium(); onSignOut(); }} accessibilityRole="button" accessibilityLabel="Keluar Akun" className="border-destructive/30 bg-destructive/5 h-12 rounded-xl mt-2 active:opacity-80">
-            <HStack space="sm" className="items-center">
-              <LogOut size={18} className="text-destructive" />
+          <Button variant="outline" onPress={() => { haptics.medium(); onSignOut(); }} accessibilityRole="button" accessibilityLabel="Keluar Akun" className="border-destructive/30 bg-destructive/5 h-12 rounded-xl mt-2 flex-row items-center justify-center active:opacity-80">
+            <HStack space="sm" className="items-center justify-center">
+              <LogOut size={18} color="#DC2626" />
               <ButtonText className="text-destructive font-bold text-base">Keluar Akun</ButtonText>
             </HStack>
           </Button>
