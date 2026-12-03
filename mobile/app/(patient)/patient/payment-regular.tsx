@@ -498,15 +498,18 @@ export default function PaymentRegularScreen() {
           doctorName={doctorName}
           paymentMethodName={
             paymentInvoiceQuery.data?.paymentMethod?.label ||
-            (method === "qris"
-              ? "QRIS (Semua Pembayaran)"
-              : method.includes("mandiri")
-              ? "Mandiri Virtual Account"
-              : method.includes("shopee")
-              ? "ShopeePay"
-              : method.includes("dana")
-              ? "DANA"
-              : "BCA Virtual Account")
+            (() => {
+              const code = (channelCode || method || "").toUpperCase();
+              if (code.includes("QRIS_SHOPEEPAY")) return "QRIS ShopeePay";
+              if (code.includes("QRIS_NUSAPAY")) return "QRIS Nusapay";
+              if (code.includes("QRIS_NOBU")) return "QRIS Nobu";
+              if (code.includes("QRIS")) return "QRIS (Semua Pembayaran)";
+              if (code.includes("MANDIRI")) return "Mandiri Virtual Account";
+              if (code.includes("SHOPEE")) return "ShopeePay";
+              if (code.includes("DANA")) return "DANA";
+              if (code.includes("OVO")) return "OVO";
+              return "BCA Virtual Account";
+            })()
           }
           status={
             paymentInvoiceQuery.data?.status ||

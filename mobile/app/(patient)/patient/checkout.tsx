@@ -316,7 +316,7 @@ export default function CheckoutScreen() {
       params: {
         consultationId: targetConsultationId || "",
         doctorName,
-        method: selectedMethod,
+        method: resolvedMethodItem?.key || selectedMethod,
         mode: targetMode,
         channelCode: resolvedGatewayChannel,
         total: String(totalAmount),

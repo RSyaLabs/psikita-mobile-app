@@ -145,60 +145,61 @@ export default function VideoCallScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-primary">
-      {/* Top Floating Control Bar */}
-      <Box className="absolute top-4 left-4 right-4 z-20 flex-row items-center justify-between bg-primary/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-primary-foreground/20">
-        <HStack space="xs" className="items-center">
-          <Pressable
-            onPress={handleBack}
-            className="p-1 -ml-1 mr-2 active:opacity-70"
-            accessibilityRole="button"
-            accessibilityLabel="Kembali ke chat"
-          >
-            <ArrowLeft size={22} color="#FFFFFF" />
-          </Pressable>
-          <Box className="w-2.5 h-2.5 rounded-full bg-secondary" />
-          <VStack space="xs">
-            <Text size="sm" bold className="text-primary-foreground">
-              {context ? "Praktisi Sesi Aktif" : "Menunggu Praktisi"}
-            </Text>
-            <HStack space="xs" className="items-center">
-              <ShieldCheck size={14} color="#FFFFFF" />
-              <Text
-                size="sm"
-                className="text-primary-foreground/90 font-medium text-sm"
-              >
-                Enkripsi Medis Aktif
+      {/* Top Floating Control Bar & Status Pill */}
+      <VStack space="sm" className="px-4 pt-3 pb-2 z-20">
+        <Box className="flex-row items-center justify-between bg-primary/95 px-4 py-2.5 rounded-2xl border border-primary-foreground/20">
+          <HStack space="xs" className="items-center">
+            <Pressable
+              onPress={handleBack}
+              className="p-1 -ml-1 mr-2 active:opacity-70"
+              accessibilityRole="button"
+              accessibilityLabel="Kembali ke chat"
+            >
+              <ArrowLeft size={22} color="#FFFFFF" />
+            </Pressable>
+            <Box className="w-2.5 h-2.5 rounded-full bg-secondary" />
+            <VStack space="xs">
+              <Text size="sm" bold className="text-primary-foreground">
+                {context || isSimulation ? "Praktisi Sesi Aktif" : "Menunggu Praktisi"}
               </Text>
-            </HStack>
-          </VStack>
-        </HStack>
+              <HStack space="xs" className="items-center">
+                <ShieldCheck size={14} color="#FFFFFF" />
+                <Text
+                  size="sm"
+                  className="text-primary-foreground/90 font-medium text-sm"
+                >
+                  Enkripsi Medis Aktif
+                </Text>
+              </HStack>
+            </VStack>
+          </HStack>
 
-        <Box className="bg-primary/80 px-3 py-1.5 rounded-xl border border-primary-foreground/20">
-          <Text size="sm" bold className="text-primary-foreground">
-            {consultation.data?.durationMinutes ? `${consultation.data.durationMinutes} mnt` : "Sesi Video"}
-          </Text>
+          <Box className="bg-primary/80 px-3 py-1.5 rounded-xl border border-primary-foreground/20">
+            <Text size="sm" bold className="text-primary-foreground">
+              {consultation.data?.durationMinutes ? `${consultation.data.durationMinutes} mnt` : "Sesi Video"}
+            </Text>
+          </Box>
         </Box>
-      </Box>
 
-      {/* Video Connection Status Pill */}
-      <Box className="absolute top-20 left-4 right-4 z-20 items-center">
-        <Badge
-          variant="outline"
-          className="border-primary-foreground/30 bg-card/90 rounded-full px-3 py-1"
-        >
-          <BadgeText className="text-sm font-semibold text-foreground">
-            {isSimulation
-              ? "Simulasi Video Terhubung · Terenkripsi"
-              : signalState === "signaling_active"
-                ? "Signaling WebRTC Aktif"
-                : iceConfig?.iceServers
-                  ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
-                  : isLoadingIce
-                    ? "Menghubungkan Koneksi Video..."
-                    : "Sesi Video Terenkripsi"}
-          </BadgeText>
-        </Badge>
-      </Box>
+        <Box className="items-center">
+          <Badge
+            variant="outline"
+            className="border-primary-foreground/30 bg-card/90 rounded-full px-3 py-1"
+          >
+            <BadgeText className="text-sm font-semibold text-foreground">
+              {isSimulation
+                ? "Simulasi Video Terhubung · Terenkripsi"
+                : signalState === "signaling_active"
+                  ? "Signaling WebRTC Aktif"
+                  : iceConfig?.iceServers
+                    ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
+                    : isLoadingIce
+                      ? "Menghubungkan Koneksi Video..."
+                      : "Sesi Video Terenkripsi"}
+            </BadgeText>
+          </Badge>
+        </Box>
+      </VStack>
 
       {/* Main Remote Video Viewport (Doctor) */}
       <Box className="flex-1 relative overflow-hidden justify-center items-center bg-[#262130]">
@@ -224,7 +225,7 @@ export default function VideoCallScreen() {
         </Box>
 
         {/* Patient Floating Self View (PiP) */}
-        <Box className="absolute top-28 right-4 w-28 h-40 bg-primary rounded-2xl overflow-hidden border-2 border-primary-foreground/30 z-20">
+        <Box className="absolute top-4 right-4 w-28 h-40 bg-primary rounded-2xl overflow-hidden border-2 border-primary-foreground/30 z-20">
           {isVideoOn ? (
             <Box className="w-full h-full items-center justify-center bg-[#372B53]">
               <Video size={26} color="#EAE5E0" />
