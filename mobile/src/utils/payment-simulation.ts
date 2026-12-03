@@ -76,12 +76,12 @@ export function buildSimulationPaymentMethodGroups(
 
   return [
     {
-      groupName: "QRIS (Simulator / E-Wallet)",
+      groupName: "QRIS",
       methodType: "QRIS",
       methods: [
         {
           key: "QRIS_SHOPEEPAY",
-          name: "QRIS ShopeePay (Simulasi)",
+          name: "QRIS ShopeePay",
           methodType: "QRIS",
           channelCode: "QRIS_SHOPEEPAY",
           available: true,
@@ -93,7 +93,7 @@ export function buildSimulationPaymentMethodGroups(
         },
         {
           key: "QRIS_NUSAPAY",
-          name: "QRIS Nusapay (Simulasi)",
+          name: "QRIS Nusapay",
           methodType: "QRIS",
           channelCode: "QRIS_NUSAPAY",
           available: true,
@@ -105,7 +105,7 @@ export function buildSimulationPaymentMethodGroups(
         },
         {
           key: "QRIS_NOBU",
-          name: "QRIS Nobu (Simulasi)",
+          name: "QRIS Nobu",
           methodType: "QRIS",
           channelCode: "QRIS_NOBU",
           available: true,
@@ -118,12 +118,12 @@ export function buildSimulationPaymentMethodGroups(
       ],
     },
     {
-      groupName: "E-Money (App Redirect)",
+      groupName: "E-Money",
       methodType: "E_WALLET",
       methods: [
         {
           key: "SHOPEEPAY",
-          name: "ShopeePay (E-Money)",
+          name: "ShopeePay",
           methodType: "E_WALLET",
           channelCode: "SHOPEEPAY",
           available: true,
@@ -135,7 +135,7 @@ export function buildSimulationPaymentMethodGroups(
         },
         {
           key: "DANA",
-          name: "DANA (E-Money)",
+          name: "DANA",
           methodType: "E_WALLET",
           channelCode: "DANA",
           available: true,

@@ -215,7 +215,7 @@ export default function PatientOnboardingScreen() {
 
     if (!/^\d{16}$/.test(effectiveNik)) {
       setErrorMsg(
-        "NIK 16 digit wajib diisi atau dilengkapi melalui verifikasi e-KTP Didit.",
+        "NIK 16 digit wajib diisi atau dilengkapi melalui verifikasi e-KTP.",
       );
       haptics.error();
       return;
@@ -288,7 +288,7 @@ export default function PatientOnboardingScreen() {
           : "Gagal membuat profil pasien. Silakan coba lagi.";
       const message =
         !isVerified && rawMessage.toLowerCase().includes("verif")
-          ? `${rawMessage} Data formulir tetap tersimpan — tekan "Mulai Verifikasi" Didit lalu klik Lanjut.`
+          ? `${rawMessage} Data formulir tetap tersimpan — tekan "Mulai Verifikasi" lalu klik Lanjut.`
           : rawMessage;
       setErrorMsg(message);
     }
@@ -338,7 +338,7 @@ export default function PatientOnboardingScreen() {
             Verifikasi Identitas & Input Data Pasien
           </Text>
           <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Selesaikan verifikasi e-KTP Didit dan lengkapi data rekam medis Anda secara bersamaan.
+            Selesaikan verifikasi e-KTP dan lengkapi data rekam medis Anda secara bersamaan.
           </Text>
         </VStack>
 

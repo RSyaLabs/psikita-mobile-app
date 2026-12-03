@@ -146,7 +146,7 @@ export function PaymentInstructionQRIS({
 
             {qrMatrix || hasImageUri ? (
               <Text size="sm" className="text-center text-muted-foreground font-medium">
-                Scan via aplikasi e-wallet atau APK simulator QRIS
+                Scan kode QR dengan aplikasi bank atau e-wallet
               </Text>
             ) : null}
 

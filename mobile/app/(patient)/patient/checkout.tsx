@@ -378,12 +378,12 @@ export default function CheckoutScreen() {
             onRemovePromo={handleRemovePromo}
           />
 
-          {/* Toggle Mode Simulasi Non-Duitku (QRIS & E-Money) */}
-          {!isGuest && (
+          {/* Dev-only simulation toggle */}
+          {Boolean(__DEV__) && !isGuest && (
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: useSimulationMode }}
-              accessibilityLabel="Mode Simulasi Non-Duitku"
+              accessibilityLabel="Mode Demo Pembayaran"
               onPress={() => {
                 haptics.selection();
                 setSelectedItem(null);
@@ -397,12 +397,12 @@ export default function CheckoutScreen() {
             >
               <VStack className="flex-1 pr-3">
                 <Text size="sm" bold className="text-foreground">
-                  Mode Simulasi (Tanpa Duitku)
+                  Mode Demo Pembayaran
                 </Text>
                 <Text size="sm" className="text-muted-foreground">
                   {useSimulationMode
-                    ? "Aktif: tampilkan QRIS SVG & E-Money sandbox"
-                    : "Aktifkan jika gateway Duitku staging belum siap"}
+                    ? "Aktif: tampilkan QRIS & E-Money demo"
+                    : "Gunakan katalog pembayaran demo"}
                 </Text>
               </VStack>
               <Badge

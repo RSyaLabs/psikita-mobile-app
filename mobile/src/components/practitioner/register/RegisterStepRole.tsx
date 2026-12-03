@@ -192,8 +192,8 @@ export function RegisterStepRole({
               <ShieldCheck size={18} color="#D97706" />
               <Text size="sm" className="font-semibold text-amber-800 flex-1">
                 {kycStatusLabel === "PENDING"
-                  ? "Verifikasi e-KTP Didit sedang diproses. Lengkapi data di bawah sambil menunggu."
-                  : "Verifikasi e-KTP Didit dan pengisian data profil dapat dilakukan bersama di halaman ini."}
+                  ? "Verifikasi e-KTP sedang diproses. Lengkapi data di bawah sambil menunggu."
+                  : "Verifikasi e-KTP dan pengisian data profil dapat dilakukan bersama di halaman ini."}
               </Text>
             </HStack>
             <HStack space="sm">
@@ -204,7 +204,7 @@ export function RegisterStepRole({
                 className="flex-1 rounded-xl bg-primary h-10 items-center justify-center"
               >
                 <ButtonText className="text-primary-foreground font-semibold text-sm">
-                  {isKycLaunching ? "Membuka..." : "Verifikasi Didit"}
+                  {isKycLaunching ? "Membuka..." : "Verifikasi e-KTP"}
                 </ButtonText>
               </Button>
               {onRefreshDidit && (

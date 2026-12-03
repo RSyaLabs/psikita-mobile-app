@@ -295,7 +295,8 @@ describe("08. Duitku Payment Catalog, Server Checkout & Billing Suite (RLN-20 & 
       const content = fs.readFileSync(componentPath, "utf-8");
 
       expect(content).not.toContain("Midtrans");
-      expect(content).toContain("Duitku • Pembayaran Aman");
+      expect(content).not.toContain("Duitku");
+      expect(content).toContain("Pembayaran Aman");
     });
   });
 });

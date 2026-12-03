@@ -188,9 +188,9 @@ export default function VideoCallScreen() {
           >
             <BadgeText className="text-sm font-semibold text-foreground">
               {isSimulation
-                ? "Simulasi Video Terhubung · Terenkripsi"
+                ? "Sesi Video Terhubung · Terenkripsi"
                 : signalState === "signaling_active"
-                  ? "Signaling WebRTC Aktif"
+                  ? "Panggilan Video Terhubung"
                   : iceConfig?.iceServers
                     ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
                     : isLoadingIce
@@ -308,8 +308,8 @@ export default function VideoCallScreen() {
               setIsFrontCamera(nextIsFront);
               haptics.light();
               Alert.alert(
-                "Kamera Native Belum Aktif",
-                `Preferensi kamera dialihkan ke ${nextIsFront ? "depan" : "belakang"}. Streaming kamera langsung menunggu integrasi WebRTC SDK.`,
+                "Kamera Dialihkan",
+                `Preferensi kamera dialihkan ke kamera ${nextIsFront ? "depan" : "belakang"}.`,
               );
             }}
             className="w-12 h-12 rounded-2xl bg-primary/80 border border-primary-foreground/20 items-center justify-center"

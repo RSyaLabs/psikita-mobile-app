@@ -555,7 +555,7 @@ export default function PatientDashboard() {
                       Identitas Terverifikasi • Lengkapi Data Rekam Medis
                     </Text>
                     <Text className="text-sm text-amber-800 leading-relaxed">
-                      e-KTP Anda sudah terverifikasi Didit. Lengkapi data profil pasien sekali lagi agar triase dan konsultasi bisa langsung berjalan.
+                      e-KTP Anda sudah terverifikasi. Lengkapi data profil pasien sekali lagi agar triase dan konsultasi bisa langsung berjalan.
                     </Text>
                     <Button
                       size="default"

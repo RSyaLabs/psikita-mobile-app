@@ -132,7 +132,7 @@ export function PatientContextView({
           ) : (
             <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
               <Text size="sm" className="text-muted-foreground leading-relaxed">
-                Detail jawaban kuesioner triase pra-sesi belum tersedia pada endpoint ini atau pasien memilih praktisi secara langsung.
+                Detail jawaban triase pra-sesi belum tersedia untuk konsultasi ini.
               </Text>
             </Box>
           )}

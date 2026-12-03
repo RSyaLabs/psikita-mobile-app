@@ -558,7 +558,9 @@ export default function PaymentRegularScreen() {
           serverReason={serverReason}
           onSelectOtherMethod={handleBackToCheckout}
           onCheckStatus={handleCheckStatus}
-          onSimulatePayment={handleActivateSimulation}
+          onSimulatePayment={
+            Boolean(__DEV__) || isGuest ? handleActivateSimulation : undefined
+          }
         />
       )}
 

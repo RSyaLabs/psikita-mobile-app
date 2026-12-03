@@ -90,7 +90,7 @@ export function PaymentFailedView({
                 className="w-full h-[50px] border-2 border-primary bg-card rounded-xl flex-row items-center justify-center active:opacity-90 mt-1"
               >
                 <ButtonText className="text-primary font-bold text-sm">
-                  Simulasi Pembayaran (Non-Duitku)
+                  Coba Mode Demo
                 </ButtonText>
               </Button>
             )}

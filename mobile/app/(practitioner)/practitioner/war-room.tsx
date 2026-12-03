@@ -40,7 +40,7 @@ const SIMULATED_WAR_ROOM_OFFERS: MatchingOfferItem[] = [
     urgency: "Mendesak",
     remainingTime: "02:45",
     chiefComplaint: "Kecemasan berlebih & gangguan tidur 2 minggu terakhir",
-    functionalImpact: "Sulit fokus bekerja dan sering terbangun tengah malam (Simulasi).",
+    functionalImpact: "Sulit fokus bekerja dan sering terbangun tengah malam.",
     waitingMinutes: 4,
     requiredCompetency: "Psikolog Klinis Dewasa",
     serviceFormat: "Chat & Video Konsultasi (60 mnt)",
@@ -50,7 +50,7 @@ const SIMULATED_WAR_ROOM_OFFERS: MatchingOfferItem[] = [
     urgency: "Sedang",
     remainingTime: "04:10",
     chiefComplaint: "Burnout akademik dan kelelahan emosional",
-    functionalImpact: "Penurunan motivasi harian serta mudah tersinggung (Simulasi).",
+    functionalImpact: "Penurunan motivasi harian serta mudah tersinggung.",
     waitingMinutes: 7,
     requiredCompetency: "Psikolog Klinis",
     serviceFormat: "Chat & Video Konsultasi (60 mnt)",
@@ -238,7 +238,7 @@ export default function WarRoomScreen() {
                 </Text>
                 <Text className="text-sm text-amber-800 leading-snug">
                   {!practitionerProfile?.id
-                    ? "Penawaran kasus baru aktif setelah verifikasi e-KTP Didit dan data STR/SIP selesai dikirim."
+                    ? "Penawaran kasus baru aktif setelah verifikasi e-KTP dan data STR/SIP selesai dikirim."
                     : practitionerProfile.verificationStatus === "REJECTED"
                       ? "Perbarui dokumen & data kredensial Anda di menu Profil terlebih dahulu."
                       : "Penawaran kasus akan muncul otomatis setelah verifikasi mitra disetujui."}
@@ -257,7 +257,7 @@ export default function WarRoomScreen() {
                 >
                   <Text className="text-sm font-semibold text-white">
                     {!practitionerProfile?.id
-                      ? "Lengkapi Data & Didit"
+                      ? "Lengkapi Data & e-KTP"
                       : "Cek Status & Profil"}
                   </Text>
                 </Pressable>
@@ -268,7 +268,7 @@ export default function WarRoomScreen() {
             onBack={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
             onSelectOffer={handleSelectOffer}
           />
-          {!isGuest && (
+          {Boolean(__DEV__) && !isGuest && (
             <View className="px-6 pb-4">
               <Pressable
                 accessibilityRole="switch"
@@ -336,7 +336,7 @@ export default function WarRoomScreen() {
         <CaseAcceptedView
           patientName={
             isSimulatedWarRoom
-              ? "Raka Pratama (Simulasi)"
+              ? "Raka Pratama"
               : acceptedPatientId
                 ? getPatientName(acceptedPatientId)
                 : "Pasien Terkonfirmasi"

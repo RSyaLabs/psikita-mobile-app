@@ -61,7 +61,7 @@ export function PaymentMethodSelector({
         </Text>
         <HStack space="xs" className="items-center">
           <Text size="sm" className="text-muted-foreground font-medium">
-            Duitku • Pembayaran Aman
+            Pembayaran Aman
           </Text>
           <ShieldCheck size={18} color="#75618E" />
         </HStack>
