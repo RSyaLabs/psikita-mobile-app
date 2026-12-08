@@ -1,0 +1,580 @@
+﻿asyncapi: 3.0.0
+info:
+  title: Psikita Core Realtime API
+  version: 1.0.0
+  description: |
+    Static AsyncAPI specification for the Socket.IO gateways exposed by
+    psikita-core-api. REST endpoints remain documented separately by Swagger.
+defaultContentType: application/json
+servers:
+  socketio:
+    host: localhost:3000
+    pathname: /
+    protocol: socket.io
+    protocolVersion: "4"
+    description: Socket.IO server used by the realtime namespaces.
+
+channels:
+  messaging.join_room:
+    address: /messaging:join_room
+    messages:
+      joinRoom:
+        $ref: "#/components/messages/JoinRoom"
+  messaging.room_joined:
+    address: /messaging:room_joined
+    messages:
+      roomJoined:
+        $ref: "#/components/messages/RoomJoined"
+  messaging.leave_room:
+    address: /messaging:leave_room
+    messages:
+      leaveRoom:
+        $ref: "#/components/messages/LeaveRoom"
+  messaging.room_left:
+    address: /messaging:room_left
+    messages:
+      roomLeft:
+        $ref: "#/components/messages/RoomLeft"
+  messaging.send_message:
+    address: /messaging:send_message
+    messages:
+      sendMessage:
+        $ref: "#/components/messages/SendMessage"
+  messaging.message_received:
+    address: /messaging:message_received
+    messages:
+      messageReceived:
+        $ref: "#/components/messages/MessageReceived"
+  messaging.webrtc_offer:
+    address: /messaging:webrtc_offer
+    messages:
+      webrtcOffer:
+        $ref: "#/components/messages/WebRtcSignal"
+  messaging.webrtc_answer:
+    address: /messaging:webrtc_answer
+    messages:
+      webrtcAnswer:
+        $ref: "#/components/messages/WebRtcSignal"
+  messaging.webrtc_ice_candidate:
+    address: /messaging:webrtc_ice_candidate
+    messages:
+      webrtcIceCandidate:
+        $ref: "#/components/messages/WebRtcSignal"
+  practitioner-presence.toggle_presence:
+    address: /practitioner-presence:toggle_presence
+    messages:
+      togglePresence:
+        $ref: "#/components/messages/TogglePresence"
+  practitioner-presence.presence_updated:
+    address: /practitioner-presence:presence_updated
+    messages:
+      presenceUpdated:
+        $ref: "#/components/messages/PresenceUpdated"
+  practitioner-presence.check_presence:
+    address: /practitioner-presence:check_presence
+    messages:
+      checkPresence:
+        $ref: "#/components/messages/CheckPresence"
+  practitioner-presence.presence_status_result:
+    address: /practitioner-presence:presence_status_result
+    messages:
+      presenceStatusResult:
+        $ref: "#/components/messages/PresenceStatusResult"
+  war-room.claim_matching_request:
+    address: /war-room:claim_matching_request
+    messages:
+      claimMatchingRequest:
+        $ref: "#/components/messages/ClaimMatchingRequest"
+  war-room.matching_claim_result:
+    address: /war-room:matching_claim_result
+    messages:
+      matchingClaimResult:
+        $ref: "#/components/messages/MatchingClaimResult"
+  war-room.open_offers:
+    address: /war-room:war_room_open_offers
+    messages:
+      warRoomOpenOffers:
+        $ref: "#/components/messages/WarRoomOpenOffers"
+  war-room.matching_request_broadcasted:
+    address: /war-room:matching_request_broadcasted
+    messages:
+      matchingRequestBroadcasted:
+        $ref: "#/components/messages/MatchingRequestBroadcasted"
+  war-room.matching_request_claimed:
+    address: /war-room:matching_request_claimed
+    messages:
+      matchingRequestClaimed:
+        $ref: "#/components/messages/MatchingRequestClaimed"
+  war-room.matching_request_auto_allocated:
+    address: /war-room:matching_request_auto_allocated
+    messages:
+      matchingRequestAutoAllocated:
+        $ref: "#/components/messages/MatchingRequestAutoAllocated"
+  war-room.matching_entered_waiting_room:
+    address: /war-room:matching_entered_waiting_room
+    messages:
+      matchingEnteredWaitingRoom:
+        $ref: "#/components/messages/MatchingEnteredWaitingRoom"
+
+operations:
+  joinRoom:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.join_room"
+    summary: Client joins a consultation messaging room.
+    messages:
+      - $ref: "#/channels/messaging.join_room/messages/joinRoom"
+  roomJoined:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.room_joined"
+    summary: Server notifies room subscribers that a client joined.
+    messages:
+      - $ref: "#/channels/messaging.room_joined/messages/roomJoined"
+  leaveRoom:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.leave_room"
+    summary: Client leaves a consultation messaging room.
+    messages:
+      - $ref: "#/channels/messaging.leave_room/messages/leaveRoom"
+  roomLeft:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.room_left"
+    summary: Server notifies room subscribers that a client left.
+    messages:
+      - $ref: "#/channels/messaging.room_left/messages/roomLeft"
+  sendMessage:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.send_message"
+    summary: Client sends an encrypted message to a consultation room.
+    messages:
+      - $ref: "#/channels/messaging.send_message/messages/sendMessage"
+  messageReceived:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.message_received"
+    summary: Server broadcasts a delivered message to room subscribers.
+    messages:
+      - $ref: "#/channels/messaging.message_received/messages/messageReceived"
+  webrtcOffer:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.webrtc_offer"
+    summary: Client sends a WebRTC SDP offer.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_offer/messages/webrtcOffer"
+  webrtcOfferRelay:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.webrtc_offer"
+    summary: Server relays a WebRTC SDP offer.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_offer/messages/webrtcOffer"
+  webrtcAnswer:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.webrtc_answer"
+    summary: Client sends a WebRTC SDP answer.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_answer/messages/webrtcAnswer"
+  webrtcAnswerRelay:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.webrtc_answer"
+    summary: Server relays a WebRTC SDP answer.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_answer/messages/webrtcAnswer"
+  webrtcIceCandidate:
+    action: receive
+    channel:
+      $ref: "#/channels/messaging.webrtc_ice_candidate"
+    summary: Client sends a WebRTC ICE candidate.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_ice_candidate/messages/webrtcIceCandidate"
+  webrtcIceCandidateRelay:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.webrtc_ice_candidate"
+    summary: Server relays a WebRTC ICE candidate.
+    messages:
+      - $ref: "#/channels/messaging.webrtc_ice_candidate/messages/webrtcIceCandidate"
+  togglePresence:
+    action: receive
+    channel:
+      $ref: "#/channels/practitioner-presence.toggle_presence"
+    summary: Practitioner changes their online presence.
+    messages:
+      - $ref: "#/channels/practitioner-presence.toggle_presence/messages/togglePresence"
+  presenceUpdated:
+    action: send
+    channel:
+      $ref: "#/channels/practitioner-presence.presence_updated"
+    summary: Server broadcasts a practitioner presence change.
+    messages:
+      - $ref: "#/channels/practitioner-presence.presence_updated/messages/presenceUpdated"
+  checkPresence:
+    action: receive
+    channel:
+      $ref: "#/channels/practitioner-presence.check_presence"
+    summary: Client requests a practitioner presence status.
+    messages:
+      - $ref: "#/channels/practitioner-presence.check_presence/messages/checkPresence"
+  presenceStatusResult:
+    action: send
+    channel:
+      $ref: "#/channels/practitioner-presence.presence_status_result"
+    summary: Server returns a practitioner presence status.
+    messages:
+      - $ref: "#/channels/practitioner-presence.presence_status_result/messages/presenceStatusResult"
+  claimMatchingRequest:
+    action: receive
+    channel:
+      $ref: "#/channels/war-room.claim_matching_request"
+    summary: Practitioner claims a matching request.
+    messages:
+      - $ref: "#/channels/war-room.claim_matching_request/messages/claimMatchingRequest"
+  matchingClaimResult:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.matching_claim_result"
+    summary: Server returns the matching claim result.
+    messages:
+      - $ref: "#/channels/war-room.matching_claim_result/messages/matchingClaimResult"
+  warRoomOpenOffers:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.open_offers"
+    summary: Server replays the practitioner's current open offers on reconnect.
+    messages:
+      - $ref: "#/channels/war-room.open_offers/messages/warRoomOpenOffers"
+  matchingRequestBroadcasted:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.matching_request_broadcasted"
+    summary: Server broadcasts a matching request to candidate practitioners.
+    messages:
+      - $ref: "#/channels/war-room.matching_request_broadcasted/messages/matchingRequestBroadcasted"
+  matchingRequestClaimed:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.matching_request_claimed"
+    summary: Server withdraws a matching request from other candidates.
+    messages:
+      - $ref: "#/channels/war-room.matching_request_claimed/messages/matchingRequestClaimed"
+  matchingRequestAutoAllocated:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.matching_request_auto_allocated"
+    summary: Server notifies clients of automatic matching allocation.
+    messages:
+      - $ref: "#/channels/war-room.matching_request_auto_allocated/messages/matchingRequestAutoAllocated"
+  matchingEnteredWaitingRoom:
+    action: send
+    channel:
+      $ref: "#/channels/war-room.matching_entered_waiting_room"
+    summary: Server notifies a patient that they entered the waiting room.
+    messages:
+      - $ref: "#/channels/war-room.matching_entered_waiting_room/messages/matchingEnteredWaitingRoom"
+
+components:
+  messages:
+    JoinRoom:
+      name: JoinRoom
+      payload:
+        $ref: "#/components/schemas/RoomPayload"
+    RoomJoined:
+      name: RoomJoined
+      payload:
+        $ref: "#/components/schemas/RoomEvent"
+    LeaveRoom:
+      name: LeaveRoom
+      payload:
+        $ref: "#/components/schemas/RoomPayload"
+    RoomLeft:
+      name: RoomLeft
+      payload:
+        $ref: "#/components/schemas/RoomEvent"
+    SendMessage:
+      name: SendMessage
+      payload:
+        $ref: "#/components/schemas/SendMessagePayload"
+    MessageReceived:
+      name: MessageReceived
+      payload:
+        $ref: "#/components/schemas/MessageResponse"
+    WebRtcSignal:
+      name: WebRtcSignal
+      payload:
+        $ref: "#/components/schemas/WebRtcSignalPayload"
+    TogglePresence:
+      name: TogglePresence
+      payload:
+        $ref: "#/components/schemas/TogglePresencePayload"
+    PresenceUpdated:
+      name: PresenceUpdated
+      payload:
+        $ref: "#/components/schemas/PresenceEvent"
+    CheckPresence:
+      name: CheckPresence
+      payload:
+        $ref: "#/components/schemas/CheckPresencePayload"
+    PresenceStatusResult:
+      name: PresenceStatusResult
+      payload:
+        $ref: "#/components/schemas/PresenceEvent"
+    ClaimMatchingRequest:
+      name: ClaimMatchingRequest
+      payload:
+        $ref: "#/components/schemas/ClaimMatchingRequestPayload"
+    MatchingClaimResult:
+      name: MatchingClaimResult
+      payload:
+        $ref: "#/components/schemas/MatchingClaimResultPayload"
+    WarRoomOpenOffers:
+      name: WarRoomOpenOffers
+      payload:
+        $ref: "#/components/schemas/WarRoomOpenOffersPayload"
+    MatchingRequestBroadcasted:
+      name: MatchingRequestBroadcasted
+      payload:
+        $ref: "#/components/schemas/MatchingRequestBroadcastedPayload"
+    MatchingRequestClaimed:
+      name: MatchingRequestClaimed
+      payload:
+        $ref: "#/components/schemas/MatchingRequestClaimedPayload"
+    MatchingRequestAutoAllocated:
+      name: MatchingRequestAutoAllocated
+      payload:
+        $ref: "#/components/schemas/MatchingRequestAutoAllocatedPayload"
+    MatchingEnteredWaitingRoom:
+      name: MatchingEnteredWaitingRoom
+      payload:
+        $ref: "#/components/schemas/MatchingEnteredWaitingRoomPayload"
+  schemas:
+    RoomPayload:
+      type: object
+      required: [ roomId ]
+      properties:
+        roomId:
+          type: string
+          minLength: 1
+          maxLength: 26
+    RoomEvent:
+      type: object
+      required: [ roomId ]
+      properties:
+        roomId:
+          type: string
+          minLength: 1
+          maxLength: 26
+    SendMessagePayload:
+      type: object
+      required: [ roomId, clientMessageId, ciphertext ]
+      properties:
+        roomId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        clientMessageId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ciphertext:
+          type: string
+          minLength: 1
+        metadata:
+          type: object
+          additionalProperties: true
+    MessageResponse:
+      type: object
+      required:
+        [
+          id,
+          roomId,
+          senderId,
+          clientMessageId,
+          ciphertext,
+          deliveryStatus,
+          readStatus,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+        roomId:
+          type: string
+        senderId:
+          type: string
+        clientMessageId:
+          type: string
+        ciphertext:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        deliveryStatus:
+          type: string
+          enum: [ PENDING, DELIVERED, FAILED ]
+        readStatus:
+          type: string
+          enum: [ UNREAD, READ ]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    WebRtcSignalPayload:
+      type: object
+      required: [ roomId, signal ]
+      properties:
+        roomId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        signal:
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: true
+    TogglePresencePayload:
+      type: object
+      required: [ practitionerId, isOnline ]
+      properties:
+        practitionerId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        isOnline:
+          type: boolean
+    CheckPresencePayload:
+      type: object
+      required: [ practitionerId ]
+      properties:
+        practitionerId:
+          type: string
+          minLength: 1
+          maxLength: 26
+    PresenceEvent:
+      type: object
+      required: [ practitionerId, status ]
+      properties:
+        practitionerId:
+          type: string
+        status:
+          type: string
+          enum: [ ON, OFF ]
+    ClaimMatchingRequestPayload:
+      type: object
+      required: [ matchingRequestId ]
+      properties:
+        matchingRequestId:
+          type: string
+          minLength: 1
+          maxLength: 26
+    MatchingClaimResultPayload:
+      type: object
+      required: [ matchingRequestId, status ]
+      properties:
+        matchingRequestId:
+          type: string
+        status:
+          type: string
+          enum: [ SUCCESS, FAILED ]
+        reason:
+          type: string
+    MatchingRequestBroadcastedPayload:
+      oneOf:
+        - $ref: "#/components/schemas/MatchingRequestBroadcastedV1Payload"
+        - $ref: "#/components/schemas/MatchingRequestBroadcastedV2Payload"
+    MatchingRequestBroadcastedV1Payload:
+      type: object
+      required:
+        [ matchingRequestId, patientId, requiredLevel, deadlineAt, onSchedule ]
+      properties:
+        matchingRequestId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        patientId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        requiredLevel:
+          type: string
+        deadlineAt:
+          type: string
+          format: date-time
+        waitingSince:
+          type: string
+          format: date-time
+        onSchedule:
+          type: boolean
+    MatchingRequestBroadcastedV2Payload:
+      type: object
+      required:
+        [ matchingRequestId, requiredLevel, deadlineAt, onSchedule, brief ]
+      properties:
+        matchingRequestId:
+          type: string
+          minLength: 1
+          maxLength: 26
+        requiredLevel:
+          type: string
+        deadlineAt:
+          type: string
+          format: date-time
+        onSchedule:
+          type: boolean
+        brief:
+          type: object
+          additionalProperties: true
+    WarRoomOpenOffersPayload:
+      type: array
+      items:
+        type: object
+        required:
+          [ matchingRequestId, deadlineAt, onSchedule, requiredLevel, brief ]
+        properties:
+          matchingRequestId:
+            type: string
+            minLength: 1
+            maxLength: 26
+          deadlineAt:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: "null"
+          onSchedule:
+            type: boolean
+          requiredLevel:
+            type: string
+          brief:
+            type: object
+            additionalProperties: true
+    MatchingRequestClaimedPayload:
+      type: object
+      required: [ matchingRequestId, practitionerId ]
+      properties:
+        matchingRequestId:
+          type: string
+        practitionerId:
+          type: string
+    MatchingRequestAutoAllocatedPayload:
+      type: object
+      required: [ matchingRequestId, practitionerId ]
+      properties:
+        matchingRequestId:
+          type: string
+        practitionerId:
+          type: string
+    MatchingEnteredWaitingRoomPayload:
+      type: object
+      required: [ matchingRequestId, queuePosition ]
+      properties:
+        matchingRequestId:
+          type: string
+        queuePosition:
+          type: integer
