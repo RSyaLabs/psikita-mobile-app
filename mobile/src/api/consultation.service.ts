@@ -642,10 +642,16 @@ export const consultationService = {
         : "/consultations";
     const response = await apiRequest<unknown>(query, { signal, adapter: (v) => v });
     if (Array.isArray(response)) {
-      return response.map((item) => consultationAdapter(undefined, undefined, false)(item));
+      return sortConsultationsNewestFirst(
+        response.map((item) => consultationAdapter(undefined, undefined, false)(item)),
+      );
     }
     if (isRecord(response) && Array.isArray((response as any).data)) {
-      return (response as any).data.map((item: unknown) => consultationAdapter(undefined, undefined, false)(item));
+      return sortConsultationsNewestFirst(
+        (response as any).data.map((item: unknown) =>
+          consultationAdapter(undefined, undefined, false)(item),
+        ),
+      );
     }
     return [];
   },
@@ -667,12 +673,14 @@ export const consultationService = {
         : isRecord(response) && Array.isArray((response as any).data)
           ? (response as any).data
           : [];
-    return rawList.map((item: unknown) => {
-      if (isRecord(item) && Array.isArray(item.participants)) {
-        return consultationAdapter(undefined, undefined, false)(item);
-      }
-      return patientConsultationItemAdapter(item);
-    });
+    return sortConsultationsNewestFirst(
+      rawList.map((item: unknown) => {
+        if (isRecord(item) && Array.isArray(item.participants)) {
+          return consultationAdapter(undefined, undefined, false)(item);
+        }
+        return patientConsultationItemAdapter(item);
+      }),
+    );
   },
 
   async getById(
@@ -746,5 +754,33 @@ export const consultationService = {
     return messageAdapter(normalizedRoomId)(raw);
   },
 };
+
+function compareConsultationsNewestFirst(
+  a: ConsultationResponseDto,
+  b: ConsultationResponseDto,
+): number {
+  const ta = a.createdAt ? Date.parse(a.createdAt) : Number.NaN;
+  const tb = b.createdAt ? Date.parse(b.createdAt) : Number.NaN;
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) {
+    return tb - ta;
+  }
+  return b.id.localeCompare(a.id);
+}
+
+export function sortConsultationsNewestFirst(
+  list: readonly ConsultationResponseDto[],
+): ConsultationResponseDto[] {
+  return [...list].sort(compareConsultationsNewestFirst);
+}
+
+export function selectLatestActiveConsultation(
+  list: readonly ConsultationResponseDto[],
+): ConsultationResponseDto | undefined {
+  const sorted = sortConsultationsNewestFirst(list);
+  return (
+    sorted.find((c) => c.status === "ACTIVE") ??
+    sorted.find((c) => c.status === "WAITING")
+  );
+}
 
 export type { CreateConsultationDto };

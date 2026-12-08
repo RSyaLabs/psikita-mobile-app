@@ -63,6 +63,7 @@ import {
   resolvePatientDisplayName,
 } from "@/utils/profile-name";
 import { haptics } from "@/utils/haptics";
+import { selectLatestActiveConsultation } from "@/api/consultation.service";
 import { ROUTES } from "@/constants/routes";
 
 const SeraPhanyLogo = require("../../../assets/icon.png");
@@ -113,9 +114,9 @@ export default function PatientDashboard() {
     waitingRoomStatus === "CLAIMED" ||
     waitingRoomStatus === "ALLOCATED" ||
     waitingRoomStatus === "MATCHED";
-  const activeConsultation =
-    (allPatientConsultations ?? []).find((c) => c.status === "ACTIVE") ??
-    (allPatientConsultations ?? []).find((c) => c.status === "WAITING");
+  const activeConsultation = selectLatestActiveConsultation(
+    allPatientConsultations ?? [],
+  );
   const activePaymentContext = useValidatedServerPaymentContext(
     activeConsultation?.id,
   );
@@ -144,11 +145,26 @@ export default function PatientDashboard() {
       (activeConsultation.status === "ACTIVE" ||
         activePaymentContext?.billingOrder?.paymentStatus === "PAID"),
   );
+  const activeBillingOrder = activePaymentContext?.billingOrder;
+  const isConsultationPaymentExpired = Boolean(
+    activeConsultation &&
+      activeConsultation.status === "WAITING" &&
+      !isConsultationPaid &&
+      activeBillingOrder &&
+      (activeBillingOrder.paymentStatus === "EXPIRED" ||
+        activeBillingOrder.paymentStatus === "FAILED" ||
+        activeBillingOrder.paymentStatus === "CANCELLED" ||
+        (activeBillingOrder.paymentStatus === "PENDING" &&
+          activeBillingOrder.expiresAt &&
+          Number.isFinite(Date.parse(activeBillingOrder.expiresAt)) &&
+          Date.parse(activeBillingOrder.expiresAt) < Date.now())),
+  );
   const isConsultationPendingPayment = Boolean(
     activeConsultation &&
       activeConsultation.status === "WAITING" &&
       !isPaymentStatusLoading &&
-      !isConsultationPaid,
+      !isConsultationPaid &&
+      !isConsultationPaymentExpired,
   );
   const isWaitingRoomDeadlinePassed = Boolean(
     isWaitingRoomMatched &&
@@ -157,7 +173,9 @@ export default function PatientDashboard() {
       Number.isFinite(Date.parse(matchingDetail.deadlineAt)) &&
       Date.parse(matchingDetail.deadlineAt) < Date.now(),
   );
-  const hasActiveConsultation = isWaitingRoomActive || Boolean(activeConsultation);
+  const hasActiveConsultation =
+    isWaitingRoomActive ||
+    Boolean(activeConsultation && !isConsultationPaymentExpired);
 
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
 

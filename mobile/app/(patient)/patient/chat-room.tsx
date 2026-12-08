@@ -101,6 +101,11 @@ export default function ChatRoomScreen() {
     context?.status === "CANCELLED" ||
     consultation.data?.status === "FINISHED" ||
     consultation.data?.status === "CANCELLED";
+  const isWaitingForPractitioner =
+    !isSimulation &&
+    !isConsultationFinished &&
+    (consultation.data?.status === "WAITING" ||
+      (!consultation.data?.status && context?.status === "WAITING"));
 
   useEffect(() => {
     if (isSimulation || isConsultationFinished) return;
@@ -169,11 +174,18 @@ export default function ChatRoomScreen() {
       return true;
     } catch (err: unknown) {
       haptics.error();
+      const rawMessage = err instanceof Error ? err.message : "";
+      const isGenericServerFailure =
+        /internal server error|conversation room not found|not active/i.test(
+          rawMessage,
+        );
       Alert.alert(
         "Gagal Mengirim Pesan",
-        err instanceof ApiError
+        err instanceof ApiError && !isGenericServerFailure
           ? err.message
-          : "Pesan tidak dapat dikirim ke ruang konsultasi saat ini.",
+          : isWaitingForPractitioner
+            ? "Sesi konsultasi belum dimulai oleh psikolog. Tunggu hingga psikolog bergabung."
+            : "Pesan tidak dapat dikirim ke ruang konsultasi saat ini. Coba beberapa saat lagi.",
       );
       return false;
     }
@@ -215,7 +227,9 @@ export default function ChatRoomScreen() {
           {
             id: "system-empty",
             senderRole: "SYSTEM" as const,
-            content: "Belum ada riwayat pesan pada sesi konsultasi ini.",
+            content: isWaitingForPractitioner
+              ? "Menunggu psikolog bergabung ke ruang konsultasi. Pesan dapat dikirim setelah sesi dimulai."
+              : "Belum ada riwayat pesan pada sesi konsultasi ini.",
           },
           ...localMessages,
         ];
@@ -245,9 +259,24 @@ export default function ChatRoomScreen() {
         <ChatHeaderBar
           practitionerName={practitionerName}
           timeRemaining={remainingLabel}
+          statusText={
+            isConsultationFinished
+              ? "Sesi konsultasi telah berakhir"
+              : isWaitingForPractitioner
+                ? "Menunggu psikolog bergabung"
+                : undefined
+          }
           onBack={handleBack}
           onOpenOvertime={isGuest ? () => setIsOvertimeOpen(true) : undefined}
           onVoiceCall={() => {
+            if (isWaitingForPractitioner) {
+              haptics.light();
+              Alert.alert(
+                "Sesi Belum Dimulai",
+                "Tunggu psikolog bergabung ke ruang konsultasi sebelum memulai panggilan.",
+              );
+              return;
+            }
             haptics.selection();
             router.push({
               pathname: ROUTES.PATIENT.VIDEO_CALL,
@@ -261,6 +290,14 @@ export default function ChatRoomScreen() {
             } as any);
           }}
           onVideoCall={() => {
+            if (isWaitingForPractitioner) {
+              haptics.light();
+              Alert.alert(
+                "Sesi Belum Dimulai",
+                "Tunggu psikolog bergabung ke ruang konsultasi sebelum memulai panggilan.",
+              );
+              return;
+            }
             haptics.selection();
             router.push({
               pathname: ROUTES.PATIENT.VIDEO_CALL,
@@ -302,6 +339,12 @@ export default function ChatRoomScreen() {
           <Box className="px-4 py-3 bg-muted border-t border-border items-center">
             <Text size="sm" className="text-muted-foreground font-medium text-center">
               Sesi konsultasi telah berakhir. Kamu dapat melihat hasil sesi di menu Riwayat.
+            </Text>
+          </Box>
+        ) : isWaitingForPractitioner ? (
+          <Box className="px-4 py-3 bg-muted border-t border-border items-center">
+            <Text size="sm" className="text-muted-foreground font-medium text-center">
+              Menunggu psikolog bergabung ke ruang konsultasi...
             </Text>
           </Box>
         ) : (

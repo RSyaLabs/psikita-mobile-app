@@ -6,6 +6,7 @@ import { haptics } from "@/utils/haptics";
 export interface ChatHeaderBarProps {
   practitionerName?: string;
   timeRemaining?: string;
+  statusText?: string;
   onBack: () => void;
   onOpenOvertime?: () => void;
   onVoiceCall?: () => void;
@@ -15,6 +16,7 @@ export interface ChatHeaderBarProps {
 export function ChatHeaderBar({
   practitionerName = "Psikolog Sesi",
   timeRemaining = "--:--",
+  statusText,
   onBack,
   onOpenOvertime,
   onVoiceCall,
@@ -65,13 +67,13 @@ export function ChatHeaderBar({
                 className="flex-row items-center active:opacity-70 mt-0.5"
               >
                 <Text className="text-sm text-[#75618E] font-medium leading-none">
-                  Sesi berlangsung · sisa {timeRemaining}
+                  {statusText ?? `Sesi berlangsung · sisa ${timeRemaining}`}
                 </Text>
                 <ChevronRight size={14} color="#75618E" />
               </Pressable>
             ) : (
               <Text className="text-sm text-[#75618E] font-medium leading-none mt-0.5">
-                Sesi berlangsung · sisa {timeRemaining}
+                {statusText ?? `Sesi berlangsung · sisa ${timeRemaining}`}
               </Text>
             )}
           </VStack>

@@ -16,6 +16,7 @@ import {
   usePractitioner,
   useValidatedServerPaymentContext,
 } from "@/hooks/useApiQueries";
+import { selectLatestActiveConsultation } from "@/api/consultation.service";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
 
@@ -50,9 +51,7 @@ export default function HistoryScreen() {
   const followUps = followUpsQuery.data ?? [];
 
   const activeRawConsultation = useMemo(
-    () =>
-      sessionData.find((c) => c.status === "ACTIVE") ??
-      sessionData.find((c) => c.status === "WAITING"),
+    () => selectLatestActiveConsultation(sessionData),
     [sessionData],
   );
   const activePractitionerQuery = usePractitioner(
@@ -141,7 +140,7 @@ export default function HistoryScreen() {
 
   const activeSessionItem =
     mappedSessions.find((s) => s.status === "ACTIVE") ??
-    mappedSessions.find((s) => s.status === "WAITING");
+    mappedSessions.find((s) => s.status === "WAITING" && !s.isExpired);
   const completedSessionsList = mappedSessions.filter(
     (s) => s.status === "FINISHED",
   );
