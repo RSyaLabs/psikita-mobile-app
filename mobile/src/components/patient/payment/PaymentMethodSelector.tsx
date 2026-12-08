@@ -19,6 +19,8 @@ export interface PaymentMethodSelectorProps {
   onSelectKey?: (method: PaymentMethodItemDto) => void;
   paymentEnabled: boolean;
   isLoading?: boolean;
+  lockedChannelKey?: string;
+  lockedMessage?: string;
 }
 
 function getMethodIcon(type: string) {
@@ -44,8 +46,10 @@ export function PaymentMethodSelector({
   onSelectKey,
   paymentEnabled,
   isLoading,
+  lockedChannelKey,
+  lockedMessage,
 }: PaymentMethodSelectorProps) {
-  const currentKey = selectedKey || selectedMethod;
+  const currentKey = lockedChannelKey || selectedKey || selectedMethod;
   const activeGroups = groups ?? [];
 
   return (
@@ -67,6 +71,15 @@ export function PaymentMethodSelector({
         </HStack>
       </HStack>
 
+      {Boolean(lockedChannelKey) && (
+        <Box className="p-3.5 rounded-xl border border-dashed border-border bg-muted/40">
+          <Text size="sm" className="text-foreground leading-relaxed font-medium">
+            {lockedMessage ||
+              "Pembayaran untuk tagihan ini sudah dibuat. Selesaikan pembayaran pada metode aktif atau tunggu hingga kedaluwarsa untuk mengganti metode."}
+          </Text>
+        </Box>
+      )}
+
       {isLoading ? (
         <Box className="p-4 rounded-xl border border-border bg-card">
           <Text size="sm" className="text-muted-foreground">
@@ -76,7 +89,7 @@ export function PaymentMethodSelector({
       ) : activeGroups.length === 0 ? (
         <Box className="p-4 rounded-xl border border-dashed border-border bg-card">
           <Text size="sm" className="text-muted-foreground">
-            Metode pembayaran resmi dari server belum tersedia saat ini.
+            Metode pembayaran belum tersedia saat ini.
           </Text>
         </Box>
       ) : (
@@ -94,7 +107,8 @@ export function PaymentMethodSelector({
               const isSelected =
                 currentKey === method.key ||
                 currentKey?.toLowerCase() === method.channelCode?.toLowerCase();
-              const isItemDisabled = !paymentEnabled || !method.available;
+              const isLockedOther = Boolean(lockedChannelKey) && !isSelected;
+              const isItemDisabled = !paymentEnabled || !method.available || isLockedOther;
 
               return (
                 <Pressable
@@ -161,11 +175,6 @@ export function PaymentMethodSelector({
           </VStack>
         ))
       )}
-
-      {/* Wireframe Disclaimer */}
-      <Text size="sm" className="text-muted-foreground leading-relaxed px-1">
-        Metode, ketersediaan, dan biaya diambil dari server. Nominal akhir dikunci saat pesanan dibuat.
-      </Text>
     </VStack>
   );
 }

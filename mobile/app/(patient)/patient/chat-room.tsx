@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Alert, KeyboardAvoidingView, Platform } from "react-native";
@@ -94,18 +94,45 @@ export default function ChatRoomScreen() {
 
   // Local message state for guest preview / immediate optimistic feedback
   const [localMessages, setLocalMessages] = useState<ChatMessageItem[]>([]);
+  const scrollViewRef = useRef<any>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const isConsultationFinished =
+    context?.status === "FINISHED" ||
+    context?.status === "CANCELLED" ||
+    consultation.data?.status === "FINISHED" ||
+    consultation.data?.status === "CANCELLED";
+  const isWaitingForPractitioner =
+    !isSimulation &&
+    !isConsultationFinished &&
+    (consultation.data?.status === "WAITING" ||
+      (!consultation.data?.status && context?.status === "WAITING"));
+
+  useEffect(() => {
+    if (isSimulation || isConsultationFinished) return;
+    if (consultation.data?.status !== "ACTIVE" && context?.status !== "ACTIVE") {
+      return;
+    }
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [consultation.data?.status, context?.status, isConsultationFinished, isSimulation]);
 
   const practitioner = usePractitioner(context?.practitionerId);
   const practitionerName = practitioner.data?.fullName || "Psikolog Sesi";
+  const practitionerUserId = consultation.data?.participants?.find(
+    (p) => p.role === "PRACTITIONER",
+  )?.userId;
 
   const handleBack = () => {
     haptics.light();
     safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD);
   };
 
-  const handleSendMessage = async (text: string) => {
+  const handleSendMessage = async (text: string): Promise<boolean> => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed) return false;
+    if (isConsultationFinished) return false;
 
     if (isSimulation) {
       const patientMsg: ChatMessageItem = {
@@ -118,12 +145,12 @@ export default function ChatRoomScreen() {
       const practitionerReply: ChatMessageItem = {
         id: "msg-reply-" + (Date.now() + 1),
         senderRole: "PRACTITIONER",
-        content: "Terima kasih sudah bercerita. Pesanmu sudah diterima di ruang simulasi — silakan lanjutkan atau coba panggilan video.",
+        content: "Terima kasih sudah bercerita. Pesanmu sudah diterima.",
         timestamp: formatMessageTime(new Date().toISOString()),
       };
       setLocalMessages((prev) => [...prev, patientMsg, practitionerReply]);
       haptics.light();
-      return;
+      return true;
     }
 
     if (!context?.roomId) {
@@ -132,7 +159,7 @@ export default function ChatRoomScreen() {
         "Ruang Konsultasi Belum Aktif",
         "Masuk melalui jadwal atau sesi konsultasi yang sedang aktif untuk mengirim pesan.",
       );
-      return;
+      return false;
     }
 
     try {
@@ -144,14 +171,23 @@ export default function ChatRoomScreen() {
         },
       });
       haptics.light();
+      return true;
     } catch (err: unknown) {
       haptics.error();
+      const rawMessage = err instanceof Error ? err.message : "";
+      const isGenericServerFailure =
+        /internal server error|conversation room not found|not active/i.test(
+          rawMessage,
+        );
       Alert.alert(
         "Gagal Mengirim Pesan",
-        err instanceof ApiError
+        err instanceof ApiError && !isGenericServerFailure
           ? err.message
-          : "Pesan tidak dapat dikirim ke ruang konsultasi saat ini.",
+          : isWaitingForPractitioner
+            ? "Sesi konsultasi belum dimulai oleh psikolog. Tunggu hingga psikolog bergabung."
+            : "Pesan tidak dapat dikirim ke ruang konsultasi saat ini. Coba beberapa saat lagi.",
       );
+      return false;
     }
   };
 
@@ -162,13 +198,27 @@ export default function ChatRoomScreen() {
   };
 
   const serverMessages: ChatMessageItem[] =
-    messagesQuery.data?.map((m) => ({
-      id: m.id,
-      senderRole: m.senderRole,
-      content: m.content || "Pesan terenkripsi",
-      timestamp: formatMessageTime(m.createdAt),
-      statusLabel: m.senderRole === "PATIENT" ? "Terkirim" : undefined,
-    })) || [];
+    messagesQuery.data?.map((m) => {
+      const resolvedRole: ChatMessageItem["senderRole"] =
+        m.senderRole === "PATIENT" ||
+        m.senderRole === "PRACTITIONER" ||
+        m.senderRole === "SYSTEM"
+          ? m.senderRole
+          : m.senderId &&
+              ((practitionerUserId && m.senderId === practitionerUserId) ||
+                (!practitionerUserId &&
+                  context?.practitionerId &&
+                  m.senderId === context.practitionerId))
+            ? "PRACTITIONER"
+            : "PATIENT";
+      return {
+        id: m.id,
+        senderRole: resolvedRole,
+        content: m.content || "Pesan",
+        timestamp: formatMessageTime(m.createdAt),
+        statusLabel: resolvedRole === "PATIENT" ? "Terkirim" : undefined,
+      };
+    }) || [];
 
   const displayMessages =
     serverMessages.length > 0
@@ -177,7 +227,9 @@ export default function ChatRoomScreen() {
           {
             id: "system-empty",
             senderRole: "SYSTEM" as const,
-            content: "Belum ada riwayat pesan pada sesi konsultasi ini.",
+            content: isWaitingForPractitioner
+              ? "Menunggu psikolog bergabung ke ruang konsultasi. Pesan dapat dikirim setelah sesi dimulai."
+              : "Belum ada riwayat pesan pada sesi konsultasi ini.",
           },
           ...localMessages,
         ];
@@ -185,17 +237,17 @@ export default function ChatRoomScreen() {
   const remainingLabel = React.useMemo(() => {
     const c = consultation.data;
     if (!c) return "--:--";
-    if (c.status === "FINISHED") return "00:00";
+    if (c.status === "FINISHED" || c.status === "CANCELLED") return "00:00";
     const dur = c.durationMinutes ?? 60;
     if (c.startedAt) {
       const startMs = new Date(c.startedAt).getTime();
       if (!Number.isNaN(startMs)) {
-        const remSec = Math.max(0, dur * 60 - Math.floor((Date.now() - startMs) / 1000));
+        const remSec = Math.max(0, dur * 60 - Math.floor((nowMs - startMs) / 1000));
         return `${String(Math.floor(remSec / 60)).padStart(2, "0")}:${String(remSec % 60).padStart(2, "0")}`;
       }
     }
     return `${dur}:00`;
-  }, [consultation.data]);
+  }, [consultation.data, nowMs]);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -207,9 +259,24 @@ export default function ChatRoomScreen() {
         <ChatHeaderBar
           practitionerName={practitionerName}
           timeRemaining={remainingLabel}
+          statusText={
+            isConsultationFinished
+              ? "Sesi konsultasi telah berakhir"
+              : isWaitingForPractitioner
+                ? "Menunggu psikolog bergabung"
+                : undefined
+          }
           onBack={handleBack}
-          onOpenOvertime={() => setIsOvertimeOpen(true)}
+          onOpenOvertime={isGuest ? () => setIsOvertimeOpen(true) : undefined}
           onVoiceCall={() => {
+            if (isWaitingForPractitioner) {
+              haptics.light();
+              Alert.alert(
+                "Sesi Belum Dimulai",
+                "Tunggu psikolog bergabung ke ruang konsultasi sebelum memulai panggilan.",
+              );
+              return;
+            }
             haptics.selection();
             router.push({
               pathname: ROUTES.PATIENT.VIDEO_CALL,
@@ -223,6 +290,14 @@ export default function ChatRoomScreen() {
             } as any);
           }}
           onVideoCall={() => {
+            if (isWaitingForPractitioner) {
+              haptics.light();
+              Alert.alert(
+                "Sesi Belum Dimulai",
+                "Tunggu psikolog bergabung ke ruang konsultasi sebelum memulai panggilan.",
+              );
+              return;
+            }
             haptics.selection();
             router.push({
               pathname: ROUTES.PATIENT.VIDEO_CALL,
@@ -238,6 +313,10 @@ export default function ChatRoomScreen() {
         />
 
         <ScrollView
+          ref={scrollViewRef}
+          onContentSizeChange={() => {
+            scrollViewRef.current?.scrollToEnd?.({ animated: true });
+          }}
           className="flex-1 px-4"
           contentContainerStyle={{ paddingVertical: 14, gap: 10 }}
           showsVerticalScrollIndicator={false}
@@ -247,39 +326,40 @@ export default function ChatRoomScreen() {
             <ChatMessageBubble key={msg.id} message={msg} />
           ))}
 
-          {/* Screen 43: In-Session Assessment prompt card */}
-          <ChatAssessmentPromptCard
-            isCompleted={isAssessmentCompleted}
-            onOpenAssessment={() => setIsAssessmentOpen(true)}
-          />
-
-          {/* Safe Navigation Action: Leave room without closing clinical episode */}
-          <Box className="self-center mt-3 mb-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => setShowLeaveDialog(true)}
-              className="border-border rounded-xl px-4 active:bg-muted"
-            >
-              <ButtonText className="text-sm font-semibold text-muted-foreground">
-                Keluar dari ruang chat
-              </ButtonText>
-            </Button>
-          </Box>
+          {/* Screen 43: In-Session Assessment prompt card (only when requested or guest preview) */}
+          {(Boolean(pendingAssessment) || (isGuest && mode === "assessment") || isAssessmentCompleted) && (
+            <ChatAssessmentPromptCard
+              isCompleted={isAssessmentCompleted}
+              onOpenAssessment={() => setIsAssessmentOpen(true)}
+            />
+          )}
         </ScrollView>
 
-        {/* Screen 43: Canonical Chat Input Bar */}
-        <ChatInputBar
-          placeholder="Tulis pesan..."
-          onSendMessage={handleSendMessage}
-          onAttach={() => {
-            haptics.light();
-            Alert.alert(
-              "Lampiran Berkas Belum Tersedia",
-              "Pengiriman gambar dan dokumen di ruang konsultasi sedang menunggu integrasi layanan pesan server.",
-            );
-          }}
-        />
+        {isConsultationFinished ? (
+          <Box className="px-4 py-3 bg-muted border-t border-border items-center">
+            <Text size="sm" className="text-muted-foreground font-medium text-center">
+              Sesi konsultasi telah berakhir. Kamu dapat melihat hasil sesi di menu Riwayat.
+            </Text>
+          </Box>
+        ) : isWaitingForPractitioner ? (
+          <Box className="px-4 py-3 bg-muted border-t border-border items-center">
+            <Text size="sm" className="text-muted-foreground font-medium text-center">
+              Menunggu psikolog bergabung ke ruang konsultasi...
+            </Text>
+          </Box>
+        ) : (
+          <ChatInputBar
+            placeholder="Tulis pesan..."
+            onSendMessage={handleSendMessage}
+            onAttach={() => {
+              haptics.light();
+              Alert.alert(
+                "Lampiran Berkas Belum Tersedia",
+                "Pengiriman gambar dan dokumen belum tersedia saat ini.",
+              );
+            }}
+          />
+        )}
 
         {/* Screen 44: In-Session Clinical Assessment Modal */}
         <InSessionAssessmentModal
@@ -308,14 +388,15 @@ export default function ChatRoomScreen() {
                   "Gagal Mengirim Jawaban",
                   err instanceof ApiError
                     ? err.message
-                    : "Jawaban asesmen belum tersimpan ke server.",
+                    : "Jawaban asesmen gagal dikirim. Silakan coba lagi.",
                 );
-                return;
+                return false;
               }
             }
             setIsAssessmentCompleted(true);
             setIsAssessmentOpen(false);
             haptics.success();
+            return true;
           }}
         />
 

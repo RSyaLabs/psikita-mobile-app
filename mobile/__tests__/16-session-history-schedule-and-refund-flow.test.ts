@@ -192,10 +192,8 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
       expect(content).toContain("Nilai yang diajukan");
     });
 
-    it("should display server estimation disclaimer notice", () => {
-      expect(content).toContain(
-        "Estimasi dan nilai dari server, bukan tebakan klien.",
-      );
+    it("should keep technical estimation jargon out of RefundStatusView", () => {
+      expect(content).not.toContain("bukan tebakan klien");
     });
 
     it("should provide support contact and return to sessions buttons", () => {

@@ -222,18 +222,14 @@ export function RegisterStepLegal({
           <ShieldCheck size={18} color="#4A3B6B" style={{ marginTop: 2 }} />
           <VStack space="xs" className="flex-1">
             <Text size="sm" className="font-bold text-primary">
-              Pencegahan Praktik Ilegal & Zero-Trust
+              Verifikasi Keamanan Praktisi
             </Text>
             <Text
               size="sm"
               className="text-muted-foreground font-medium text-sm leading-relaxed"
             >
-              Akun baru otomatis berstatus{" "}
-              <Text size="sm" className="font-bold text-foreground text-sm">
-                PENDING & INACTIVE
-              </Text>
-              . Praktisi belum dapat menerima pasien sampai NIK & STR lolos
-              verifikasi manual Tim Medis SeraPhany.
+              Akun baru otomatis berstatus menunggu tinjauan. Praktisi belum dapat
+              menerima pasien sampai NIK & STR lolos verifikasi manual Tim Medis SeraPhany.
             </Text>
           </VStack>
         </HStack>

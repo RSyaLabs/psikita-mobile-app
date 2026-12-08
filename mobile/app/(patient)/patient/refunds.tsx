@@ -10,7 +10,7 @@ import { useRequestRefundMutation, useRefundCaseQuery } from "@/hooks/useApiQuer
 import { paymentService } from "@/api/payment.service";
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
-import { haptics } from "@/utils/haptics";
+import { haptics, safeNavigateBack } from "@/utils";
 
 export default function PatientRefundsScreen() {
   const router = useRouter();
@@ -41,7 +41,7 @@ export default function PatientRefundsScreen() {
   }, [params.caseId]);
 
   const requestMutation = useRequestRefundMutation();
-  const { data: refundDetail } = useRefundCaseQuery(params.caseId);
+  const { data: refundDetail } = useRefundCaseQuery(referenceNumber || params.caseId);
 
   useEffect(() => {
     if (refundDetail?.createdAt) {
@@ -114,14 +114,14 @@ export default function PatientRefundsScreen() {
         "Gagal Mengajukan Pengembalian Dana",
         err instanceof ApiError
           ? err.message
-          : "Terjadi kendala saat mengirim pengajuan ke server.",
+          : "Terjadi kendala saat mengirim pengajuan. Silakan coba lagi.",
       );
     }
   };
 
   const handleReturnToSessions = () => {
     haptics.light();
-    router.push(ROUTES.PATIENT.HISTORY as never);
+    safeNavigateBack(router, ROUTES.PATIENT.HISTORY);
   };
 
   return (

@@ -8,6 +8,8 @@ import {
 import { colors } from "@/theme/colors";
 import { AuthLoadingState } from "@/providers/AuthProvider";
 import { useAuth } from "@/hooks/useAuth";
+import { usePractitionerProfile } from "@/hooks/useApiQueries";
+import { practitionerPresenceSocketClient } from "@/services/practitioner-presence-socket";
 import { ROUTES } from "@/constants/routes";
 
 export default function PractitionerLayout() {
@@ -19,11 +21,8 @@ export default function PractitionerLayout() {
   }>();
   const { status, user, hasRole, homeRoute } = useAuth();
   const leafSegment = segments[segments.length - 1];
-  const isPublicPreview =
-    Boolean(__DEV__) ||
-    preview === "true" ||
-    guest === "true" ||
-    leafSegment === "register";
+  const isGuestOrPreview = preview === "true" || guest === "true";
+  const isPublicPreview = isGuestOrPreview || leafSegment === "register";
 
   const redirectRoute = isPublicPreview
     ? null
@@ -34,6 +33,33 @@ export default function PractitionerLayout() {
         : !hasRole("practitioner")
           ? (homeRoute ?? ROUTES.AUTH.LOGIN)
           : null;
+
+  const canConnectPresence =
+    !isGuestOrPreview &&
+    status === "authenticated" &&
+    Boolean(user) &&
+    hasRole("practitioner");
+  const { data: practitionerProfile } = usePractitionerProfile({
+    enabled: canConnectPresence,
+  });
+  const isPresenceEligible =
+    canConnectPresence &&
+    Boolean(practitionerProfile?.id) &&
+    practitionerProfile?.verificationStatus === "VERIFIED" &&
+    practitionerProfile?.availabilityStatus === "AVAILABLE";
+
+  useEffect(() => {
+    if (!isPresenceEligible) {
+      practitionerPresenceSocketClient.disconnect();
+      return;
+    }
+    void practitionerPresenceSocketClient.connect().catch(() => {
+      // Keep practitioner navigation responsive if socket is temporarily unreachable.
+    });
+    return () => {
+      practitionerPresenceSocketClient.disconnect();
+    };
+  }, [isPresenceEligible]);
 
   useEffect(() => {
     if (redirectRoute) {

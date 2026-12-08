@@ -19,10 +19,11 @@ const shouldRetryPayoutRead = (failureCount: number, error: unknown): boolean =>
   return failureCount < 2;
 };
 
-export function usePayoutBankAccountQuery() {
+export function usePayoutBankAccountQuery(options?: { enabled?: boolean }) {
   return useQuery<PayoutBankAccountStatusDto>({
     queryKey: queryKeys.payout.bankAccount(),
     queryFn: () => payoutService.getMyBankAccountStatus(),
+    enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
     retry: shouldRetryPayoutRead,
   });

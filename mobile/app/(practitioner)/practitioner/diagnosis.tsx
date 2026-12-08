@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,17 +14,20 @@ import {
 import { ROUTES } from "@/constants/routes";
 import {
   useActiveConsultation,
+  useConsultationNotes,
   useCreateSoapNote,
   useFinalizeNote,
   useCreateDiagnosis,
   useFinishConsultation,
   useSubmitConsultationResult,
+  useCloseCareEpisode,
   useCdssPatientAlerts,
   useDiagnosisCodes,
   useCreateCarePlan,
   usePatient,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
+import { careEpisodeService } from "@/api/care-episode.service";
 import { haptics, safeNavigateBack } from "@/utils";
 
 type DiagnosisView =
@@ -63,6 +66,14 @@ export default function DiagnosisScreen() {
   const finishMutation = useFinishConsultation();
   const submitResultMutation = useSubmitConsultationResult();
   const carePlanMutation = useCreateCarePlan();
+  const notesQuery = useConsultationNotes(routeConsultationId);
+  const savedStepsRef = useRef<{
+    consultationId?: string;
+    noteId?: string;
+    diagnosisCreated?: boolean;
+    finished?: boolean;
+  }>({});
+  useCloseCareEpisode();
   const { data: cdssAlerts = [] } = useCdssPatientAlerts(
     context?.patientId || consultation.data?.patientId,
   );
@@ -88,7 +99,7 @@ export default function DiagnosisScreen() {
     setNeedFollowUp(data.needFollowUp);
     if (isGuest) {
       haptics.success();
-      router.push({
+      router.replace({
         pathname: ROUTES.PRACTITIONER.HISTORY,
         params: { consultationId: routeConsultationId, guest: "true" },
       } as never);
@@ -104,22 +115,34 @@ export default function DiagnosisScreen() {
       return;
     }
 
-    try {
-      const savedNote = await soapMutation.mutateAsync({
-        context,
-        dto: {
-          subjective: "Keluhan pasien selama sesi konsultasi.",
-          objective: "Evaluasi klinis selama sesi berlangsung.",
-          assessment: diagnosis.trim() || "Evaluasi Klinis",
-          plan: data.advice,
-        },
-      });
-      await finalizeNoteMutation.mutateAsync({ noteId: savedNote.id }).catch(() => {});
+    if (savedStepsRef.current.consultationId !== context.consultationId) {
+      savedStepsRef.current = { consultationId: context.consultationId };
+    }
 
-      const trimmedDiagnosis = diagnosis.trim();
-      const icdMatch = trimmedDiagnosis.match(/^([A-Z]\d{2}(?:\.\d{1,2})?)\b/i);
-      await createDiagnosisMutation
-        .mutateAsync({
+    try {
+      const existingNote = notesQuery.data?.[notesQuery.data.length - 1];
+      let noteId = savedStepsRef.current.noteId;
+      if (!noteId) {
+        const savedNote = await soapMutation.mutateAsync({
+          context,
+          dto: {
+            subjective:
+              existingNote?.soap?.subjective || "Keluhan pasien selama sesi konsultasi.",
+            objective:
+              existingNote?.soap?.objective || "Evaluasi klinis selama sesi berlangsung.",
+            assessment: diagnosis.trim() || "Evaluasi Klinis",
+            plan: data.advice,
+          },
+        });
+        noteId = savedNote.id;
+        savedStepsRef.current.noteId = noteId;
+        await finalizeNoteMutation.mutateAsync({ noteId }).catch(() => {});
+      }
+
+      if (!savedStepsRef.current.diagnosisCreated) {
+        const trimmedDiagnosis = diagnosis.trim();
+        const icdMatch = trimmedDiagnosis.match(/^([A-Z]\d{2}(?:\.\d{1,2})?)\b/i);
+        await createDiagnosisMutation.mutateAsync({
           consultationId: context.consultationId,
           dto: {
             ...(icdMatch ? { code: icdMatch[1].toUpperCase() } : {}),
@@ -130,11 +153,16 @@ export default function DiagnosisScreen() {
             needsPrescription: prescriptionOption === "prescription",
             needsReferral: prescriptionOption === "referral",
           },
-        })
-        .catch(() => {});
+        });
+        savedStepsRef.current.diagnosisCreated = true;
+      }
 
-      if (context.status === "ACTIVE" || context.status === "WAITING") {
+      if (
+        !savedStepsRef.current.finished &&
+        (context.status === "ACTIVE" || context.status === "WAITING")
+      ) {
         await finishMutation.mutateAsync(context);
+        savedStepsRef.current.finished = true;
       }
 
       const trimmedAdvice =
@@ -156,8 +184,31 @@ export default function DiagnosisScreen() {
         },
       });
 
+      if (!data.needFollowUp) {
+        try {
+          const episodes = await careEpisodeService.listPractitionerMine();
+          const openEpisodes = episodes.filter((ep) => ep.status === "OPEN");
+          for (const ep of openEpisodes) {
+            const detail = await careEpisodeService.getById(ep.id);
+            const belongsToConsultation = detail.consultations?.some(
+              (c) => c.id === context.consultationId,
+            );
+            if (belongsToConsultation) {
+              const closureReason =
+                trimmedAdvice.length >= 10
+                  ? trimmedAdvice
+                  : `${trimmedAdvice} - Sesi konsultasi selesai.`;
+              await careEpisodeService.close(ep.id, closureReason);
+              break;
+            }
+          }
+        } catch {
+          // Episode may already be closed by backend or require further clinical steps
+        }
+      }
+
       haptics.success();
-      router.push({
+      router.replace({
         pathname: ROUTES.PRACTITIONER.HISTORY,
         params: { consultationId: context.consultationId },
       } as never);
@@ -167,7 +218,7 @@ export default function DiagnosisScreen() {
         "Gagal Mengirim Hasil Sesi",
         err instanceof ApiError
           ? err.message
-          : "Catatan klinis belum tersimpan ke server. Silakan coba lagi.",
+          : "Catatan klinis gagal disimpan. Silakan coba lagi.",
       );
     }
   };
@@ -181,6 +232,11 @@ export default function DiagnosisScreen() {
     setCarePlanValidUntil(data.validUntil);
     if (!isGuest && context && data.tasks.length > 0) {
       try {
+        const parsedTarget = data.validUntil ? new Date(data.validUntil) : null;
+        const targetReviewIso =
+          parsedTarget && !Number.isNaN(parsedTarget.getTime())
+            ? parsedTarget.toISOString()
+            : new Date(Date.now() + 30 * 86400000).toISOString();
         await carePlanMutation.mutateAsync({
           consultationId: context.consultationId,
           payload: {
@@ -190,7 +246,7 @@ export default function DiagnosisScreen() {
               description: t.frequency,
               frequency: t.frequency,
             })),
-            targetReviewDate: new Date(Date.now() + 30 * 86400000).toISOString(),
+            targetReviewDate: targetReviewIso,
           },
         });
       } catch (err: unknown) {
@@ -199,7 +255,7 @@ export default function DiagnosisScreen() {
           "Gagal Menyimpan Care Plan",
           err instanceof ApiError
             ? err.message
-            : "Rencana perawatan belum tersimpan ke server.",
+            : "Rencana perawatan gagal disimpan. Silakan coba lagi.",
         );
         return;
       }
@@ -208,7 +264,7 @@ export default function DiagnosisScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <Box className="flex-1">
         {activeView === "complete-result" && (
           <CompleteSessionResultView

@@ -115,26 +115,18 @@ export default function DoctorDetailScreen() {
   }, [doctorId]);
 
   const handleBooking = () => {
-    // Without a server-issued practitioner id there is nothing to book, so no
-    // checkout is opened. The previous fallback still navigated, carrying an id
-    // that exists nowhere on the server.
     if (!doctorId) {
       haptics.error();
       return;
     }
     haptics.medium();
     router.push({
-      pathname: ROUTES.PATIENT.CHECKOUT,
+      pathname: ROUTES.PATIENT.MATCHING,
       params: {
         doctorId,
         doctorName,
-        doctorRole,
-        doctorTitle,
-        doctorAvatar,
-        slot: selectedSlot,
-        fee: rawFeeNumber !== undefined ? String(rawFeeNumber) : "",
       },
-    });
+    } as never);
   };
 
   return (

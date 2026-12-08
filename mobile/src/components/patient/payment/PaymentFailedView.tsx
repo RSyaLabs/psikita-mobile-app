@@ -53,7 +53,7 @@ export function PaymentFailedView({
           <Box className="w-full border border-border bg-card rounded-xl p-4">
             <Text size="sm" className="text-foreground leading-relaxed font-medium">
               {serverReason ||
-                "Saldo tidak cukup, pembayaran dibatalkan di aplikasi, atau batas transaksi tercapai. Alasan pasti dari server bila tersedia."}
+                "Saldo tidak cukup, pembayaran dibatalkan, atau batas transaksi tercapai."}
             </Text>
           </Box>
 

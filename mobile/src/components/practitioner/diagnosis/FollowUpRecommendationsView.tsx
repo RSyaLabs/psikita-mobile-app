@@ -104,13 +104,6 @@ export function FollowUpRecommendationsView({
             </React.Fragment>
           ))}
         </Box>
-
-        {/* Status Notice */}
-        <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/30">
-          <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Status tindak lanjut dari server.
-          </Text>
-        </Box>
       </ScrollView>
 
       {/* Footer Return Button */}

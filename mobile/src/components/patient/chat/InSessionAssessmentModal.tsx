@@ -61,6 +61,7 @@ export function InSessionAssessmentModal({
 }: InSessionAssessmentModalProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentQ = questions[currentIndex] || questions[0];
   const selectedScore = answers[currentQ.id];
@@ -68,17 +69,27 @@ export function InSessionAssessmentModal({
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
   const handleSelectOption = (score: number) => {
+    if (isSubmitting) return;
     haptics.selection();
     setAnswers((prev) => ({ ...prev, [currentQ.id]: score }));
   };
 
-  const handleNext = () => {
-    if (selectedScore === undefined) return;
+  const handleNext = async () => {
+    if (selectedScore === undefined || isSubmitting) return;
     haptics.selection();
     if (isLastQuestion) {
-      onSubmitAnswers(answers);
-      onClose();
-      setCurrentIndex(0);
+      setIsSubmitting(true);
+      try {
+        const res = await (onSubmitAnswers(answers) as unknown);
+        if (res !== false) {
+          onClose();
+          setCurrentIndex(0);
+        }
+      } catch {
+        // Keep modal open on failure so answers are not lost.
+      } finally {
+        setIsSubmitting(false);
+      }
     } else {
       setCurrentIndex((prev) => prev + 1);
     }

@@ -17,7 +17,6 @@ import {
   usePatientsMap,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
-import { practitionerPresenceSocketClient } from "@/services/practitioner-presence-socket";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
@@ -31,12 +30,12 @@ export default function PractitionerDashboardScreen() {
   const {
     data: profile,
     isFetched: isProfileFetched,
-  } = usePractitionerProfile();
-  const { data: consultations } = useConsultations();
+  } = usePractitionerProfile({ enabled: !isGuest });
+  const { data: consultations } = useConsultations({ enabled: !isGuest });
   const offersQuery = useMatchingOffers({
     enabled: !isGuest && profile?.verificationStatus === "VERIFIED",
   });
-  const { data: bankData } = usePayoutBankAccountQuery();
+  const { data: bankData } = usePayoutBankAccountQuery({ enabled: !isGuest });
   const changeAvailabilityMutation = useChangeAvailability();
 
   const verificationBanner: PractitionerVerificationBanner | undefined =
@@ -46,8 +45,8 @@ export default function PractitionerDashboardScreen() {
             status: "UNREGISTERED",
             title: "Profil Mitra Praktisi Belum Lengkap",
             subtitle:
-              "Selesaikan verifikasi e-KTP Didit dan lengkapi data STR/SIP Kemenkes bersama agar akun Anda bisa diverifikasi Admin.",
-            ctaLabel: "Lengkapi Data & Verifikasi Didit",
+              "Selesaikan verifikasi e-KTP dan lengkapi data STR/SIP Kemenkes agar akun Anda dapat diverifikasi.",
+            ctaLabel: "Lengkapi Data & Verifikasi",
             onPress: () => router.push(ROUTES.PRACTITIONER.REGISTER as any),
           }
         : profile.verificationStatus === "PENDING"
@@ -55,7 +54,7 @@ export default function PractitionerDashboardScreen() {
               status: "PENDING",
               title: "Menunggu Verifikasi Admin & e-KTP",
               subtitle:
-                "Pengajuan mitra Anda sedang ditinjau. Pastikan verifikasi e-KTP Didit dan berkas STR/SIP sudah dilengkapi.",
+                "Pengajuan mitra Anda sedang ditinjau. Pastikan verifikasi e-KTP dan berkas STR/SIP sudah dilengkapi.",
               ctaLabel: "Cek Kelengkapan & Verifikasi",
               onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
             }
@@ -64,7 +63,7 @@ export default function PractitionerDashboardScreen() {
                 status: "REJECTED",
                 title: "Pengajuan Mitra Perlu Perbaikan",
                 subtitle:
-                  "Periksa kembali kredensial STR/SIP dan verifikasi e-KTP Didit Anda lalu ajukan ulang.",
+                  "Periksa kembali kredensial STR/SIP dan verifikasi e-KTP Anda lalu ajukan ulang.",
                 ctaLabel: "Perbaiki Profil & Kredensial",
                 onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
               }
@@ -72,26 +71,6 @@ export default function PractitionerDashboardScreen() {
       : undefined;
 
   const isOnline = profile?.availabilityStatus === "AVAILABLE";
-
-  React.useEffect(() => {
-    if (
-      isGuest ||
-      !profile?.id ||
-      profile.verificationStatus !== "VERIFIED" ||
-      !isOnline
-    ) {
-      practitionerPresenceSocketClient.disconnect();
-      return;
-    }
-
-    void practitionerPresenceSocketClient.connect().catch(() => {
-      // Keep dashboard responsive if realtime socket is temporarily unreachable.
-    });
-
-    return () => {
-      practitionerPresenceSocketClient.disconnect();
-    };
-  }, [isGuest, isOnline, profile?.id, profile?.verificationStatus]);
   const doctorName =
     profile?.fullName || user?.email?.split("@")[0] || "Mitra Praktisi";
 
@@ -146,7 +125,7 @@ export default function PractitionerDashboardScreen() {
             "Gagal Mengubah Status",
             err instanceof ApiError
               ? err.message
-              : "Tidak dapat memperbarui status ketersediaan di server.",
+              : "Gagal memperbarui status ketersediaan. Silakan coba lagi.",
           );
         },
       },

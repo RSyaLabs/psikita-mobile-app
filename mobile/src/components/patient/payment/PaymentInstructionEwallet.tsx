@@ -19,6 +19,9 @@ export interface PaymentInstructionEwalletProps {
   walletName?: "ShopeePay" | "DANA" | string;
   amount?: number;
   deadlineText?: string;
+  initialSeconds?: number;
+  onExpire?: () => void;
+  isReady?: boolean;
   onOpenApp: () => void;
   onChangeWallet: () => void;
   onPaid: () => void;
@@ -29,6 +32,9 @@ export function PaymentInstructionEwallet({
   walletName = "ShopeePay",
   amount = 151500,
   deadlineText = "-",
+  initialSeconds,
+  onExpire,
+  isReady = true,
   onOpenApp,
   onChangeWallet,
   onPaid,
@@ -57,7 +63,11 @@ export function PaymentInstructionEwallet({
       >
         <VStack space="md" className="w-full max-w-[640px] md:max-w-[720px] self-center">
           {/* Countdown Timer */}
-          <PaymentCountdownTimer deadlineText={deadlineText} />
+          <PaymentCountdownTimer
+            deadlineText={deadlineText}
+            initialSeconds={initialSeconds}
+            onExpire={onExpire}
+          />
 
           {/* Wallet Summary Card */}
           <Box className="border-2 border-foreground bg-card rounded-2xl p-4 gap-3">
@@ -75,19 +85,14 @@ export function PaymentInstructionEwallet({
 
             {/* Amount Row */}
             <Box className="border-t border-dashed border-border pt-3">
-              <HStack className="justify-between items-center">
-                <VStack space="xs">
-                  <Text size="sm" className="text-muted-foreground font-medium">
-                    Jumlah yang dibayar
-                  </Text>
-                  <Text size="lg" bold className="text-foreground text-xl">
-                    Rp {amount.toLocaleString("id-ID")}
-                  </Text>
-                </VStack>
+              <VStack space="xs">
                 <Text size="sm" className="text-muted-foreground font-medium">
-                  dari server
+                  Jumlah yang dibayar
                 </Text>
-              </HStack>
+                <Text size="lg" bold className="text-foreground text-xl">
+                  Rp {amount.toLocaleString("id-ID")}
+                </Text>
+              </VStack>
             </Box>
           </Box>
 
@@ -127,7 +132,7 @@ export function PaymentInstructionEwallet({
           {/* Warning Tip 1 */}
           <Box className="border border-dashed border-border rounded-xl p-3.5 bg-card">
             <Text size="sm" className="text-foreground leading-relaxed">
-              Kembali dari {walletName} belum berarti pembayaran berhasil. Kami menunggu konfirmasi dari server.
+              Kembali dari {walletName} belum berarti pembayaran berhasil. Tekan Saya Sudah Bayar untuk memeriksa status.
             </Text>
           </Box>
 
@@ -142,6 +147,7 @@ export function PaymentInstructionEwallet({
           <VStack space="xs" className="pt-2">
             <Button
               size="lg"
+              isDisabled={!isReady}
               onPress={() => {
                 haptics.medium();
                 onOpenApp();
@@ -157,6 +163,7 @@ export function PaymentInstructionEwallet({
             <Button
               size="lg"
               variant="outline"
+              isDisabled={!isReady}
               onPress={() => {
                 haptics.medium();
                 onPaid();

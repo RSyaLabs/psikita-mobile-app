@@ -57,6 +57,13 @@ export function useRoomMessages(
         return false;
       }
       if (query.state.status === "error") {
+        const err = query.state.error as { status?: number } | null;
+        if (
+          err?.status === 404 &&
+          consultationStatus?.trim().toUpperCase() === "WAITING"
+        ) {
+          return false;
+        }
         // Back off rather than hammering a failing endpoint, but keep the poller
         // armed so recovery does not require leaving the screen.
         return getJitteredInterval(30000);

@@ -67,14 +67,34 @@ export function CaseAcceptedView({
 
         {/* Step 2 */}
         <View className="flex-row items-center gap-3 p-3.5 border-t border-dashed border-[#999999]">
-          <View className="w-6 h-6 rounded-full border-[2.5px] border-[#222222]" />
-          <Text className="text-[15px] font-bold text-[#222222]">Menunggu pasien membayar</Text>
+          <View
+            className={`w-6 h-6 rounded-full items-center justify-center ${
+              isPaid ? "bg-[#222222]" : "border-[2.5px] border-[#222222]"
+            }`}
+          >
+            {isPaid && <AppIcon icon={Check} size={14} tone="white" />}
+          </View>
+          <Text className="text-[15px] font-bold text-[#222222]">
+            {isPaid ? "Pembayaran pasien telah terkonfirmasi" : "Menunggu pasien membayar"}
+          </Text>
         </View>
 
         {/* Step 3 */}
         <View className="flex-row items-center gap-3 p-3.5 border-t border-dashed border-[#999999]">
-          <View className="w-6 h-6 rounded-full border-[1.5px] border-dashed border-[#777777]" />
-          <Text className="text-[15px] text-[#555555]">Sesi siap dimulai</Text>
+          <View
+            className={`w-6 h-6 rounded-full items-center justify-center ${
+              isPaid
+                ? "border-[2.5px] border-[#222222]"
+                : "border-[1.5px] border-dashed border-[#777777]"
+            }`}
+          />
+          <Text
+            className={`text-[15px] ${
+              isPaid ? "font-bold text-[#222222]" : "text-[#555555]"
+            }`}
+          >
+            Sesi siap dimulai
+          </Text>
         </View>
       </View>
 
@@ -107,7 +127,9 @@ export function CaseAcceptedView({
           </Text>
         </Pressable>
         <Text className="text-sm text-center text-[#555555]">
-          Aktif setelah pembayaran pasien terkonfirmasi.
+          {isPaid
+            ? "Pasien sudah siap di ruang konsultasi."
+            : "Aktif setelah pembayaran pasien terkonfirmasi."}
         </Text>
       </View>
 

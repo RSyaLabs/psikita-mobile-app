@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -16,13 +16,19 @@ import { ArrowLeft } from "lucide-react-native";
 export interface SessionNotesViewProps {
   initialNotes?: string;
   onSaveAndClose: (notes: string) => void;
+  onBack?: () => void;
 }
 
 export function SessionNotesView({
   initialNotes = "",
   onSaveAndClose,
+  onBack,
 }: SessionNotesViewProps) {
   const [notes, setNotes] = useState(initialNotes);
+
+  useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
 
   return (
     <Box className="flex-1 bg-background">
@@ -31,7 +37,7 @@ export function SessionNotesView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali"
-          onPress={() => onSaveAndClose(notes)}
+          onPress={() => (onBack ? onBack() : onSaveAndClose(notes))}
           className="w-11 h-11 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />

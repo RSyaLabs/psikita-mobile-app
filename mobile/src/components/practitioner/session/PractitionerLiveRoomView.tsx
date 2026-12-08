@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import {
   Avatar,
   AvatarFallbackText,
@@ -27,14 +28,16 @@ export interface PractitionerLiveRoomViewProps {
   remainingTime?: string;
   sessionStatusLabel?: string;
   hasAssessmentSent?: boolean;
+  isReadOnly?: boolean;
   messages?: PractitionerLiveRoomMessage[];
-  onSendMessage?: (text: string) => void | Promise<void>;
+  onSendMessage?: (text: string) => boolean | void | Promise<boolean | void>;
   onBack: () => void;
   onOpenContext: () => void;
   onOpenRequestAssessment: () => void;
   onOpenNotes: () => void;
   onViewAssessmentAnswers: () => void;
   onEndSession: () => void;
+  onOpenResult?: () => void;
   onStartVideoCall?: () => void;
 }
 
@@ -43,6 +46,7 @@ export function PractitionerLiveRoomView({
   remainingTime,
   sessionStatusLabel,
   hasAssessmentSent = false,
+  isReadOnly = false,
   messages: propMessages,
   onSendMessage,
   onBack,
@@ -51,28 +55,44 @@ export function PractitionerLiveRoomView({
   onOpenNotes,
   onViewAssessmentAnswers,
   onEndSession,
+  onOpenResult,
   onStartVideoCall,
 }: PractitionerLiveRoomViewProps) {
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const [localMessages, setLocalMessages] = useState<PractitionerLiveRoomMessage[]>([]);
+  const scrollRef = useRef<any>(null);
   const messages = propMessages ?? localMessages;
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed) return;
+    if (!trimmed || isReadOnly || isSending) return;
     if (onSendMessage) {
-      void onSendMessage(trimmed);
+      setIsSending(true);
+      try {
+        const res = await onSendMessage(trimmed);
+        if (res !== false) {
+          setInputText("");
+        }
+      } catch {
+        // Keep unsent message text on error
+      } finally {
+        setIsSending(false);
+      }
     } else {
       setLocalMessages((prev) => [
         ...prev,
         { id: Date.now().toString(), sender: "practitioner", text: trimmed },
       ]);
+      setInputText("");
     }
-    setInputText("");
   };
 
   return (
-    <Box className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1 bg-background"
+    >
       {/* Top Bar Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
@@ -99,14 +119,16 @@ export function PractitionerLiveRoomView({
           </Text>
         </VStack>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Panggilan video"
-          onPress={onStartVideoCall}
-          className="w-11 h-11 border border-border rounded-xl items-center justify-center active:bg-muted"
-        >
-          <Video size={20} color="#262130" />
-        </Pressable>
+        {!isReadOnly && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Panggilan video"
+            onPress={onStartVideoCall}
+            className="w-11 h-11 border border-border rounded-xl items-center justify-center active:bg-muted"
+          >
+            <Video size={20} color="#262130" />
+          </Pressable>
+        )}
       </HStack>
 
       {/* Quick Action Chips */}
@@ -122,16 +144,18 @@ export function PractitionerLiveRoomView({
           </Text>
         </Pressable>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Minta asesmen"
-          onPress={onOpenRequestAssessment}
-          className="min-h-[40px] px-3.5 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
-        >
-          <Text size="sm" bold className="text-foreground">
-            Minta asesmen
-          </Text>
-        </Pressable>
+        {!isReadOnly && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Minta asesmen"
+            onPress={onOpenRequestAssessment}
+            className="min-h-[40px] px-3.5 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
+          >
+            <Text size="sm" bold className="text-foreground">
+              Minta asesmen
+            </Text>
+          </Pressable>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -147,6 +171,8 @@ export function PractitionerLiveRoomView({
 
       {/* Messages Scroll View */}
       <ScrollView
+        ref={scrollRef}
+        onContentSizeChange={() => scrollRef.current?.scrollToEnd?.({ animated: true })}
         className="flex-1 px-4 py-3"
         contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}
@@ -186,39 +212,59 @@ export function PractitionerLiveRoomView({
       </ScrollView>
 
       {/* Input Bar & End Session Button */}
-      <VStack className="p-4 border-t border-border bg-card gap-2.5">
-        <HStack className="items-center gap-2">
-          <Input className="flex-1 h-[52px] rounded-full border border-border bg-background px-4">
-            <InputField
-              placeholder="Tulis pesan..."
-              value={inputText}
-              onChangeText={setInputText}
-              onSubmitEditing={handleSendMessage}
-              returnKeyType="send"
-              className="text-foreground text-sm"
-            />
-          </Input>
+      {isReadOnly ? (
+        <VStack className="p-4 border-t border-border bg-card gap-2.5">
+          <Text size="sm" className="text-muted-foreground text-center">
+            Sesi telah berakhir. Percakapan hanya dapat dibaca.
+          </Text>
+          {onOpenResult && (
+            <Button
+              variant="outline"
+              className="h-11 border border-border rounded-xl"
+              onPress={onOpenResult}
+            >
+              <ButtonText className="text-foreground font-semibold">
+                Lihat / Isi Hasil Konsultasi
+              </ButtonText>
+            </Button>
+          )}
+        </VStack>
+      ) : (
+        <VStack className="p-4 border-t border-border bg-card gap-2.5">
+          <HStack className="items-center gap-2">
+            <Input className="flex-1 h-[52px] rounded-full border border-border bg-background px-4">
+              <InputField
+                placeholder="Tulis pesan..."
+                value={inputText}
+                onChangeText={setInputText}
+                onSubmitEditing={handleSendMessage}
+                returnKeyType="send"
+                className="text-foreground text-sm"
+              />
+            </Input>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Kirim pesan"
-            onPress={handleSendMessage}
-            className="w-12 h-12 rounded-full bg-foreground items-center justify-center active:opacity-80"
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Kirim pesan"
+              disabled={isSending}
+              onPress={handleSendMessage}
+              className="w-12 h-12 rounded-full bg-foreground items-center justify-center active:opacity-80"
+            >
+              <Send size={18} color="#ffffff" />
+            </Pressable>
+          </HStack>
+
+          <Button
+            variant="outline"
+            className="h-11 border border-border rounded-xl"
+            onPress={onEndSession}
           >
-            <Send size={18} color="#ffffff" />
-          </Pressable>
-        </HStack>
-
-        <Button
-          variant="outline"
-          className="h-11 border border-border rounded-xl"
-          onPress={onEndSession}
-        >
-          <ButtonText className="text-foreground font-semibold">
-            Akhiri Sesi
-          </ButtonText>
-        </Button>
-      </VStack>
-    </Box>
+            <ButtonText className="text-foreground font-semibold">
+              Akhiri Sesi
+            </ButtonText>
+          </Button>
+        </VStack>
+      )}
+    </KeyboardAvoidingView>
   );
 }

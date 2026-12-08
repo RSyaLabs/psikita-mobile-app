@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   DailyAvailabilityView,
@@ -20,6 +21,7 @@ import { practitionerService } from "@/api/practitioner.service";
 import { ApiError } from "@/api/client";
 import {
   usePractitionerProfile,
+  useChangeAvailability,
   usePractitionerCompetencyProfile,
   useUpdatePractitionerCompetencyProfile,
   useMyAvatar,
@@ -66,18 +68,22 @@ export default function PractitionerProfileScreen() {
   const [activeView, setActiveView] = useState<ProfileActiveView>(
     (params.view as ProfileActiveView) || "account-hub",
   );
-  const { data: profile, refetch: refetchProfile } = usePractitionerProfile();
+  const { data: profile, refetch: refetchProfile } = usePractitionerProfile({
+    enabled: !isGuest,
+  });
   const { data: competencyData } = usePractitionerCompetencyProfile(
     !isGuest && activeView === "profil-profesional" ? profile?.id : undefined,
   );
   const updateCompetencyMutation = useUpdatePractitionerCompetencyProfile();
-  const { data: avatarData } = useMyAvatar();
-  const { data: consultations } = useConsultations();
+  const { data: avatarData } = useMyAvatar({ enabled: !isGuest });
+  const { data: consultations } = useConsultations({ enabled: !isGuest });
   const { getPatientName } = usePatientsMap(
     (consultations ?? []).map((c) => c.patientId),
   );
-  const { data: bankData } = usePayoutBankAccountQuery();
+  const { data: bankData } = usePayoutBankAccountQuery({ enabled: !isGuest });
   const { user, signOut, setAppRole } = useAuth();
+  const queryClient = useQueryClient();
+  const changeAvailabilityMutation = useChangeAvailability();
   const startPractitionerVerification = useStartPractitionerVerification();
 
   const [selectedDay, setSelectedDay] = useState<string>(
@@ -160,7 +166,7 @@ export default function PractitionerProfileScreen() {
   const persistWeeklySchedules = async (updated: DaySchedule[]) => {
     if (isGuest) {
       setWeeklySchedules(updated);
-      Alert.alert("Sukses", "Jadwal pratinjau berhasil diperbarui.");
+      Alert.alert("Sukses", "Jadwal berhasil diperbarui.");
       return true;
     }
     try {
@@ -182,7 +188,7 @@ export default function PractitionerProfileScreen() {
       haptics.error();
       Alert.alert(
         "Gagal Menyimpan Jadwal",
-        err instanceof ApiError ? err.message : "Tidak dapat memperbarui jadwal ke server.",
+        err instanceof ApiError ? err.message : "Gagal memperbarui jadwal. Silakan coba lagi.",
       );
       return false;
     }
@@ -191,7 +197,7 @@ export default function PractitionerProfileScreen() {
   const handleVerifyCredentials = async () => {
     haptics.selection();
     if (!profile?.id) {
-      Alert.alert("Profil Belum Tersedia", "Profil praktisi belum ditemukan di server.");
+      Alert.alert("Profil Belum Tersedia", "Profil praktisi belum ditemukan.");
       return;
     }
     try {
@@ -314,7 +320,7 @@ export default function PractitionerProfileScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       {activeView === "ketersediaan" && (
         <DailyAvailabilityView
           initialReady={profile?.availabilityStatus === "AVAILABLE"}
@@ -326,11 +332,29 @@ export default function PractitionerProfileScreen() {
           }}
           onSave={async (availability) => {
             const ok = await persistWeeklySchedules(availability.schedules);
-            if (ok) {
-              Alert.alert("Sukses", "Jadwal ketersediaan berhasil disimpan.");
-              setActiveView("account-hub");
+            if (!ok) return false;
+            if (!isGuest && profile?.id) {
+              const targetStatus = availability.isReady ? "AVAILABLE" : "INACTIVE";
+              if (targetStatus !== profile.availabilityStatus) {
+                try {
+                  await changeAvailabilityMutation.mutateAsync({
+                    practitionerId: profile.id,
+                    status: targetStatus,
+                  });
+                } catch (err: unknown) {
+                  Alert.alert(
+                    "Jadwal Tersimpan, Status Gagal Diubah",
+                    err instanceof ApiError
+                      ? err.message
+                      : "Status kesiapan belum dapat diperbarui saat ini.",
+                  );
+                  return false;
+                }
+              }
             }
-            return ok;
+            Alert.alert("Sukses", "Jadwal dan kesiapan berhasil disimpan.");
+            setActiveView("account-hub");
+            return true;
           }}
         />
       )}
@@ -371,8 +395,10 @@ export default function PractitionerProfileScreen() {
             onSaveHours={async ({ dayName, startTime, endTime, isActive, applyToAll }) => {
               const normStart = startTime.replace(".", ":");
               const normEnd = endTime.replace(".", ":");
+              const isWeekday = (day: string) =>
+                day !== "Sabtu" && day !== "Minggu";
               const nextSchedules = weeklySchedules.map((item) =>
-                applyToAll || item.day === dayName
+                (applyToAll && isWeekday(item.day)) || item.day === dayName
                   ? { ...item, hours: `${normStart} - ${normEnd}`, isActive }
                   : item,
               );
@@ -428,7 +454,7 @@ export default function PractitionerProfileScreen() {
               return;
             }
             if (!profile?.id) {
-              Alert.alert("Profil Belum Tersedia", "Profil praktisi belum ditemukan di server.");
+              Alert.alert("Profil Belum Tersedia", "Profil praktisi belum ditemukan.");
               return;
             }
             try {
@@ -436,20 +462,28 @@ export default function PractitionerProfileScreen() {
                 fullNameWithTitle: displayName.trim(),
                 ...(specialties[0] ? { specialization: specialties[0] } : {}),
               });
-              await updateCompetencyMutation
-                .mutateAsync({
+              let competencyFailedMsg: string | null = null;
+              try {
+                await updateCompetencyMutation.mutateAsync({
                   practitionerId: profile.id,
                   dto: {
                     bio: bio.trim(),
                     specialties,
                   },
-                })
-                .catch(() => {});
+                });
+              } catch (compErr: unknown) {
+                competencyFailedMsg =
+                  compErr instanceof ApiError
+                    ? compErr.message
+                    : "Sebagian detail kompetensi belum tersimpan.";
+              }
               await refetchProfile();
               haptics.success();
               Alert.alert(
-                "Profil Disimpan",
-                `Profil profesional ${displayName} berhasil diperbarui.`,
+                competencyFailedMsg ? "Profil Tersimpan Sebagian" : "Profil Disimpan",
+                competencyFailedMsg
+                  ? `Nama profil diperbarui, namun bio/spesialisasi gagal disimpan: ${competencyFailedMsg}`
+                  : `Profil profesional ${displayName} berhasil diperbarui.`,
               );
               setActiveView("account-hub");
             } catch (err: unknown) {
@@ -509,7 +543,11 @@ export default function PractitionerProfileScreen() {
             strExpiryDate={
               profile?.verificationStatus === "VERIFIED"
                 ? "Terverifikasi"
-                : profile?.verificationStatus || "-"
+                : profile?.verificationStatus === "PENDING"
+                  ? "Menunggu Verifikasi"
+                  : profile?.verificationStatus === "REJECTED"
+                    ? "Perlu Perbaikan"
+                    : "-"
             }
             isReady={profile?.availabilityStatus === "AVAILABLE"}
             bankStatus={bankStatusText}
@@ -528,6 +566,7 @@ export default function PractitionerProfileScreen() {
               )
             }
             onSwitchToPatientView={() => {
+              queryClient.clear();
               setAppRole?.("patient");
               router.replace(ROUTES.PATIENT.DASHBOARD);
             }}

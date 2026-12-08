@@ -21,7 +21,11 @@ import { buildQrCodeMatrixPath, isQrImageUri } from "@/utils/qr-code";
 export interface PaymentInstructionQRISProps {
   amount?: number;
   qrCodeUrl?: string;
+  qrString?: string;
   deadlineText?: string;
+  initialSeconds?: number;
+  onExpire?: () => void;
+  isReady?: boolean;
   onPaid: () => void;
   onChangeMethod: () => void;
   onBack?: () => void;
@@ -30,14 +34,23 @@ export interface PaymentInstructionQRISProps {
 export function PaymentInstructionQRIS({
   amount = 151050,
   qrCodeUrl,
+  qrString,
   deadlineText = "-",
+  initialSeconds,
+  onExpire,
+  isReady = true,
   onPaid,
   onChangeMethod,
   onBack,
 }: PaymentInstructionQRISProps) {
   const [saved, setSaved] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setImageLoadFailed(false);
+  }, [qrCodeUrl]);
 
   useEffect(() => {
     return () => {
@@ -45,19 +58,23 @@ export function PaymentInstructionQRIS({
     };
   }, []);
 
-  const qrMatrix = useMemo(() => buildQrCodeMatrixPath(qrCodeUrl), [qrCodeUrl]);
-  const hasImageUri = isQrImageUri(qrCodeUrl);
+  const qrMatrix = useMemo(
+    () => buildQrCodeMatrixPath(qrString) || buildQrCodeMatrixPath(qrCodeUrl),
+    [qrCodeUrl, qrString],
+  );
+  const hasImageUri = !imageLoadFailed && isQrImageUri(qrCodeUrl);
+  const hasQrPayload = Boolean(qrMatrix || hasImageUri);
   const qrSize = zoomed ? 236 : 176;
 
   const handleSaveQR = () => {
+    const shareTarget = qrString || qrCodeUrl;
+    if (!shareTarget) return;
     haptics.success();
-    if (qrCodeUrl) {
-      void Share.share(
-        hasImageUri
-          ? { message: qrCodeUrl, url: qrCodeUrl }
-          : { message: qrCodeUrl },
-      ).catch(() => {});
-    }
+    void Share.share(
+      hasImageUri && qrCodeUrl
+        ? { message: qrCodeUrl, url: qrCodeUrl }
+        : { message: shareTarget },
+    ).catch(() => {});
     setSaved(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setSaved(false), 2500);
@@ -91,7 +108,11 @@ export function PaymentInstructionQRIS({
       >
         <VStack space="md" className="w-full max-w-[640px] md:max-w-[720px] self-center">
           {/* Countdown Timer */}
-          <PaymentCountdownTimer deadlineText={deadlineText} />
+          <PaymentCountdownTimer
+            deadlineText={deadlineText}
+            initialSeconds={initialSeconds}
+            onExpire={onExpire}
+          />
 
           {/* QRIS Card */}
           <Box className="border-2 border-foreground bg-card rounded-2xl p-4 items-center gap-3">
@@ -108,7 +129,7 @@ export function PaymentInstructionQRIS({
               className={`${
                 zoomed ? "w-[280px] h-[280px]" : "w-[220px] h-[220px]"
               } border-2 border-dashed border-border rounded-2xl ${
-                qrMatrix || hasImageUri ? "bg-white" : "bg-muted/40"
+                hasQrPayload ? "bg-white" : "bg-muted/40"
               } items-center justify-center p-3 overflow-hidden`}
             >
               {qrMatrix ? (
@@ -131,20 +152,23 @@ export function PaymentInstructionQRIS({
                 <Image
                   source={{ uri: qrCodeUrl }}
                   alt="Kode QRIS Pembayaran"
+                  onError={() => setImageLoadFailed(true)}
                   className={zoomed ? "w-[240px] h-[240px]" : "w-[180px] h-[180px]"}
                   resizeMode="contain"
                 />
               ) : (
                 <>
-                  <QrCode size={zoomed ? 160 : 120} color="#4A3B6B" />
+                  <QrCode size={zoomed ? 120 : 96} color="#4A3B6B" />
                   <Text size="sm" className="text-center text-muted-foreground mt-2 font-medium">
-                    Dibuat khusus untuk pesanan ini
+                    {!isReady
+                      ? "Dibuat khusus untuk pesanan ini..."
+                      : "Kode QR belum tersedia untuk kanal ini"}
                   </Text>
                 </>
               )}
             </Box>
 
-            {qrMatrix || hasImageUri ? (
+            {hasQrPayload ? (
               <Text size="sm" className="text-center text-muted-foreground font-medium">
                 Scan kode QR dengan aplikasi bank atau e-wallet
               </Text>
@@ -153,10 +177,11 @@ export function PaymentInstructionQRIS({
             {/* QR Actions */}
             <HStack space="xs" className="w-full">
               <Pressable
+                disabled={!hasQrPayload}
                 onPress={handleSaveQR}
                 accessibilityRole="button"
                 accessibilityLabel="Simpan gambar QR"
-                className="flex-1 h-[44px] border border-border rounded-xl bg-card items-center justify-center flex-row gap-1.5 active:opacity-80"
+                className={`flex-1 h-[44px] border border-border rounded-xl bg-card items-center justify-center flex-row gap-1.5 active:opacity-80 ${!hasQrPayload ? "opacity-50" : ""}`}
               >
                 {saved ? (
                   <>
@@ -190,19 +215,14 @@ export function PaymentInstructionQRIS({
 
             {/* Amount Row */}
             <Box className="w-full border-t border-dashed border-border pt-3">
-              <HStack className="justify-between items-center">
-                <VStack space="xs">
-                  <Text size="sm" className="text-muted-foreground font-medium">
-                    Jumlah yang dibayar
-                  </Text>
-                  <Text size="lg" bold className="text-foreground text-xl">
-                    Rp {amount.toLocaleString("id-ID")}
-                  </Text>
-                </VStack>
+              <VStack space="xs">
                 <Text size="sm" className="text-muted-foreground font-medium">
-                  dari server
+                  Jumlah yang dibayar
                 </Text>
-              </HStack>
+                <Text size="lg" bold className="text-foreground text-xl">
+                  Rp {amount.toLocaleString("id-ID")}
+                </Text>
+              </VStack>
             </Box>
           </Box>
 
@@ -243,6 +263,7 @@ export function PaymentInstructionQRIS({
           <VStack space="xs" className="pt-2">
             <Button
               size="lg"
+              isDisabled={!isReady}
               onPress={() => {
                 haptics.medium();
                 onPaid();

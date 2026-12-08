@@ -157,7 +157,19 @@ export function useConsultationLifecycle(
 
     const intervalId = setInterval(() => {
       if (stopped) return;
-      void consultationService.heartbeat(normalizedId).catch(() => {});
+      void consultationService
+        .heartbeat(normalizedId)
+        .then((res: unknown) => {
+          if (stopped || !res || typeof res !== "object") return;
+          const nextStatus = (res as { status?: unknown }).status;
+          if (nextStatus === "FINISHED" || nextStatus === "CANCELLED") {
+            queryClient.invalidateQueries({
+              queryKey: queryKeys.consultations.detail(normalizedId),
+            });
+            queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
+          }
+        })
+        .catch(() => {});
     }, 25000);
 
     return () => {
@@ -272,6 +284,8 @@ export function useSubmitConsultationResult() {
         queryKey: queryKeys.consultations.detail(updated.id),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.practitioner.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.payout.all });
+      queryClient.invalidateQueries({ queryKey: ["careEpisodes"] });
     },
   });
 }
@@ -281,10 +295,12 @@ export function useSubmitConsultationResult() {
  */
 export function useConsultations<T = ConsultationResponseDto[]>(options?: {
   select?: (data: ConsultationResponseDto[]) => T;
+  enabled?: boolean;
 }) {
   return useQuery({
     queryKey: queryKeys.consultations.list(),
     queryFn: ({ signal }) => consultationService.getConsultations(undefined, signal),
+    enabled: options?.enabled ?? true,
     select: options?.select,
   });
 }

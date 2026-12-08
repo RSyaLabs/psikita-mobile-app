@@ -56,7 +56,7 @@ export default function CommunityDetailScreen() {
         },
         onError: () => {
           haptics.error();
-          Alert.alert("Gagal Mengirim Balasan", "Balasan Anda belum terkirim ke server.");
+          Alert.alert("Gagal Mengirim Balasan", "Balasan Anda belum terkirim. Silakan coba lagi.");
         },
       },
     );

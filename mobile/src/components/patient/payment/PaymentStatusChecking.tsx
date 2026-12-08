@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { RefreshCw } from "lucide-react-native";
+import { ArrowLeft, RefreshCw } from "lucide-react-native";
 import { Animated, Easing } from "react-native";
 import {
   Box,
@@ -18,12 +18,14 @@ import { haptics } from "@/utils/haptics";
 export interface PaymentStatusCheckingProps {
   onCheckStatus: () => void;
   onViewInvoice: () => void;
+  onBack?: () => void;
   isChecking?: boolean;
 }
 
 export function PaymentStatusChecking({
   onCheckStatus,
   onViewInvoice,
+  onBack,
   isChecking = false,
 }: PaymentStatusCheckingProps) {
   const spinValue = useRef(new Animated.Value(0)).current;
@@ -48,6 +50,21 @@ export function PaymentStatusChecking({
 
   return (
     <Box className="flex-1 bg-background">
+      {onBack && (
+        <Box className="bg-card px-5 py-3.5 border-b border-border flex-row items-center gap-3">
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali ke instruksi pembayaran"
+            className="p-1 -ml-1"
+          >
+            <ArrowLeft size={22} color="#262130" />
+          </Pressable>
+          <Heading level={1} size="md" bold className="text-foreground text-lg">
+            Status pembayaran
+          </Heading>
+        </Box>
+      )}
       <ScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}

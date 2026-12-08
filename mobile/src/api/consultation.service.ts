@@ -179,6 +179,33 @@ const messageSchema = z.object({
   updatedAt: z.string().min(1),
 });
 
+function resolveMessageSenderRole(
+  message: z.infer<typeof messageSchema>,
+): MessageResponseDto["senderRole"] {
+  if (message.senderRole) return message.senderRole;
+  const metaRole = message.metadata?.senderRole;
+  if (metaRole === "PATIENT" || metaRole === "PRACTITIONER" || metaRole === "SYSTEM") {
+    return metaRole;
+  }
+  return "UNKNOWN";
+}
+
+function resolveMessageContentType(
+  message: z.infer<typeof messageSchema>,
+): MessageResponseDto["contentType"] {
+  if (message.contentType) return message.contentType;
+  const metaType = message.metadata?.contentType;
+  if (
+    metaType === "TEXT" ||
+    metaType === "IMAGE" ||
+    metaType === "DOCUMENT" ||
+    metaType === "AUDIO"
+  ) {
+    return metaType;
+  }
+  return "UNKNOWN";
+}
+
 function messageAdapter(expectedRoomId: string) {
   return (value: unknown): MessageResponseDto => {
     const message = messageSchema.parse(value);
@@ -189,9 +216,9 @@ function messageAdapter(expectedRoomId: string) {
       id: message.id,
       roomId: message.roomId,
       senderId: message.senderId,
-      senderRole: message.senderRole ?? "UNKNOWN",
+      senderRole: resolveMessageSenderRole(message),
       content: message.ciphertext,
-      contentType: message.contentType ?? "UNKNOWN",
+      contentType: resolveMessageContentType(message),
       createdAt: message.createdAt,
     };
   };
@@ -567,10 +594,19 @@ export const consultationService = {
         after: params?.after,
       },
     );
-    return apiRequest<PaginatedResult<MessageResponseDto>>(path, {
+    const pageResult = await apiRequest<PaginatedResult<MessageResponseDto>>(path, {
       adapter: paginatedAdapter(messageAdapter(normalizedRoomId)),
       signal,
     });
+    return {
+      ...pageResult,
+      data: [...pageResult.data].sort((a, b) => {
+        const ta = Date.parse(a.createdAt);
+        const tb = Date.parse(b.createdAt);
+        if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
+        return a.createdAt.localeCompare(b.createdAt);
+      }),
+    };
   },
 
   async getConsultations(
@@ -606,10 +642,16 @@ export const consultationService = {
         : "/consultations";
     const response = await apiRequest<unknown>(query, { signal, adapter: (v) => v });
     if (Array.isArray(response)) {
-      return response.map((item) => consultationAdapter(undefined, undefined, false)(item));
+      return sortConsultationsNewestFirst(
+        response.map((item) => consultationAdapter(undefined, undefined, false)(item)),
+      );
     }
     if (isRecord(response) && Array.isArray((response as any).data)) {
-      return (response as any).data.map((item: unknown) => consultationAdapter(undefined, undefined, false)(item));
+      return sortConsultationsNewestFirst(
+        (response as any).data.map((item: unknown) =>
+          consultationAdapter(undefined, undefined, false)(item),
+        ),
+      );
     }
     return [];
   },
@@ -631,12 +673,14 @@ export const consultationService = {
         : isRecord(response) && Array.isArray((response as any).data)
           ? (response as any).data
           : [];
-    return rawList.map((item: unknown) => {
-      if (isRecord(item) && Array.isArray(item.participants)) {
-        return consultationAdapter(undefined, undefined, false)(item);
-      }
-      return patientConsultationItemAdapter(item);
-    });
+    return sortConsultationsNewestFirst(
+      rawList.map((item: unknown) => {
+        if (isRecord(item) && Array.isArray(item.participants)) {
+          return consultationAdapter(undefined, undefined, false)(item);
+        }
+        return patientConsultationItemAdapter(item);
+      }),
+    );
   },
 
   async getById(
@@ -710,5 +754,33 @@ export const consultationService = {
     return messageAdapter(normalizedRoomId)(raw);
   },
 };
+
+function compareConsultationsNewestFirst(
+  a: ConsultationResponseDto,
+  b: ConsultationResponseDto,
+): number {
+  const ta = a.createdAt ? Date.parse(a.createdAt) : Number.NaN;
+  const tb = b.createdAt ? Date.parse(b.createdAt) : Number.NaN;
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) {
+    return tb - ta;
+  }
+  return b.id.localeCompare(a.id);
+}
+
+export function sortConsultationsNewestFirst(
+  list: readonly ConsultationResponseDto[],
+): ConsultationResponseDto[] {
+  return [...list].sort(compareConsultationsNewestFirst);
+}
+
+export function selectLatestActiveConsultation(
+  list: readonly ConsultationResponseDto[],
+): ConsultationResponseDto | undefined {
+  const sorted = sortConsultationsNewestFirst(list);
+  return (
+    sorted.find((c) => c.status === "ACTIVE") ??
+    sorted.find((c) => c.status === "WAITING")
+  );
+}
 
 export type { CreateConsultationDto };

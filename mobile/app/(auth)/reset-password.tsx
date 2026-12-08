@@ -166,7 +166,7 @@ export default function ResetPasswordScreen() {
           setErrorMsg(err.message || "Gagal memverifikasi kode OTP.");
         }
       } else {
-        setErrorMsg("Terjadi kendala jaringan saat menghubungi server.");
+        setErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     } finally {
       setIsSubmitting(false);
@@ -196,6 +196,7 @@ export default function ResetPasswordScreen() {
         await authService.resetPassword(params.token, newPassword);
       } else {
         await authService.updatePassword({ newPassword });
+        await setAuthTokens(null);
       }
       haptics.success();
       setStep("success");

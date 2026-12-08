@@ -87,7 +87,7 @@ export default function SessionSummaryScreen() {
       ? mappedCarePlan
       : carePlan?.goals && carePlan.goals.length > 0
         ? carePlan.goals
-        : ["Belum ada tugas perawatan lanjutan yang ditetapkan."];
+        : [];
 
   const handleBackToHome = () => {
     haptics.light();
@@ -135,6 +135,7 @@ export default function SessionSummaryScreen() {
           practitionerName={practitionerName}
           doctorNotes={doctorAdvice}
           carePlanItems={carePlanList}
+          showFollowUpSection={Boolean(matchingFollowUp) || isGuest}
           followUpDeadline={
             matchingFollowUp?.recommendedIntervalDays
               ? `Dalam ${matchingFollowUp.recommendedIntervalDays} hari ke depan`

@@ -19,11 +19,11 @@ import {
   useConsultations,
   useActiveConsultation,
   useAssignConsultationAssessment,
+  useConsultationAssessments,
   useConsultationLifecycle,
   useConsultationNotes,
   useConsultationTriageHistory,
   useCreateSoapNote,
-  useJoinConsultation,
   useRoomMessages,
   useRoomRealtimeSync,
   useSendRoomMessage,
@@ -69,8 +69,13 @@ export default function PractitionerChatScreen() {
       setActiveView(params.view);
     } else if (paramId) {
       setActiveView("room");
+    } else {
+      setActiveView("lobby");
+      if (!isGuest) {
+        setConsultationId("");
+      }
     }
-  }, [params.view, paramId]);
+  }, [isGuest, params.view, paramId]);
 
   useEffect(() => {
     if (paramId) {
@@ -78,7 +83,7 @@ export default function PractitionerChatScreen() {
     }
   }, [paramId]);
 
-  const consultationsQuery = useConsultations();
+  const consultationsQuery = useConsultations({ enabled: !isGuest });
   const { getPatientName } = usePatientsMap(
     (consultationsQuery.data ?? []).map((c) => c.patientId),
   );
@@ -92,26 +97,42 @@ export default function PractitionerChatScreen() {
     "";
   const activeConsultation = useActiveConsultation(activeConsultationId || undefined);
   const activeContext = activeConsultation.context;
+  const isInSessionScreen =
+    !isGuest &&
+    activeView !== "lobby" &&
+    activeView !== "disconnected" &&
+    Boolean(activeContext?.consultationId);
   useConsultationLifecycle(
     activeContext?.consultationId,
     activeContext?.status,
-    !isGuest && activeView === "room" && Boolean(activeContext?.consultationId),
+    isInSessionScreen,
   );
   const activePatientId = activeConsultation.data?.patientId ?? activeContext?.patientId;
   const { data: currentPatient } = usePatient(activePatientId);
   const psychometricInstruments = usePsychometricInstruments();
-  const messagesQuery = useRoomMessages(activeContext?.roomId, activeContext?.status);
-  useRoomRealtimeSync(activeContext?.roomId, activeContext?.status);
+  const isRoomActive = activeView !== "lobby";
+  const messagesQuery = useRoomMessages(
+    isRoomActive ? activeContext?.roomId : undefined,
+    activeContext?.status,
+  );
+  useRoomRealtimeSync(
+    isRoomActive ? activeContext?.roomId : undefined,
+    activeContext?.status,
+  );
   const sendMessageMutation = useSendRoomMessage();
   const notesQuery = useConsultationNotes(activeConsultationId);
+  const assessmentsQuery = useConsultationAssessments(activeConsultationId, {
+    enabled: !isGuest && Boolean(activeConsultationId),
+  });
   const triageHistoryQuery = useConsultationTriageHistory(activeConsultationId, {
     enabled: !isGuest && Boolean(activeConsultationId),
   });
   const latestTriage = triageHistoryQuery.data?.[0];
   const soapMutation = useCreateSoapNote();
-  const joinMutation = useJoinConsultation();
   const assignAssessmentMutation = useAssignConsultationAssessment();
   const [assessmentSent, setAssessmentSent] = useState(false);
+  const [notesDraft, setNotesDraft] = useState<string>("");
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [guestMessages, setGuestMessages] = useState<
     Array<{ id: string; sender: "practitioner" | "patient"; text: string }>
   >([]);
@@ -119,6 +140,30 @@ export default function PractitionerChatScreen() {
   const activeListItem = consultationsQuery.data?.find(
     (c) => c.id === activeConsultationId,
   );
+  const effectiveStatus = activeContext?.status || activeConsultation.data?.status || activeListItem?.status;
+  const isRoomReadOnly =
+    !isGuest && (effectiveStatus === "FINISHED" || effectiveStatus === "CANCELLED");
+  const latestAssessment =
+    assessmentsQuery.data?.find((a) => a.status === "COMPLETED") ??
+    assessmentsQuery.data?.[0];
+  const latestNote = notesQuery.data?.[notesQuery.data.length - 1];
+
+  useEffect(() => {
+    setNotesDraft(latestNote?.soap?.subjective || "");
+  }, [activeConsultationId, latestNote?.id, latestNote?.soap?.subjective]);
+
+  useEffect(() => {
+    if (
+      isGuest ||
+      effectiveStatus !== "ACTIVE" ||
+      (activeView !== "room" && activeView !== "end-session")
+    ) {
+      return;
+    }
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [activeView, effectiveStatus, isGuest]);
+
   const currentPatientName =
     currentPatient?.fullName ||
     getPatientName(activePatientId, activeListItem?.patientName) ||
@@ -159,7 +204,7 @@ export default function PractitionerChatScreen() {
       const startMs = new Date(c.startedAt).getTime();
       if (!Number.isNaN(startMs)) {
         const totalSec = durationMin * 60;
-        const elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+        const elapsedSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
         const remSec = Math.max(0, totalSec - elapsedSec);
         const fmt = (sec: number) => {
           const m = Math.floor(sec / 60);
@@ -178,7 +223,7 @@ export default function PractitionerChatScreen() {
       elapsed: "-",
       remaining: `${durationMin}:00`,
     };
-  }, [activeConsultation.data, activeListItem]);
+  }, [activeConsultation.data, activeListItem, nowMs]);
 
   const pendingResultSummary = React.useMemo(() => {
     const item = (consultationsQuery.data ?? []).find((c) => {
@@ -245,8 +290,13 @@ export default function PractitionerChatScreen() {
         id: c.id,
         patientName: getPatientName(c.patientId, c.patientName),
         timeLabel,
-        statusLabel: c.status === "CANCELLED" ? "Dibatalkan" : "Selesai",
-        filter: "completed",
+        statusLabel:
+          c.status === "CANCELLED"
+            ? "Dibatalkan"
+            : needsResult
+              ? "Perlu isi hasil"
+              : "Selesai",
+        filter: needsResult ? "today" : "completed",
         actionType: needsResult ? "result" : "session",
       };
     });
@@ -256,10 +306,6 @@ export default function PractitionerChatScreen() {
     haptics.light();
     setConsultationId(id);
     setActiveView("room");
-    const target = (consultationsQuery.data ?? []).find((c) => c.id === id);
-    if (!isGuest && target?.status === "WAITING") {
-      joinMutation.mutate(id);
-    }
   };
 
   const handleCompleteResult = (id: string) => {
@@ -271,8 +317,15 @@ export default function PractitionerChatScreen() {
   };
 
   const handleSaveNotes = async (notesText: string) => {
+    setNotesDraft(notesText);
     if (isGuest) {
       haptics.light();
+      setActiveView("room");
+      return;
+    }
+
+    const trimmed = notesText.trim();
+    if (!trimmed) {
       setActiveView("room");
       return;
     }
@@ -288,7 +341,7 @@ export default function PractitionerChatScreen() {
       await soapMutation.mutateAsync({
         context,
         dto: {
-          subjective: notesText.trim() || "Catatan sesi berlangsung",
+          subjective: trimmed,
           objective: "Observasi klinis dalam sesi",
           assessment: "Dalam evaluasi",
           plan: "Tindak lanjut sesuai rencana sesi",
@@ -302,13 +355,13 @@ export default function PractitionerChatScreen() {
         "Gagal Menyimpan Catatan",
         err instanceof ApiError
           ? err.message
-          : "Catatan klinis belum tersimpan ke server.",
+          : "Catatan klinis gagal disimpan. Silakan coba lagi.",
       );
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <Box className="flex-1">
         {activeView === "lobby" && (
           <PractitionerSessionLobbyView
@@ -324,23 +377,31 @@ export default function PractitionerChatScreen() {
           <PractitionerLiveRoomView
             patientName={currentPatientName}
             sessionStatusLabel={sessionTiming.statusLabel}
-            hasAssessmentSent={assessmentSent}
+            hasAssessmentSent={assessmentSent || Boolean(assessmentsQuery.data?.length)}
+            isReadOnly={isRoomReadOnly}
             messages={
               isGuest
                 ? guestMessages
                 : (messagesQuery.data ?? []).map((m) => ({
                     id: m.id,
-                    sender: m.senderRole === "PATIENT" ? "patient" : "practitioner",
+                    sender:
+                      m.senderRole === "PATIENT" ||
+                      (m.senderRole === "UNKNOWN" &&
+                        Boolean(activePatientId) &&
+                        m.senderId === activePatientId)
+                        ? "patient"
+                        : "practitioner",
                     text: m.content,
                   }))
             }
             onSendMessage={async (text) => {
+              if (isRoomReadOnly) return false;
               if (isGuest) {
                 setGuestMessages((prev) => [
                   ...prev,
                   { id: `msg-${Date.now()}`, sender: "practitioner", text },
                 ]);
-                return;
+                return true;
               }
               if (!activeContext?.roomId) {
                 haptics.error();
@@ -348,7 +409,7 @@ export default function PractitionerChatScreen() {
                   "Ruang Sesi Belum Aktif",
                   "Masuk melalui jadwal atau konsultasi aktif untuk mengirim pesan ke pasien.",
                 );
-                return;
+                return false;
               }
               try {
                 await sendMessageMutation.mutateAsync({
@@ -356,22 +417,28 @@ export default function PractitionerChatScreen() {
                   dto: { content: text, senderRole: "PRACTITIONER" },
                 });
                 haptics.light();
+                return true;
               } catch (err: unknown) {
                 haptics.error();
                 Alert.alert(
                   "Gagal Mengirim Pesan",
                   err instanceof ApiError
                     ? err.message
-                    : "Pesan belum dapat dikirim ke server.",
+                    : "Pesan gagal dikirim. Silakan coba lagi.",
                 );
+                return false;
               }
             }}
-            onBack={() => setActiveView("lobby")}
+            onBack={() => {
+              setActiveView("lobby");
+              if (!isGuest) setConsultationId("");
+            }}
             onOpenContext={() => setActiveView("context")}
             onOpenRequestAssessment={() => setActiveView("request-assessment")}
             onOpenNotes={() => setActiveView("notes")}
             onViewAssessmentAnswers={() => setActiveView("assessment-answers")}
             onEndSession={() => setActiveView("end-session")}
+            onOpenResult={() => handleCompleteResult(activeConsultationId)}
             onStartVideoCall={() => {
               haptics.light();
               Alert.alert(
@@ -387,16 +454,14 @@ export default function PractitionerChatScreen() {
             patientName={currentPatientName}
             patientBio={patientBioText}
             chiefComplaint={
-              notesQuery.data?.[0]?.soap?.subjective ||
-              (latestTriage
-                ? `Skrining pra-sesi ${latestTriage.questionnaireType} (skor ${latestTriage.score}, level ${latestTriage.level})`
-                : undefined)
+              latestTriage
+                ? `Skrining pra-sesi ${latestTriage.questionnaireType} (skor ${latestTriage.score}, tingkat ${latestTriage.level})`
+                : latestNote?.soap?.subjective
             }
             functionalImpact={
-              notesQuery.data?.[0]?.soap?.objective ||
-              (latestTriage
-                ? `Disposisi: ${latestTriage.disposition}${latestTriage.hasRedFlags ? " · Terdeteksi red flag" : " · Tanpa red flag"}`
-                : undefined)
+              latestTriage
+                ? `Disposisi: ${latestTriage.disposition}${latestTriage.hasRedFlags ? " · Terdeteksi tanda perhatian" : " · Tanpa tanda bahaya"}`
+                : undefined
             }
             urgencyLevel={
               latestTriage
@@ -504,14 +569,62 @@ export default function PractitionerChatScreen() {
         {activeView === "assessment-answers" && (
           <AssessmentAnswersView
             patientName={currentPatientName}
-            onTransferToNotes={() => setActiveView("notes")}
+            instrumentName={
+              latestAssessment
+                ? `${latestAssessment.typeCode} (v${latestAssessment.typeVersion})`
+                : undefined
+            }
+            completionTime={
+              latestAssessment?.completedAt
+                ? new Date(latestAssessment.completedAt).toLocaleString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : latestAssessment
+                  ? "Menunggu pasien mengisi"
+                  : "-"
+            }
+            totalScore={
+              typeof latestAssessment?.totalScore === "number"
+                ? String(latestAssessment.totalScore)
+                : "-"
+            }
+            interpretation={
+              latestAssessment
+                ? latestAssessment.status === "COMPLETED"
+                  ? latestAssessment.hasRedFlags
+                    ? "Terdeteksi tanda perlu perhatian khusus"
+                    : "Asesmen telah diselesaikan pasien"
+                  : "Menunggu jawaban pasien"
+                : "Belum tersedia"
+            }
+            onTransferToNotes={() => {
+              if (latestAssessment) {
+                const summaryLine = `[Asesmen ${latestAssessment.typeCode}] Skor: ${
+                  typeof latestAssessment.totalScore === "number"
+                    ? latestAssessment.totalScore
+                    : "-"
+                }${latestAssessment.hasRedFlags ? " (Perlu perhatian)" : ""}`;
+                setNotesDraft((prev) =>
+                  prev.includes(summaryLine)
+                    ? prev
+                    : prev
+                      ? `${prev}\n${summaryLine}`
+                      : summaryLine,
+                );
+              }
+              setActiveView("notes");
+            }}
             onBack={() => setActiveView("room")}
           />
         )}
 
         {activeView === "notes" && (
           <SessionNotesView
-            initialNotes={notesQuery.data?.[0]?.soap?.subjective || ""}
+            initialNotes={notesDraft || latestNote?.soap?.subjective || ""}
+            onBack={() => setActiveView("room")}
             onSaveAndClose={(notesText) => {
               void handleSaveNotes(notesText);
             }}

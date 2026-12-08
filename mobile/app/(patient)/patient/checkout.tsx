@@ -27,6 +27,7 @@ import { safeNavigateBack } from "@/utils/navigation";
 import {
   paymentService,
   createBillingOrderIdempotencyKey,
+  extractBillingGatewayChannelCode,
   mapPaymentChannelsToMethodGroups,
   toBillingGatewayChannelKey,
 } from "@/api/payment.service";
@@ -87,8 +88,15 @@ export default function CheckoutScreen() {
 
   const { data: remoteDoctor } = usePractitioner(doctorId);
   const paymentContextQuery = useValidatedServerPaymentContext(consultationId);
-  const serverContext = paymentContextQuery?.context;
-  const billingOrder = paymentContextQuery?.billingOrder;
+  const rawBillingOrder = paymentContextQuery?.billingOrder ?? null;
+  const matchesCurrentOrderType =
+    !rawBillingOrder ||
+    !rawBillingOrder.orderType ||
+    rawBillingOrder.orderType === orderType;
+  const billingOrder = matchesCurrentOrderType ? rawBillingOrder : null;
+  const serverContext = matchesCurrentOrderType
+    ? paymentContextQuery?.context
+    : undefined;
   const isContextLoading = paymentContextQuery?.isLoading ?? false;
   const isContextFetching = paymentContextQuery?.isFetching ?? false;
   const isContextError = paymentContextQuery?.isError ?? false;
@@ -99,6 +107,28 @@ export default function CheckoutScreen() {
   const [selectedMethod, setSelectedMethod] = useState<string>("VA_BCA");
   const [selectedItem, setSelectedItem] = useState<PaymentMethodItemDto | null>(null);
   const [isCreatingOrder, setIsCreatingOrder] = useState<boolean>(false);
+
+  const isLockedOrderExpired = Boolean(
+    !isSimulation &&
+      billingOrder &&
+      (billingOrder.paymentStatus === "EXPIRED" ||
+        billingOrder.paymentStatus === "FAILED" ||
+        billingOrder.paymentStatus === "CANCELLED"),
+  );
+  const isOrderPastDeadline = Boolean(
+    !isSimulation &&
+      billingOrder &&
+      billingOrder.paymentStatus === "PENDING" &&
+      billingOrder.expiresAt &&
+      Number.isFinite(Date.parse(billingOrder.expiresAt)) &&
+      Date.parse(billingOrder.expiresAt) < Date.now(),
+  );
+  const lockedActiveChannel =
+    !isSimulation &&
+    billingOrder?.paymentId &&
+    billingOrder.paymentStatus === "PENDING"
+      ? extractBillingGatewayChannelCode(billingOrder.gatewayChannel)
+      : undefined;
 
   const basePrice =
     billingOrder?.grossAmount ??
@@ -161,16 +191,32 @@ export default function CheckoutScreen() {
         !consultationId &&
         !serverContext));
 
+  const lockedMethodItem = React.useMemo(
+    () =>
+      lockedActiveChannel
+        ? resolvedMethodGroups
+            ?.flatMap((g) => g.methods)
+            .find(
+              (m) =>
+                m.key === lockedActiveChannel ||
+                m.channelCode?.toLowerCase() === lockedActiveChannel.toLowerCase(),
+            ) ?? null
+        : null,
+    [lockedActiveChannel, resolvedMethodGroups],
+  );
   const resolvedMethodItem =
+    lockedMethodItem ??
     selectedItem ??
     resolvedMethodGroups
       ?.flatMap((g) => g.methods)
       .find((m) => m.available) ??
     null;
-  const resolvedGatewayChannel = toBillingGatewayChannelKey(
-    resolvedMethodItem?.key || resolvedMethodItem?.channelCode || selectedMethod || "VA_BCA",
-    resolvedMethodItem?.methodType,
-  );
+  const resolvedGatewayChannel =
+    lockedActiveChannel ||
+    toBillingGatewayChannelKey(
+      resolvedMethodItem?.key || resolvedMethodItem?.channelCode || selectedMethod || "VA_BCA",
+      resolvedMethodItem?.methodType,
+    );
 
   const effectiveDiscount = billingOrder?.discountAmount ?? promoDiscount;
   const adminFee =
@@ -238,6 +284,20 @@ export default function CheckoutScreen() {
     haptics.selection();
   };
 
+  const isOrderPaid =
+    !isSimulation &&
+    orderType === "INITIAL" &&
+    billingOrder?.paymentStatus === "PAID";
+  const isOrderExpired = isLockedOrderExpired;
+
+  React.useEffect(() => {
+    if (!isOrderPaid || !consultationId) return;
+    router.replace({
+      pathname: ROUTES.PATIENT.CHAT_ROOM,
+      params: { consultationId },
+    } as never);
+  }, [consultationId, isOrderPaid, router]);
+
   const handlePay = async () => {
     if (paymentCapability === "unavailable" && !isSimulation) {
       haptics.error();
@@ -255,18 +315,82 @@ export default function CheckoutScreen() {
         return;
       }
 
-      if (!serverContext) {
+      if (isOrderPaid) {
+        haptics.success();
+        router.replace({
+          pathname: ROUTES.PATIENT.CHAT_ROOM,
+          params: { consultationId: targetConsultationId },
+        } as never);
+        return;
+      }
+
+      const existingGatewayChannel = extractBillingGatewayChannelCode(
+        billingOrder?.gatewayChannel,
+      );
+      const promoDiscountChanged =
+        Boolean(billingOrder) &&
+        !billingOrder?.paymentId &&
+        promoDiscount > 0 &&
+        billingOrder?.discountAmount !== promoDiscount;
+      let refreshedOrderForPay = billingOrder;
+      if (isOrderPastDeadline && billingOrder?.paymentId && serverContext) {
+        setIsCreatingOrder(true);
+        try {
+          await paymentService
+            .syncPaymentStatus(billingOrder.paymentId, serverContext.billingOrderId)
+            .catch(() => {});
+          refreshedOrderForPay = await paymentService
+            .getCurrentBillingOrder(targetConsultationId, { forceRefresh: true })
+            .catch(() => billingOrder);
+          if (refreshedOrderForPay?.paymentStatus === "PAID") {
+            haptics.success();
+            await refetchContext?.();
+            router.replace({
+              pathname: ROUTES.PATIENT.CHAT_ROOM,
+              params: { consultationId: targetConsultationId },
+            } as never);
+            return;
+          }
+        } finally {
+          setIsCreatingOrder(false);
+        }
+      }
+
+      const syncedOrderExpired = Boolean(
+        refreshedOrderForPay &&
+          (refreshedOrderForPay.paymentStatus === "EXPIRED" ||
+            refreshedOrderForPay.paymentStatus === "FAILED" ||
+            refreshedOrderForPay.paymentStatus === "CANCELLED"),
+      );
+      const needsFreshOrder =
+        !serverContext ||
+        isOrderExpired ||
+        syncedOrderExpired ||
+        promoDiscountChanged ||
+        (!refreshedOrderForPay?.paymentId &&
+          existingGatewayChannel &&
+          existingGatewayChannel !== resolvedGatewayChannel);
+
+      if (needsFreshOrder) {
         setIsCreatingOrder(true);
         try {
           const practitionerType =
             remoteDoctor?.type === "PSYCHIATRIST" ? "PSYCHIATRIST" : "PSYCHOLOGIST";
-          const idempotencyKey = createBillingOrderIdempotencyKey(targetConsultationId, {
+          const baseKey = createBillingOrderIdempotencyKey(targetConsultationId, {
             orderType,
             durationMinutes,
             payerType: "SELF_PAY",
             practitionerType,
             discountCode: appliedPromo,
+            gatewayChannel: resolvedGatewayChannel,
           });
+          const idempotencyKey =
+            isOrderExpired ||
+            syncedOrderExpired ||
+            promoDiscountChanged ||
+            existingGatewayChannel !== resolvedGatewayChannel
+              ? `${baseKey}:retry:${Date.now()}`
+              : baseKey;
           const created = await paymentService.createBillingOrder(targetConsultationId, {
             orderType,
             durationMinutes,
@@ -284,7 +408,7 @@ export default function CheckoutScreen() {
             "Gagal Membuat Tagihan",
             err instanceof ApiError
               ? err.message
-              : "Tidak dapat membuat tagihan pembayaran ke server.",
+              : "Tidak dapat membuat tagihan pembayaran saat ini.",
           );
           setIsCreatingOrder(false);
           return;
@@ -296,8 +420,20 @@ export default function CheckoutScreen() {
 
     haptics.medium();
 
-    // Determine target payment mode from selected method (handle both uppercase server keys and legacy lowercase keys)
-    const upperChannel = resolvedGatewayChannel.toUpperCase();
+    const activeGatewayChannel = extractBillingGatewayChannelCode(
+      billingOrder?.gatewayChannel,
+    );
+    const effectiveGatewayChannel =
+      !isSimulation &&
+      billingOrder?.paymentId &&
+      billingOrder.paymentStatus === "PENDING" &&
+      !isOrderExpired &&
+      activeGatewayChannel
+        ? activeGatewayChannel
+        : resolvedGatewayChannel;
+
+    // Determine target payment mode from selected or locked channel
+    const upperChannel = effectiveGatewayChannel.toUpperCase();
     let targetMode = "va";
     if (upperChannel.startsWith("VA")) {
       targetMode = "va";
@@ -316,10 +452,13 @@ export default function CheckoutScreen() {
       params: {
         consultationId: targetConsultationId || "",
         doctorName,
-        method: resolvedMethodItem?.key || selectedMethod,
+        method:
+          effectiveGatewayChannel !== resolvedGatewayChannel
+            ? effectiveGatewayChannel
+            : resolvedMethodItem?.key || selectedMethod,
         mode: targetMode,
-        channelCode: resolvedGatewayChannel,
-        total: String(totalAmount),
+        channelCode: effectiveGatewayChannel,
+        total: String(billingOrder?.paymentId && !isOrderExpired ? billingOrder.totalAmount || totalAmount : totalAmount),
         ...(isGuest ? { guest: "true" } : {}),
         ...(isSimulation ? { simulation: "true" } : {}),
       },
@@ -378,54 +517,6 @@ export default function CheckoutScreen() {
             onRemovePromo={handleRemovePromo}
           />
 
-          {/* Dev-only simulation toggle */}
-          {Boolean(__DEV__) && !isGuest && (
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: useSimulationMode }}
-              accessibilityLabel="Mode Demo Pembayaran"
-              onPress={() => {
-                haptics.selection();
-                setSelectedItem(null);
-                setUseSimulationMode((prev) => !prev);
-              }}
-              className={`p-3.5 rounded-xl border flex-row items-center justify-between active:opacity-90 ${
-                useSimulationMode
-                  ? "border-primary bg-primary/10"
-                  : "border-dashed border-border bg-card"
-              }`}
-            >
-              <VStack className="flex-1 pr-3">
-                <Text size="sm" bold className="text-foreground">
-                  Mode Demo Pembayaran
-                </Text>
-                <Text size="sm" className="text-muted-foreground">
-                  {useSimulationMode
-                    ? "Aktif: tampilkan QRIS & E-Money demo"
-                    : "Gunakan katalog pembayaran demo"}
-                </Text>
-              </VStack>
-              <Badge
-                variant="outline"
-                className={`px-3 py-1 rounded-full border ${
-                  useSimulationMode
-                    ? "border-primary bg-primary"
-                    : "border-border bg-muted"
-                }`}
-              >
-                <BadgeText
-                  className={`text-sm font-bold ${
-                    useSimulationMode
-                      ? "text-primary-foreground"
-                      : "text-foreground"
-                  }`}
-                >
-                  {useSimulationMode ? "Aktif" : "Nonaktif"}
-                </BadgeText>
-              </Badge>
-            </Pressable>
-          )}
-
           {/* Section Pilih Metode Pembayaran (Wireframe Screen 33) */}
           <PaymentMethodSelector
             groups={resolvedMethodGroups}
@@ -434,6 +525,7 @@ export default function CheckoutScreen() {
             onSelectMethod={setSelectedMethod}
             onSelectKey={setSelectedItem}
             paymentEnabled={paymentEnabled}
+            lockedChannelKey={lockedActiveChannel}
             isLoading={
               !isSimulation &&
               (paymentMethodsQuery.isLoading ||
@@ -444,16 +536,16 @@ export default function CheckoutScreen() {
           {/* Server Context Notifications if any */}
           {isContextError ? (
             <ErrorState
-              errorLabel="Konteks pembayaran gagal dimuat"
-              description="Server tidak dapat memverifikasi konteks tagihan saat ini."
+              errorLabel="Pembayaran belum dapat dimuat"
+              description="Terjadi kendala saat menyiapkan rincian tagihan."
               onRetry={refetchContext}
             />
           ) : isContextLoading || isContextFetching ? (
-            <LoadingState label="Memverifikasi konteks pembayaran" />
+            <LoadingState label="Menyiapkan rincian pembayaran" />
           ) : paymentUnavailable ? (
             <UnavailableState
-              label="Konteks pembayaran belum tersedia"
-              description="Nominal dan ID tagihan harus berasal dari server sebelum konsultasi dapat diproses."
+              label="Pembayaran belum tersedia"
+              description="Pilih jadwal atau konsultasi terlebih dahulu untuk melanjutkan pembayaran."
             />
           ) : null}
         </VStack>

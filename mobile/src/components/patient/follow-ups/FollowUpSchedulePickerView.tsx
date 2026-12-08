@@ -65,19 +65,35 @@ export function FollowUpSchedulePickerView({
     [],
   );
 
-  const timeSlots = useMemo(() => {
+  const slotEntries = useMemo(() => {
     if (availableSlots === undefined) {
-      return ["09.00", "10.00", "11.00", "14.00", "15.00", "19.00"];
+      return ["09.00", "10.00", "11.00", "14.00", "15.00", "19.00"].map((label) => ({
+        label,
+        rawStartTime: undefined as string | undefined,
+      }));
     }
     return availableSlots
       .filter((s) => s.isAvailable !== false)
       .map((s) => {
-        const raw = s.startTime.includes("T")
-          ? s.startTime.slice(11, 16)
-          : s.startTime.slice(0, 5);
-        return raw.replace(":", ".");
+        if (s.startTime.includes("T")) {
+          const parsed = new Date(s.startTime);
+          if (!Number.isNaN(parsed.getTime())) {
+            const formatted = parsed
+              .toLocaleTimeString("id-ID", {
+                timeZone: "Asia/Jakarta",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+              })
+              .replace(":", ".");
+            return { label: formatted, rawStartTime: s.startTime };
+          }
+          return { label: s.startTime.slice(11, 16).replace(":", "."), rawStartTime: s.startTime };
+        }
+        return { label: s.startTime.slice(0, 5).replace(":", "."), rawStartTime: undefined };
       });
   }, [availableSlots]);
+  const timeSlots = useMemo(() => slotEntries.map((e) => e.label), [slotEntries]);
 
   const [selectedDateId, setSelectedDateId] = useState<string>("d-1");
   const [selectedTime, setSelectedTime] = useState<string>(timeSlots[0] || "");
@@ -270,10 +286,11 @@ export function FollowUpSchedulePickerView({
             onPress={() => {
               if (!selectedTime) return;
               haptics.selection();
+              const matchedSlot = slotEntries.find((e) => e.label === selectedTime);
               onProceedToCheckout(
                 selectedDateObj.fullDate,
                 selectedTime,
-                selectedDateObj.isoDate,
+                matchedSlot?.rawStartTime || selectedDateObj.isoDate,
               );
             }}
             accessibilityRole="button"

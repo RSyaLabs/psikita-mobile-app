@@ -15,11 +15,13 @@ import { haptics } from "@/utils/haptics";
 export interface PaymentExpiredViewProps {
   onBackToCheckout: () => void;
   onCheckStatus: () => void;
+  onCreateNewPayment?: () => void;
 }
 
 export function PaymentExpiredView({
   onBackToCheckout,
   onCheckStatus,
+  onCreateNewPayment,
 }: PaymentExpiredViewProps) {
   return (
     <Box className="flex-1 bg-background">
@@ -56,11 +58,25 @@ export function PaymentExpiredView({
               size="lg"
               onPress={() => {
                 haptics.medium();
-                onBackToCheckout();
+                (onCreateNewPayment ?? onBackToCheckout)();
               }}
               className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center active:opacity-90"
             >
               <ButtonText className="text-primary-foreground font-bold text-sm">
+                Buat Pembayaran Baru
+              </ButtonText>
+            </Button>
+
+            <Button
+              size="lg"
+              variant="outline"
+              onPress={() => {
+                haptics.light();
+                onBackToCheckout();
+              }}
+              className="w-full h-[48px] border border-border rounded-xl bg-card flex-row items-center justify-center active:opacity-80"
+            >
+              <ButtonText className="text-foreground font-semibold text-sm">
                 Kembali ke Pembayaran
               </ButtonText>
             </Button>
