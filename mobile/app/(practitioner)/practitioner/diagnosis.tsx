@@ -36,6 +36,17 @@ type DiagnosisView =
   | "care-plan"
   | "follow-up";
 
+type DiagnosisDraft = {
+  diagnosis: string;
+  advice: string;
+  needFollowUp: boolean;
+  prescriptionOption: PrescriptionOption;
+  carePlanTasks: CarePlanTask[];
+  carePlanValidUntil: string;
+};
+
+const diagnosisDraftStore = new Map<string, DiagnosisDraft>();
+
 export default function DiagnosisScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -82,14 +93,54 @@ export default function DiagnosisScreen() {
     context?.patientId || consultation.data?.patientId,
   );
 
-  // State for clinical decisions
-  const [diagnosis, setDiagnosis] = useState("");
-  const [advice, setAdvice] = useState("");
-  const [needFollowUp, setNeedFollowUp] = useState(true);
+  const draftKey = routeConsultationId?.trim() || (isGuest ? "guest" : "default");
+  const initialDraft = diagnosisDraftStore.get(draftKey);
+
+  // State for clinical decisions (preserved across page switches)
+  const [diagnosis, setDiagnosis] = useState(initialDraft?.diagnosis ?? "");
+  const [advice, setAdvice] = useState(initialDraft?.advice ?? "");
+  const [needFollowUp, setNeedFollowUp] = useState(
+    initialDraft?.needFollowUp ?? true,
+  );
   const [prescriptionOption, setPrescriptionOption] =
-    useState<PrescriptionOption>("none");
-  const [carePlanTasks, setCarePlanTasks] = useState<CarePlanTask[]>([]);
-  const [carePlanValidUntil, setCarePlanValidUntil] = useState("");
+    useState<PrescriptionOption>(initialDraft?.prescriptionOption ?? "none");
+  const [carePlanTasks, setCarePlanTasks] = useState<CarePlanTask[]>(
+    initialDraft?.carePlanTasks ?? [],
+  );
+  const [carePlanValidUntil, setCarePlanValidUntil] = useState(
+    initialDraft?.carePlanValidUntil ?? "",
+  );
+
+  useEffect(() => {
+    const saved = diagnosisDraftStore.get(draftKey);
+    if (saved) {
+      setDiagnosis(saved.diagnosis);
+      setAdvice(saved.advice);
+      setNeedFollowUp(saved.needFollowUp);
+      setPrescriptionOption(saved.prescriptionOption);
+      setCarePlanTasks(saved.carePlanTasks);
+      setCarePlanValidUntil(saved.carePlanValidUntil);
+    }
+  }, [draftKey]);
+
+  useEffect(() => {
+    diagnosisDraftStore.set(draftKey, {
+      diagnosis,
+      advice,
+      needFollowUp,
+      prescriptionOption,
+      carePlanTasks,
+      carePlanValidUntil,
+    });
+  }, [
+    draftKey,
+    diagnosis,
+    advice,
+    needFollowUp,
+    prescriptionOption,
+    carePlanTasks,
+    carePlanValidUntil,
+  ]);
 
   const handleSubmitResult = async (data: {
     advice: string;
@@ -207,6 +258,7 @@ export default function DiagnosisScreen() {
         }
       }
 
+      diagnosisDraftStore.delete(draftKey);
       haptics.success();
       router.replace({
         pathname: ROUTES.PRACTITIONER.HISTORY,

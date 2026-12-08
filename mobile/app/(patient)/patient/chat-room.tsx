@@ -35,6 +35,12 @@ import {
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { haptics, safeNavigateBack, formatMessageTime } from "@/utils";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  UnavailableState,
+} from "@/components/common";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -321,10 +327,71 @@ export default function ChatRoomScreen() {
           contentContainerStyle={{ paddingVertical: 14, gap: 10 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Messages list */}
-          {displayMessages.map((msg) => (
-            <ChatMessageBubble key={msg.id} message={msg} />
-          ))}
+          {/* Messages & Connection State */}
+          {!isSimulation && !context ? (
+            consultation.isLoading ? (
+              <LoadingState
+                label="Memuat sesi konsultasi"
+                description="Mengonfirmasi ruang chat dari server."
+              />
+            ) : consultation.isError ? (
+              <ErrorState
+                errorLabel="Sesi konsultasi belum tersedia"
+                description="Periksa koneksi lalu coba muat ulang sesi."
+                onRetry={() => void consultation.refetch()}
+              />
+            ) : (
+              <UnavailableState
+                label="Ruang chat tidak aktif"
+                description="Buka chat melalui jadwal atau konsultasi yang sedang berlangsung."
+              />
+            )
+          ) : isWaitingForPractitioner ? (
+            displayMessages.map((msg) => (
+              <ChatMessageBubble key={msg.id} message={msg} />
+            ))
+          ) : (
+            <>
+              {!isSimulation && consultation.isError ? (
+                <ErrorState
+                  errorLabel="Status sesi belum berhasil diperbarui"
+                  description="Sesi terakhir yang tersimpan tetap ditampilkan."
+                  onRetry={() => void consultation.refetch()}
+                />
+              ) : null}
+              {!isSimulation &&
+              messagesQuery.isLoading &&
+              messagesQuery.data === undefined ? (
+                <LoadingState
+                  label="Memuat pesan"
+                  description="Riwayat pesan sedang disinkronkan."
+                />
+              ) : null}
+              {!isSimulation && messagesQuery.isError ? (
+                <ErrorState
+                  errorLabel="Pesan belum berhasil diperbarui"
+                  description={
+                    messagesQuery.data !== undefined
+                      ? "Pesan terakhir tetap terlihat. Periksa koneksi lalu coba lagi."
+                      : "Periksa koneksi internet lalu coba lagi."
+                  }
+                  onRetry={() => void messagesQuery.refetch()}
+                />
+              ) : null}
+              {(isSimulation || messagesQuery.isSuccess) &&
+              serverMessages.length === 0 &&
+              localMessages.length === 0 ? (
+                <EmptyState
+                  label="Belum ada pesan"
+                  description="Kirim pesan pertama untuk memulai percakapan dengan praktisi."
+                />
+              ) : (
+                displayMessages.map((msg) => (
+                  <ChatMessageBubble key={msg.id} message={msg} />
+                ))
+              )}
+            </>
+          )}
 
           {/* Screen 43: In-Session Assessment prompt card (only when requested or guest preview) */}
           {(Boolean(pendingAssessment) || (isGuest && mode === "assessment") || isAssessmentCompleted) && (
@@ -350,6 +417,13 @@ export default function ChatRoomScreen() {
         ) : (
           <ChatInputBar
             placeholder="Tulis pesan..."
+            draftKey={
+              context?.roomId ? `patient:${context.roomId}` : undefined
+            }
+            disabled={
+              sendMessageMutation.isPending ||
+              (!isSimulation && !context?.roomId)
+            }
             onSendMessage={handleSendMessage}
             onAttach={() => {
               haptics.light();

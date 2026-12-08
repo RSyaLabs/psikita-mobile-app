@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { Image as RNImage, Linking } from "react-native";
+import { Alert, Image as RNImage, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Smile,
@@ -55,6 +55,11 @@ import {
   useValidatedServerPaymentContext,
   usePractitioner,
 } from "@/hooks/useApiQueries";
+import {
+  DashboardConnectionState,
+  LoadingState,
+  UnavailableState,
+} from "@/components/common";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -87,16 +92,46 @@ export default function PatientDashboard() {
 
   // Queries
   const { user } = useAuth();
-  const { data: patient, isFetched: isPatientFetched } = usePatientProfile();
-  const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
-  const { data: waitingRoom } = useWaitingRoomStatus({ enabled: Boolean(user) });
+  const patientProfileQuery = usePatientProfile({ enabled: Boolean(user) });
+  const patient = patientProfileQuery.data;
+  const verificationStatusQuery = useMyVerificationStatus({
+    enabled: Boolean(user),
+  });
+  const kycStatus = verificationStatusQuery.data;
+  const { refetch: refetchKyc } = verificationStatusQuery;
+  const waitingRoomQuery = useWaitingRoomStatus({ enabled: Boolean(user) });
+  const waitingRoom = waitingRoomQuery.data;
   useWarRoomRealtimeSync({ enabled: Boolean(user) });
-  const { data: matchingDetail } = useMatchingRequest(waitingRoom?.matchingRequestId);
-  const { data: allPatientConsultations } = usePatientConsultations();
+  const matchingDetailQuery = useMatchingRequest(waitingRoom?.matchingRequestId);
+  const matchingDetail = matchingDetailQuery.data;
+  const patientConsultationsQuery = usePatientConsultations({
+    enabled: Boolean(user),
+  });
+  const allPatientConsultations = patientConsultationsQuery.data;
   const startKycMutation = useStartDiditVerification();
+
+  const dashboardQueries = [
+    patientProfileQuery,
+    verificationStatusQuery,
+    waitingRoomQuery,
+    patientConsultationsQuery,
+    ...(waitingRoom?.matchingRequestId ? [matchingDetailQuery] : []),
+  ];
+  const retryDashboardQueries = () => {
+    if (!user) return;
+    void Promise.allSettled(
+      dashboardQueries.map((query) => query.refetch()),
+    );
+  };
+  const hasDashboardData = dashboardQueries.some(
+    (query) => query.data !== undefined,
+  );
+  const isDashboardLoading = dashboardQueries.some((query) => query.isLoading);
+  const hasDashboardError = dashboardQueries.some((query) => query.isError);
 
   // Verification state: Wireframe BR1 (unverified) vs BR2/BR3 (verified)
   const isVerified = isKycVerifiedStatus(kycStatus?.status);
+  const hasKycStatus = kycStatus !== undefined;
   const hasPatientProfile = Boolean(patient?.id);
 
   // Active consultation state: Wireframe BR3
@@ -173,9 +208,12 @@ export default function PatientDashboard() {
       Number.isFinite(Date.parse(matchingDetail.deadlineAt)) &&
       Date.parse(matchingDetail.deadlineAt) < Date.now(),
   );
+  const hasPatientSessionSnapshot =
+    waitingRoom !== undefined && allPatientConsultations !== undefined;
   const hasActiveConsultation =
-    isWaitingRoomActive ||
-    Boolean(activeConsultation && !isConsultationPaymentExpired);
+    hasPatientSessionSnapshot &&
+    (isWaitingRoomActive ||
+      Boolean(activeConsultation && !isConsultationPaymentExpired));
 
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
 
@@ -322,7 +360,9 @@ export default function PatientDashboard() {
                 Halo, {patientFirstName}
               </Heading>
               <Text className="text-sm text-muted-foreground font-medium">
-                {!isVerified
+                {!hasKycStatus
+                  ? "Memeriksa status akunmu."
+                  : !isVerified
                   ? "Satu langkah lagi sebelum mulai."
                   : hasActiveConsultation
                   ? "Lanjutkan dari mana kamu berhenti."
@@ -351,11 +391,30 @@ export default function PatientDashboard() {
             </HStack>
           </HStack>
 
+          <DashboardConnectionState
+            isLoading={isDashboardLoading && hasDashboardData}
+            hasError={hasDashboardError}
+            hasData={hasDashboardData}
+            onRetry={retryDashboardQueries}
+          />
+
           {/* ========================================================
            * CONDITIONAL HERO: WIREFRAME BR1 (LOCKED) vs BR3 (ACTIVE) vs BR2 (STANDARD)
            * ======================================================== */}
 
-          {!isVerified ? (
+          {!hasKycStatus ? (
+            verificationStatusQuery.isError || !user ? (
+              <UnavailableState
+                label="Status identitas belum tersedia"
+                description="Kami perlu memastikan status verifikasi sebelum membuka layanan. Coba muat ulang dashboard."
+              />
+            ) : (
+              <LoadingState
+                label="Memeriksa status identitas"
+                description="Layanan konsultasi akan tersedia setelah status akun terkonfirmasi."
+              />
+            )
+          ) : !isVerified ? (
             /* ========================================================
              * WIREFRAME BR1: HERO GATE (VERIFIKASI IDENTITAS DULU)
              * ======================================================== */
@@ -445,6 +504,18 @@ export default function PatientDashboard() {
                 </Box>
               </VStack>
             </VStack>
+          ) : !hasPatientSessionSnapshot ? (
+            waitingRoomQuery.isError || patientConsultationsQuery.isError ? (
+              <UnavailableState
+                label="Status konsultasi belum tersedia"
+                description="Kami belum dapat memastikan apakah ada sesi aktif. Coba muat ulang sebelum memulai konsultasi baru."
+              />
+            ) : (
+              <LoadingState
+                label="Memeriksa sesi konsultasi"
+                description="Kami memastikan tidak ada sesi aktif sebelum membuka konsultasi baru."
+              />
+            )
           ) : hasActiveConsultation ? (
             /* ========================================================
              * WIREFRAME BR3: HERO KONSULTASI AKTIF
@@ -647,7 +718,7 @@ export default function PatientDashboard() {
              * WIREFRAME BR2: HERO STANDAR (TERVERIFIKASI & AKSES PENUH)
              * ======================================================== */
             <VStack space="lg" className="pt-1">
-              {isPatientFetched && !hasPatientProfile && (
+              {patientProfileQuery.isSuccess && !hasPatientProfile && (
                 <Box className="rounded-xl bg-amber-50 border border-amber-200 p-4 shadow-xs">
                   <VStack space="sm">
                     <Text className="text-sm font-bold text-amber-900">
@@ -699,7 +770,34 @@ export default function PatientDashboard() {
                     size="lg"
                     onPress={() => {
                       haptics.medium();
-                      if (isPatientFetched && (!patient?.id || patient.status !== "ACTIVE")) {
+                      if (patientProfileQuery.isLoading) {
+                        Alert.alert(
+                          "Memeriksa Profil",
+                          "Tunggu sebentar saat kami memuat profil pasien Anda.",
+                        );
+                        return;
+                      }
+                      if (patientProfileQuery.isError && !patient) {
+                        Alert.alert(
+                          "Profil Belum Tersedia",
+                          "Kami tidak dapat memastikan status profil. Muat ulang dashboard sebelum melanjutkan.",
+                        );
+                        retryDashboardQueries();
+                        return;
+                      }
+                      if (
+                        waitingRoomQuery.isError ||
+                        patientConsultationsQuery.isError ||
+                        !hasPatientSessionSnapshot
+                      ) {
+                        Alert.alert(
+                          "Status Konsultasi Belum Tersedia",
+                          "Coba perbarui dashboard sebelum memulai sesi baru agar konsultasi aktif tidak terlewat.",
+                        );
+                        retryDashboardQueries();
+                        return;
+                      }
+                      if (!patient?.id || patient.status !== "ACTIVE") {
                         router.push(ROUTES.PATIENT.ONBOARDING as any);
                         return;
                       }

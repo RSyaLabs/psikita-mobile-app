@@ -4,9 +4,12 @@ import { Send, Paperclip } from "lucide-react-native";
 import { Box, HStack, Pressable } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
+const chatDraftStore = new Map<string, string>();
+
 export interface ChatInputBarProps {
   placeholder?: string;
   disabled?: boolean;
+  draftKey?: string;
   onSendMessage: (text: string) => boolean | void | Promise<boolean | void>;
   onAttach?: () => void;
 }
@@ -14,11 +17,25 @@ export interface ChatInputBarProps {
 export function ChatInputBar({
   placeholder = "Tulis pesan...",
   disabled = false,
+  draftKey,
   onSendMessage,
   onAttach,
 }: ChatInputBarProps) {
-  const [inputText, setInputText] = useState("");
+  const [inputText, setInputText] = useState(() =>
+    draftKey ? chatDraftStore.get(draftKey) ?? "" : "",
+  );
   const [isSending, setIsSending] = useState(false);
+
+  const handleChangeText = (text: string) => {
+    setInputText(text);
+    if (draftKey) {
+      if (text) {
+        chatDraftStore.set(draftKey, text);
+      } else {
+        chatDraftStore.delete(draftKey);
+      }
+    }
+  };
 
   const handleSend = async () => {
     const trimmed = inputText.trim();
@@ -29,6 +46,7 @@ export function ChatInputBar({
       const result = await onSendMessage(trimmed);
       if (result !== false) {
         setInputText("");
+        if (draftKey) chatDraftStore.delete(draftKey);
       }
     } catch {
       // Preserve unsent input so the user can retry without retyping.
@@ -46,7 +64,7 @@ export function ChatInputBar({
               haptics.light();
               onAttach();
             }}
-            disabled={disabled}
+            disabled={disabled || isSending}
             accessibilityRole="button"
             accessibilityLabel="Lampiran dokumen atau foto"
             className="w-11 h-11 items-center justify-center rounded-full border border-border bg-background active:bg-muted"
@@ -57,10 +75,10 @@ export function ChatInputBar({
 
         <TextInput
           value={inputText}
-          onChangeText={setInputText}
+          onChangeText={handleChangeText}
           placeholder={placeholder}
           placeholderTextColor="#75618E"
-          editable={!disabled}
+          editable={!disabled && !isSending}
           multiline={false}
           returnKeyType="send"
           onSubmitEditing={handleSend}
@@ -70,18 +88,22 @@ export function ChatInputBar({
 
         <Pressable
           onPress={handleSend}
-          disabled={disabled || !inputText.trim()}
+          disabled={disabled || isSending || !inputText.trim()}
           accessibilityRole="button"
           accessibilityLabel="Kirim pesan"
           className={`w-11 h-11 rounded-full items-center justify-center ${
-            inputText.trim() && !disabled
+            inputText.trim() && !disabled && !isSending
               ? "bg-primary active:opacity-90"
               : "bg-muted border border-border"
           }`}
         >
           <Send
             size={18}
-            color={inputText.trim() && !disabled ? "#FFFFFF" : "#75618E"}
+            color={
+              inputText.trim() && !disabled && !isSending
+                ? "#FFFFFF"
+                : "#75618E"
+            }
           />
         </Pressable>
       </HStack>
