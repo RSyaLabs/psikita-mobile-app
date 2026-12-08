@@ -56,11 +56,12 @@ export function usePractitioners<T = PractitionerListResult>(
 /**
  * Hook to get current logged-in practitioner profile
  */
-export function usePractitionerProfile() {
+export function usePractitionerProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.practitioner.me(),
     queryFn: ({ signal }) =>
       callWithSignal(practitionerService.getMyProfile, signal),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -112,6 +113,31 @@ export function useChangeAvailability() {
   });
 }
 
+async function findPractitionerInDirectory(
+  id: string,
+  signal: AbortSignal,
+): Promise<PractitionerResponseDto | null> {
+  const firstPage = await callWithSignal(
+    practitionerService.getPractitioners,
+    signal,
+    { limit: 100, page: 1 },
+  );
+  const directMatch = firstPage.data.find((p) => p.id === id);
+  if (directMatch) return directMatch;
+
+  const totalPages = Math.min(firstPage.meta?.totalPages ?? 1, 10);
+  for (let page = 2; page <= totalPages; page += 1) {
+    const nextPage = await callWithSignal(
+      practitionerService.getPractitioners,
+      signal,
+      { limit: 100, page },
+    );
+    const match = nextPage.data.find((p) => p.id === id);
+    if (match) return match;
+  }
+  return null;
+}
+
 /**
  * Hook to retrieve a specific practitioner by ID.
  * When signed in as a patient (or if RBAC returns 403), reads from the public
@@ -125,23 +151,13 @@ export function usePractitioner(id?: string) {
     queryFn: async ({ signal }) => {
       if (!id) return null;
       if (role === "patient") {
-        const list = await callWithSignal(
-          practitionerService.getPractitioners,
-          signal,
-          { limit: 100 },
-        );
-        return list.data.find((p) => p.id === id) ?? null;
+        return findPractitionerInDirectory(id, signal);
       }
       try {
         return await callWithSignal(practitionerService.getById, signal, id);
       } catch (err: unknown) {
         if ((err as { statusCode?: number })?.statusCode === 403) {
-          const list = await callWithSignal(
-            practitionerService.getPractitioners,
-            signal,
-            { limit: 100 },
-          );
-          return list.data.find((p) => p.id === id) ?? null;
+          return findPractitionerInDirectory(id, signal);
         }
         throw err;
       }

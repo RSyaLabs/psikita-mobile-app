@@ -83,7 +83,10 @@ export function useValidatedServerPaymentContext(consultationId?: string) {
     retry: false,
     queryFn: async ({ signal }) => {
       try {
-        return await paymentService.getCurrentBillingOrder(normalizedId, signal);
+        return await paymentService.getCurrentBillingOrder(normalizedId, {
+          signal,
+          forceRefresh: true,
+        });
       } catch (err) {
         if (err instanceof ApiError && err.statusCode === 404) {
           return null;

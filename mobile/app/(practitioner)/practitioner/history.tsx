@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
 import { PractitionerTabBar } from "@/components/navigation/PractitionerTabBar";
@@ -20,9 +21,11 @@ import {
   useMyStatementsQuery,
 } from "@/hooks/queries/payout";
 import { useConsultations } from "@/hooks/queries/consultation";
+import { queryKeys } from "@/hooks/useQueryKeys";
 import { payoutService } from "@/api/payout.service";
 import { ApiError } from "@/api/client";
-import { haptics } from "@/utils";
+import { ROUTES } from "@/constants/routes";
+import { haptics, safeNavigateBack } from "@/utils";
 
 type PayoutView =
   | "earnings"
@@ -33,6 +36,7 @@ type PayoutView =
 
 export default function PractitionerHistoryScreen() {
   const _router = useRouter();
+  const queryClient = useQueryClient();
   const params = useLocalSearchParams<{
     view?: PayoutView;
     guest?: string;
@@ -44,17 +48,15 @@ export default function PractitionerHistoryScreen() {
   const [selectedPayout, setSelectedPayout] = useState<PayoutHistoryItem | null>(null);
 
   useEffect(() => {
-    if (params.view) {
-      setActiveView(params.view);
-    }
+    setActiveView(params.view || "earnings");
   }, [params.view]);
 
-  const { data: bankData } = usePayoutBankAccountQuery();
+  const { data: bankData } = usePayoutBankAccountQuery({ enabled: !isGuest });
   const { data: earningsData, isLoading: isEarningsLoading } =
     useMyEarningsQuery({ enabled: !isGuest });
   const { data: taxProfileData } = useMyTaxProfileQuery({ enabled: !isGuest });
   const { data: statementsData } = useMyStatementsQuery({ enabled: !isGuest });
-  const { data: consultations } = useConsultations();
+  const { data: consultations } = useConsultations({ enabled: !isGuest });
   const saveBankMutation = useSavePayoutBankAccountMutation();
 
   const formatIdr = (amount?: number | null) => {
@@ -64,8 +66,14 @@ export default function PractitionerHistoryScreen() {
 
   const [npwp, setNpwp] = useState("");
   const [taxStatus, setTaxStatus] = useState("TK/0 - Tidak Kawin");
-  const [taxAgreed, setTaxAgreed] = useState(true);
+  const [taxAgreed, setTaxAgreed] = useState(false);
   const [isTaxSaving, setIsTaxSaving] = useState(false);
+
+  useEffect(() => {
+    if (taxProfileData?.npwpVerified) {
+      setTaxAgreed(true);
+    }
+  }, [taxProfileData?.npwpVerified]);
 
   const bankStatusLabel =
     bankData?.status === "VERIFIED"
@@ -177,6 +185,8 @@ export default function PractitionerHistoryScreen() {
     try {
       await payoutService.submitTaxProfile({ npwp: data.npwp });
       await payoutService.acceptPayoutAgreement();
+      queryClient.invalidateQueries({ queryKey: queryKeys.payout.taxProfile() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.payout.all });
       haptics.success();
       setNpwp(data.npwp);
       setTaxStatus(data.taxStatus);
@@ -199,7 +209,7 @@ export default function PractitionerHistoryScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <Box className="flex-1">
         {activeView === "earnings" && (
           <PractitionerEarningsView
@@ -245,7 +255,11 @@ export default function PractitionerHistoryScreen() {
             }}
             onOpenBankSettings={() => setActiveView("bank-account")}
             onOpenHelp={openPractitionerSupport}
-            onBack={() => setActiveView("earnings")}
+            onBack={() =>
+              params.view === "payout-history"
+                ? safeNavigateBack(_router, ROUTES.PRACTITIONER.HISTORY)
+                : setActiveView("earnings")
+            }
           />
         )}
 
@@ -254,7 +268,14 @@ export default function PractitionerHistoryScreen() {
             amount={selectedPayout?.amount || "Rp 0"}
             period={selectedPayout?.period || "Periode berjalan"}
             statusLabel={selectedPayout?.badgeText || "Diproses"}
-            includedSessionsCount={consultations?.length ?? 0}
+            includedSessionsCount={
+              consultations?.filter((c) => c.status === "FINISHED").length ?? 0
+            }
+            bankAccountMasked={
+              bankData?.accountNumber
+                ? `**** ${bankData.accountNumber.slice(-4)}`
+                : undefined
+            }
             onContactSupport={openPractitionerSupport}
             onBack={() => setActiveView("payout-history")}
           />
@@ -284,7 +305,11 @@ export default function PractitionerHistoryScreen() {
             onSave={(data) => {
               void handleSaveBank(data);
             }}
-            onCancel={() => setActiveView("earnings")}
+            onCancel={() =>
+              params.view === "bank-account"
+                ? safeNavigateBack(_router, ROUTES.PRACTITIONER.HISTORY)
+                : setActiveView("earnings")
+            }
           />
         )}
       </Box>

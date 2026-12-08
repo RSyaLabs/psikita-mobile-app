@@ -7,7 +7,7 @@ interface DoctorAboutCardProps {
 }
 
 export function DoctorAboutCard({
-  aboutText = "Informasi latar belakang praktisi akan ditampilkan saat tersedia dari server.",
+  aboutText = "Informasi latar belakang praktisi akan ditampilkan saat tersedia.",
   tags = [],
 }: DoctorAboutCardProps) {
   return (

@@ -33,6 +33,29 @@ function toPaymentInstructionChannelCode(raw: string): string {
 }
 
 /**
+ * Extracts a normalized channel code string from a billing order's `gatewayChannel` field,
+ * which the backend may return as either a raw string or `{ channelCode: string }`.
+ */
+export function extractBillingGatewayChannelCode(
+  gatewayChannel: unknown,
+): string | undefined {
+  if (typeof gatewayChannel === "string") {
+    const trimmed = gatewayChannel.trim();
+    return trimmed || undefined;
+  }
+  if (
+    gatewayChannel &&
+    typeof gatewayChannel === "object" &&
+    "channelCode" in gatewayChannel &&
+    typeof (gatewayChannel as { channelCode?: unknown }).channelCode === "string"
+  ) {
+    const trimmed = (gatewayChannel as { channelCode: string }).channelCode.trim();
+    return trimmed || undefined;
+  }
+  return undefined;
+}
+
+/**
  * Normalizes a payment channel code into BE `PaymentChannelKey` enum format
  * (`VA_*`, `EWALLET_*`, `QRIS_*`) required by billing-order create/preview DTOs.
  */
@@ -534,6 +557,13 @@ const paymentAdapter = (
         ? (instruction as { qrUrl?: string | null; qrString?: string | null })
         : undefined,
     ),
+    qrString:
+      instruction &&
+      "qrString" in instruction &&
+      typeof instruction.qrString === "string" &&
+      instruction.qrString.trim()
+        ? instruction.qrString.trim()
+        : undefined,
   };
 };
 
@@ -591,6 +621,12 @@ function parsePaymentResponse(
     qrCodeUrl: resolveQrInstructionPayload(
       instruction as { qrUrl?: string | null; qrString?: string | null },
     ),
+    qrString:
+      "qrString" in instruction &&
+      typeof instruction.qrString === "string" &&
+      instruction.qrString.trim()
+        ? instruction.qrString.trim()
+        : undefined,
   };
 }
 
@@ -647,7 +683,20 @@ export function isPaymentSettled(
   );
 }
 
-const latestBillingOrderCache = new Map<string, BrandedBillingOrderDto>();
+const BILLING_ORDER_CACHE_TTL_MS = 5000;
+const latestBillingOrderCache = new Map<
+  string,
+  { order: BrandedBillingOrderDto; cachedAt: number }
+>();
+
+function invalidateCachedBillingOrderByOrderId(billingOrderId?: string): void {
+  if (!billingOrderId) return;
+  for (const [consultationId, entry] of latestBillingOrderCache.entries()) {
+    if (entry.order.id === billingOrderId) {
+      latestBillingOrderCache.delete(consultationId);
+    }
+  }
+}
 
 export const paymentService = {
   serverPaymentContextFromApiResponse,
@@ -656,7 +705,8 @@ export const paymentService = {
     consultationId?: string,
   ): BrandedBillingOrderDto | undefined {
     const key = consultationId?.trim();
-    return key ? latestBillingOrderCache.get(key) : undefined;
+    const entry = key ? latestBillingOrderCache.get(key) : undefined;
+    return entry?.order;
   },
 
   /**
@@ -677,21 +727,31 @@ export const paymentService = {
 
   /**
    * Fetch current active billing order for a consultation and mint validated context.
-   * Returns locally cached order immediately when createBillingOrder already ran in-session,
-   * avoiding redundant GET /billing-orders/current requests.
+   * Uses a short-lived cache after createBillingOrder unless `forceRefresh` is requested.
    */
   async getCurrentBillingOrder(
     consultationId: string,
-    signal?: AbortSignal,
+    signalOrOptions?: AbortSignal | { signal?: AbortSignal; forceRefresh?: boolean },
   ): Promise<BrandedBillingOrderDto | null> {
     assertCapabilityLive("payment");
     const normalizedConsultationId = requireContextValue(
       consultationId,
       "consultationId",
     );
-    const cached = latestBillingOrderCache.get(normalizedConsultationId);
-    if (cached) {
-      return cached;
+    const signal =
+      signalOrOptions && "aborted" in signalOrOptions
+        ? signalOrOptions
+        : signalOrOptions?.signal;
+    const forceRefresh =
+      signalOrOptions && !("aborted" in signalOrOptions)
+        ? Boolean(signalOrOptions.forceRefresh)
+        : false;
+
+    if (!forceRefresh) {
+      const cached = latestBillingOrderCache.get(normalizedConsultationId);
+      if (cached && Date.now() - cached.cachedAt < BILLING_ORDER_CACHE_TTL_MS) {
+        return cached.order;
+      }
     }
     const order = await apiRequest<BrandedBillingOrderDto | null>(
       `/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders/current`,
@@ -704,9 +764,13 @@ export const paymentService = {
       },
     );
     if (!order) {
+      latestBillingOrderCache.delete(normalizedConsultationId);
       return null;
     }
-    latestBillingOrderCache.set(normalizedConsultationId, order);
+    latestBillingOrderCache.set(normalizedConsultationId, {
+      order,
+      cachedAt: Date.now(),
+    });
     return order;
   },
 
@@ -760,7 +824,10 @@ export const paymentService = {
         adapter: billingOrderWithContextAdapter,
       },
     );
-    latestBillingOrderCache.set(normalizedConsultationId, order);
+    latestBillingOrderCache.set(normalizedConsultationId, {
+      order,
+      cachedAt: Date.now(),
+    });
     return order;
   },
 
@@ -774,7 +841,7 @@ export const paymentService = {
   ): Promise<PaymentResponseDto> {
     assertCapabilityLive("payment");
     const normalizedPaymentId = requireContextValue(paymentId, "paymentId");
-    return apiRequest<PaymentResponseDto>(
+    const payment = await apiRequest<PaymentResponseDto>(
       `/payments/${encodeURIComponent(normalizedPaymentId)}`,
       {
         method: "GET",
@@ -782,6 +849,10 @@ export const paymentService = {
         adapter: (value) => parsePaymentResponse(value, contextId),
       },
     );
+    if (isPaymentSettled(payment, contextId)) {
+      invalidateCachedBillingOrderByOrderId(contextId);
+    }
+    return payment;
   },
 
   /**
@@ -793,13 +864,15 @@ export const paymentService = {
   ): Promise<PaymentResponseDto> {
     assertCapabilityLive("payment");
     const normalizedPaymentId = requireContextValue(paymentId, "paymentId");
-    return apiRequest<PaymentResponseDto>(
+    const payment = await apiRequest<PaymentResponseDto>(
       `/payments/${encodeURIComponent(normalizedPaymentId)}/sync`,
       {
         method: "POST",
         adapter: (value) => parsePaymentResponse(value, contextId),
       },
     );
+    invalidateCachedBillingOrderByOrderId(contextId);
+    return payment;
   },
 
   /**
@@ -819,11 +892,13 @@ export const paymentService = {
         : { metadata: inputPayload.metadata }),
     };
 
-    return apiRequest<PaymentResponseDto>("/payments", {
+    const payment = await apiRequest<PaymentResponseDto>("/payments", {
       method: "POST",
       body: JSON.stringify(payload),
       adapter: (value) => parsePaymentResponse(value, payload.contextId),
     });
+    invalidateCachedBillingOrderByOrderId(payload.contextId);
+    return payment;
   },
 
   /**

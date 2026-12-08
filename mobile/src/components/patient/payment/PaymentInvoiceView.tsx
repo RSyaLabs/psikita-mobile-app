@@ -53,6 +53,7 @@ export function PaymentInvoiceView({
   }, []);
 
   const handleCopy = () => {
+    if (!invoiceNumber || invoiceNumber === "-") return;
     haptics.success();
     void Share.share({ message: invoiceNumber }).catch(() => {});
     setCopied(true);
@@ -186,7 +187,7 @@ export function PaymentInvoiceView({
                   size="sm"
                   className={discount > 0 ? "text-primary font-bold" : "text-foreground font-semibold"}
                 >
-                  {discount > 0 ? `-Rp ${discount.toLocaleString("id-ID")}` : "Rp —"}
+                  {discount > 0 ? `-Rp ${discount.toLocaleString("id-ID")}` : "—"}
                 </Text>
               </HStack>
 
@@ -211,13 +212,6 @@ export function PaymentInvoiceView({
                 </HStack>
               </Box>
             </VStack>
-          </Box>
-
-          {/* Wireframe Note */}
-          <Box className="border border-dashed border-border rounded-xl p-3.5 bg-card">
-            <Text size="sm" className="text-foreground leading-relaxed">
-              Invoice tampil dari data server. Status Lunas hanya muncul setelah pembayaran terkonfirmasi, bukan dari redirect aplikasi pembayaran.
-            </Text>
           </Box>
 
           {/* Action Buttons */}

@@ -1204,7 +1204,8 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         "utf-8",
       );
       expect(practDashSrc).toContain("verificationBanner");
-      expect(practDashSrc).toContain("Lengkapi Data & Verifikasi Didit");
+      expect(practDashSrc).toContain("Lengkapi Data & Verifikasi");
+      expect(practDashSrc).not.toContain("Didit");
 
       const practWarRoomSrc = fs.readFileSync(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),

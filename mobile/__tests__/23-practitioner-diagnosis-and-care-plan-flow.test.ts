@@ -96,7 +96,7 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
       expect(content).toContain("Dipesan");
       expect(content).toContain("Menunggu");
       expect(content).toContain("Habis");
-      expect(content).toContain("Status tindak lanjut dari server.");
+      expect(content).not.toContain("Status tindak lanjut dari server.");
       expect(content).toContain("Kembali ke Kasus");
     });
   });

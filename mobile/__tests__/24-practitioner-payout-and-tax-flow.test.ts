@@ -36,7 +36,7 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
       expect(content).toContain("Pendapatan");
       expect(content).toContain("Pantau dari sesi sampai uang masuk.");
       expect(content).toContain("SUDAH DITRANSFER");
-      expect(content).toContain("Tanda — berarti belum diketahui, bukan Rp0.");
+      expect(content).not.toContain("Tanda — berarti belum diketahui, bukan Rp0.");
       expect(content).toContain("DARI MANA UANGNYA SEKARANG");
       expect(content).toContain("Tercatat");
       expect(content).toContain("Ditahan");

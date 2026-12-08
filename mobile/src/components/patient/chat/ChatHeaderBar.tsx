@@ -54,20 +54,26 @@ export function ChatHeaderBar({
             >
               {practitionerName}
             </Heading>
-            <Pressable
-              onPress={() => {
-                haptics.selection();
-                onOpenOvertime?.();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Perpanjang Sesi"
-              className="flex-row items-center active:opacity-70 mt-0.5"
-            >
-              <Text className="text-sm text-[#75618E] font-medium leading-none">
+            {onOpenOvertime ? (
+              <Pressable
+                onPress={() => {
+                  haptics.selection();
+                  onOpenOvertime();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Perpanjang Sesi"
+                className="flex-row items-center active:opacity-70 mt-0.5"
+              >
+                <Text className="text-sm text-[#75618E] font-medium leading-none">
+                  Sesi berlangsung · sisa {timeRemaining}
+                </Text>
+                <ChevronRight size={14} color="#75618E" />
+              </Pressable>
+            ) : (
+              <Text className="text-sm text-[#75618E] font-medium leading-none mt-0.5">
                 Sesi berlangsung · sisa {timeRemaining}
               </Text>
-              <ChevronRight size={14} color="#75618E" />
-            </Pressable>
+            )}
           </VStack>
         </HStack>
 

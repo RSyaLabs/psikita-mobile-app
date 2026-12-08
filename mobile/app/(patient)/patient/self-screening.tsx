@@ -100,7 +100,7 @@ export default function SelfScreeningScreen() {
           id: item.id,
           code: normalizePsychometricCode(item.typeCode),
           testName: inst?.title || item.typeCode,
-          category: item.result?.severity?.label || "Selesai dinilai server",
+          category: item.result?.severity?.label || "Selesai dinilai",
           score: item.result?.totalScore ?? 0,
           maxScore: (inst?.totalQuestions ?? 9) * 3,
           date:
@@ -154,7 +154,7 @@ export default function SelfScreeningScreen() {
         score,
         maxScore: item.maxScore,
         category,
-        explanation: `Berdasarkan hasil tersimpan dari server untuk tes ${item.testName} (${item.date}), tingkat gejala Anda tergolong ${category.toLowerCase()}.`,
+        explanation: `Berdasarkan hasil tersimpan untuk tes ${item.testName} (${item.date}), tingkat gejala Anda tergolong ${category.toLowerCase()}.`,
       });
       setCurrentStep("result");
     } catch (err: unknown) {
@@ -163,7 +163,7 @@ export default function SelfScreeningScreen() {
         "Gagal Memuat Detail Tes",
         err instanceof ApiError
           ? err.message
-          : "Tidak dapat mengambil detail tes dari server.",
+          : "Tidak dapat mengambil detail hasil skrining.",
       );
     }
   };
@@ -222,7 +222,7 @@ export default function SelfScreeningScreen() {
             "Gagal Memproses Hasil",
             err instanceof ApiError
               ? err.message
-              : "Terjadi kendala saat menghitung skor dari server.",
+              : "Terjadi kendala saat memproses hasil skrining.",
           );
         },
       },

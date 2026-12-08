@@ -20,6 +20,9 @@ export interface PaymentInstructionVAProps {
   vaNumber?: string;
   amount?: number;
   deadlineText?: string;
+  initialSeconds?: number;
+  onExpire?: () => void;
+  isReady?: boolean;
   onPaid: () => void;
   onChangeMethod: () => void;
   onBack?: () => void;
@@ -30,6 +33,9 @@ export function PaymentInstructionVA({
   vaNumber = "-",
   amount = 0,
   deadlineText = "-",
+  initialSeconds,
+  onExpire,
+  isReady = true,
   onPaid,
   onChangeMethod,
   onBack,
@@ -39,6 +45,7 @@ export function PaymentInstructionVA({
   const [atmOpen, setAtmOpen] = useState(true);
   const [mBankingOpen, setMBankingOpen] = useState(false);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const hasRealVa = Boolean(vaNumber && vaNumber !== "-" && !vaNumber.startsWith("Memuat") && !vaNumber.includes("tidak tersedia"));
 
   useEffect(() => {
     return () => {
@@ -47,6 +54,7 @@ export function PaymentInstructionVA({
   }, []);
 
   const handleCopyVa = () => {
+    if (!hasRealVa) return;
     haptics.success();
     void Share.share({ message: vaNumber }).catch(() => {});
     setCopiedVa(true);
@@ -54,6 +62,7 @@ export function PaymentInstructionVA({
   };
 
   const handleCopyAmount = () => {
+    if (!amount || amount <= 0) return;
     haptics.success();
     void Share.share({ message: String(amount) }).catch(() => {});
     setCopiedAmount(true);
@@ -83,7 +92,11 @@ export function PaymentInstructionVA({
       >
         <VStack space="md" className="w-full max-w-[640px] md:max-w-[720px] self-center">
           {/* Countdown Timer */}
-          <PaymentCountdownTimer deadlineText={deadlineText} />
+          <PaymentCountdownTimer
+            deadlineText={deadlineText}
+            initialSeconds={initialSeconds}
+            onExpire={onExpire}
+          />
 
           {/* VA Card */}
           <Box className="border-2 border-foreground bg-card rounded-2xl p-4 gap-3">
@@ -255,6 +268,7 @@ export function PaymentInstructionVA({
           <VStack space="xs" className="pt-2">
             <Button
               size="lg"
+              isDisabled={!isReady}
               onPress={() => {
                 haptics.medium();
                 onPaid();

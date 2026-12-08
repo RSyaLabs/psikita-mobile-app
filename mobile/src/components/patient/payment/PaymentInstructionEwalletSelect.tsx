@@ -94,7 +94,7 @@ export function PaymentEwalletSelect({
           {/* Info Card */}
           <Box className="border border-border rounded-xl p-3.5 bg-card">
             <Text size="sm" className="text-foreground leading-relaxed font-medium">
-              Kamu akan diarahkan ke aplikasi e-wallet untuk menyetujui pembayaran. Daftar e-wallet diambil dari server.
+              Kamu akan diarahkan ke aplikasi e-wallet untuk menyetujui pembayaran.
             </Text>
           </Box>
 

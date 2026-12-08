@@ -19,7 +19,7 @@ export default function IndexGatewayScreen() {
   }>();
   const { status, user, isAuthenticated } = useAuth();
 
-  const isPublicPreview = Boolean(__DEV__) || preview === "true" || guest === "true";
+  const isPublicPreview = preview === "true" || guest === "true";
 
   const openUrl = (url: string) => {
     haptics.light();
@@ -62,7 +62,7 @@ export default function IndexGatewayScreen() {
                   </Heading>
                 </HStack>
                 <Text size="sm" className="text-[#555060] mt-1">
-                  Skrining cepat PHQ-9 & GAD-7, alur krisis darurat, matching otomatis ke psikolog tersertifikasi.
+                  Skrining cepat kondisi psikologis, bantuan darurat, dan pencocokan ke psikolog tersertifikasi.
                 </Text>
               </Box>
 
@@ -74,7 +74,7 @@ export default function IndexGatewayScreen() {
                   </Heading>
                 </HStack>
                 <Text size="sm" className="text-[#555060] mt-1">
-                  Ruang sesi terenkripsi, war room penawaran kasus, perpanjangan waktu, & diagnosis care plan.
+                  Ruang konsultasi privat, pengelolaan kasus, catatan klinis, & rencana perawatan.
                 </Text>
               </Box>
             </VStack>
@@ -172,7 +172,7 @@ export default function IndexGatewayScreen() {
               <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">
                 <ShieldCheck size={14} color="#4A3B6B" />
                 <Text size="sm" className="text-[#262130] font-medium">
-                  Privat & Terenkripsi
+                  Privat & Aman
                 </Text>
               </Box>
               <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">

@@ -22,6 +22,7 @@ import {
   useConsultations,
   usePatientsMap,
 } from "@/hooks/useApiQueries";
+import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
 import { haptics } from "@/utils/haptics";
@@ -61,21 +62,29 @@ export default function WarRoomScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ view?: WarRoomView; offerId?: string; caseId?: string; guest?: string }>();
   const isGuest = params.guest === "true";
-  const [useSimulation, setUseSimulation] = useState(false);
-  const isSimulatedWarRoom = isGuest || useSimulation;
+  const isSimulatedWarRoom = isGuest;
   const [view, setView] = useState<WarRoomView>(params.view || "offers");
   const [selectedOffer, setSelectedOffer] = useState<MatchingOfferItem | null>(null);
   const [acceptedConsultationId, setAcceptedConsultationId] = useState<string | undefined>(undefined);
   const [acceptedPatientId, setAcceptedPatientId] = useState<string | undefined>(undefined);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (params.view) {
       setView(params.view);
+    } else if (params.caseId) {
+      setView("my-cases");
     }
-  }, [params.view]);
+  }, [params.caseId, params.view]);
+
+  useEffect(() => {
+    if (isGuest || view !== "offers") return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isGuest, view]);
 
   const { data: practitionerProfile, isFetched: isPractitionerFetched } =
-    usePractitionerProfile();
+    usePractitionerProfile({ enabled: !isGuest });
   const offersQuery = useMatchingOffers({
     enabled:
       !isGuest && practitionerProfile?.verificationStatus === "VERIFIED",
@@ -84,7 +93,7 @@ export default function WarRoomScreen() {
   const selectedBriefQuery = useMatchingRequestBrief(
     !isGuest ? selectedOffer?.id : undefined,
   );
-  const consultationsQuery = useConsultations();
+  const consultationsQuery = useConsultations({ enabled: !isGuest });
   const claimMutation = useClaimMatching();
   const { getPatientName } = usePatientsMap(
     [
@@ -139,31 +148,50 @@ export default function WarRoomScreen() {
 
   // Map server offers to MatchingOfferItem if available
   const mappedOffers: MatchingOfferItem[] | undefined =
-    useSimulation
+    isSimulatedWarRoom
       ? SIMULATED_WAR_ROOM_OFFERS
       : offersQuery.data && offersQuery.data.length > 0
         ? offersQuery.data.map((item, idx) => {
             const acuity = item.brief?.acuity?.toLowerCase() || "mild";
             const isUrgent = acuity === "critical" || acuity === "severe";
             const isModerate = acuity === "moderate";
+            const remainingTimeLabel = (() => {
+              if (!item.deadlineAt) return "02:10";
+              const deadlineMs = Date.parse(item.deadlineAt);
+              if (!Number.isFinite(deadlineMs)) return "02:10";
+              const remSec = Math.max(0, Math.floor((deadlineMs - nowMs) / 1000));
+              const mins = Math.floor(remSec / 60);
+              const secs = remSec % 60;
+              return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            })();
+            const waitingMin = (() => {
+              if (!item.deadlineAt) return 5;
+              const deadlineMs = Date.parse(item.deadlineAt);
+              if (!Number.isFinite(deadlineMs)) return 5;
+              const remainingMin = Math.max(0, Math.ceil((deadlineMs - nowMs) / 60000));
+              return Math.max(1, 15 - remainingMin);
+            })();
             return {
               id: item.matchingRequestId || `srv-${idx}`,
               urgency: (isUrgent ? "Mendesak" : isModerate ? "Sedang" : "Terjadwal") as "Mendesak" | "Sedang" | "Terjadwal",
-              remainingTime: (() => {
-                if (!item.deadlineAt) return "02:10";
-                const d = new Date(item.deadlineAt);
-                return Number.isNaN(d.getTime())
-                  ? "02:10"
-                  : d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-              })(),
+              remainingTime: remainingTimeLabel,
               chiefComplaint: item.brief?.chiefComplaint || "Konsultasi Klinis",
               functionalImpact: item.brief?.summaryText || "Membutuhkan asesmen dan pendampingan psikologis.",
-              waitingMinutes: 5,
+              waitingMinutes: waitingMin,
             };
           })
         : isGuest
           ? undefined
           : [];
+
+  useEffect(() => {
+    if (!params.offerId || !mappedOffers?.length) return;
+    const matched = mappedOffers.find((o) => o.id === params.offerId);
+    if (matched) {
+      setSelectedOffer(matched);
+      setView("summary");
+    }
+  }, [mappedOffers, params.offerId]);
 
   const handleSelectOffer = (offer: MatchingOfferItem) => {
     setSelectedOffer(offer);
@@ -184,7 +212,7 @@ export default function WarRoomScreen() {
       selectedOffer.id.startsWith("srv-")
     ) {
       haptics.error();
-      Alert.alert("Kasus Tidak Valid", "Pilih penawaran kasus aktif dari antrean server.");
+      Alert.alert("Kasus Tidak Valid", "Pilih penawaran kasus aktif yang tersedia.");
       setView("offers");
       return;
     }
@@ -209,12 +237,34 @@ export default function WarRoomScreen() {
         setAcceptedPatientId(resolvedPatientId);
         setView("accepted");
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         haptics.error();
-        if (err?.message?.toLowerCase().includes("expired")) {
+        const rawText =
+          err instanceof ApiError
+            ? `${err.message} ${err.error ?? ""}`.toLowerCase()
+            : err instanceof Error
+              ? err.message.toLowerCase()
+              : "";
+        if (
+          rawText.includes("expired") ||
+          rawText.includes("kedaluwarsa") ||
+          (err instanceof ApiError && err.statusCode === 410)
+        ) {
           setView("expired");
-        } else {
+        } else if (
+          (err instanceof ApiError && err.statusCode === 409) ||
+          rawText.includes("taken") ||
+          rawText.includes("claimed") ||
+          rawText.includes("sudah diambil")
+        ) {
           setView("taken");
+        } else {
+          Alert.alert(
+            "Gagal Mengklaim Kasus",
+            err instanceof ApiError
+              ? err.message
+              : "Terjadi kendala koneksi saat menerima kasus. Silakan coba lagi.",
+          );
         }
       },
     });
@@ -268,48 +318,6 @@ export default function WarRoomScreen() {
             onBack={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
             onSelectOffer={handleSelectOffer}
           />
-          {Boolean(__DEV__) && !isGuest && (
-            <View className="px-6 pb-4">
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: useSimulation }}
-                accessibilityLabel="Simulasi Penawaran Kasus"
-                onPress={() => {
-                  haptics.selection();
-                  setUseSimulation((prev) => !prev);
-                }}
-                className={`rounded-xl border p-3 flex-row items-center justify-between ${
-                  useSimulation
-                    ? "border-[#4A3B6B] bg-[#4A3B6B]/10"
-                    : "border-dashed border-[#777777] bg-white"
-                }`}
-              >
-                <View className="flex-1 pr-3">
-                  <Text className="text-sm font-bold text-[#222222]">
-                    Mode Simulasi War Room
-                  </Text>
-                  <Text className="text-sm text-[#555555]">
-                    {useSimulation
-                      ? "Aktif: tampilkan penawaran pasien simulasi"
-                      : "Tampilkan contoh kasus masuk jika antrean server kosong"}
-                  </Text>
-                </View>
-                <View
-                  className={`px-3 py-1 rounded-full ${
-                    useSimulation ? "bg-[#4A3B6B]" : "bg-stone-200"
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-bold ${
-                      useSimulation ? "text-white" : "text-[#222222]"
-                    }`}
-                  >
-                    {useSimulation ? "Aktif" : "Simulasi"}
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-          )}
         </>
       )}
 
@@ -343,6 +351,14 @@ export default function WarRoomScreen() {
           }
           isPaid={Boolean(acceptedConsultationId)}
           onViewPatientContext={() => {
+            if (!isSimulatedWarRoom && !acceptedConsultationId) {
+              haptics.light();
+              Alert.alert(
+                "Menunggu Konfirmasi Pembayaran",
+                "Konteks ruang konsultasi akan tersedia setelah pasien menyelesaikan pembayaran.",
+              );
+              return;
+            }
             router.push({
               pathname: ROUTES.PRACTITIONER.CHAT,
               params: {

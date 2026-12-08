@@ -59,7 +59,11 @@ class WarRoomSocketClient {
     const { namespaceUrl, path } = resolveSocketTarget("war-room");
     const socket = io(namespaceUrl, {
       path,
-      auth: { token, warRoomVersion: "v2" },
+      auth: (cb) => {
+        void getAuthToken()
+          .then((latest) => cb({ token: latest || token, warRoomVersion: "v2" }))
+          .catch(() => cb({ token, warRoomVersion: "v2" }));
+      },
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 5,

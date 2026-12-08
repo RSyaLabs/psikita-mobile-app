@@ -90,8 +90,7 @@ export default function RatingScreen() {
               Ulasan belum tersedia
             </Heading>
             <Text size="sm" className="text-muted-foreground">
-              Ulasan hanya dapat dikirim setelah konteks konsultasi tervalidasi
-              dan server mengonfirmasi status FINISHED.
+              Ulasan hanya dapat dikirim setelah sesi konsultasi dinyatakan selesai.
             </Text>
             <Button
               variant="outline"
@@ -108,8 +107,7 @@ export default function RatingScreen() {
                 Bagaimana sesinya?
               </Heading>
               <Text size="sm" className="text-muted-foreground">
-                Data praktisi dan tanggal belum ditambahkan jika tidak tersedia
-                dari server.
+                Ceritakan pengalamanmu selama berkonsultasi dengan psikolog.
               </Text>
             </Card>
             <Card className="bg-card rounded-3xl p-5 border border-border gap-4">

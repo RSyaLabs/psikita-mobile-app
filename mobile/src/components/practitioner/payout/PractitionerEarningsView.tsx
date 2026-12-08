@@ -41,7 +41,7 @@ export function PractitionerEarningsView({
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ padding: 24, gap: 18, paddingBottom: 110 }}
+      contentContainerStyle={{ padding: 24, gap: 18, paddingBottom: 140 }}
       showsVerticalScrollIndicator={false}
     >
       <VStack space="xs" className="pt-2">
@@ -61,9 +61,6 @@ export function PractitionerEarningsView({
         <Heading size="3xl" bold className="text-foreground my-1">
           {transferredAmount}
         </Heading>
-        <Text size="sm" className="text-muted-foreground">
-          Tanda — berarti belum diketahui, bukan Rp0.
-        </Text>
       </Card>
 
       {/* Dari Mana Uangnya Sekarang */}

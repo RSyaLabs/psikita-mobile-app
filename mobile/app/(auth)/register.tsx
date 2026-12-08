@@ -140,7 +140,7 @@ export default function RegisterScreen() {
           setErrorMsg(err.message || "Gagal melakukan pendaftaran akun.");
         }
       } else {
-        setErrorMsg("Terjadi kendala jaringan saat menghubungi server.");
+        setErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     }
   };

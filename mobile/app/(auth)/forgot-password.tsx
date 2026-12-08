@@ -101,7 +101,7 @@ export default function ForgotPasswordScreen() {
               : "Gagal mengirimkan kode OTP verifikasi."),
         );
       } else {
-        setErrorMsg("Terjadi kendala jaringan saat menghubungi server.");
+        setErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     }
   };

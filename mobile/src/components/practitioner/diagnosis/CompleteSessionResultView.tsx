@@ -300,15 +300,6 @@ export function CompleteSessionResultView({
             <ChevronRight size={18} color="#75618E" />
           </HStack>
         </Pressable>
-
-        {/* Status / Alert */}
-        <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/30">
-          <Text size="sm" className="text-foreground leading-relaxed">
-            {isComplete
-              ? "Semua item wajib telah lengkap dan siap dikirim ke pasien."
-              : "Lengkapi item wajib: Diagnosis dan Saran untuk pasien."}
-          </Text>
-        </Box>
       </ScrollView>
 
       {/* Footer Actions */}

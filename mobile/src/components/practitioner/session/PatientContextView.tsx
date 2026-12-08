@@ -109,11 +109,11 @@ export function PatientContextView({
         </VStack>
 
         {/* Jawaban Triase */}
-        <VStack space="xs">
-          <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-            JAWABAN TRIASE
-          </Heading>
-          {triageAnswers.length > 0 ? (
+        {triageAnswers.length > 0 && (
+          <VStack space="xs">
+            <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
+              JAWABAN TRIASE
+            </Heading>
             <Box className="border border-border rounded-2xl bg-card overflow-hidden">
               {triageAnswers.map((item, idx) => (
                 <React.Fragment key={`${item.label}-${idx}`}>
@@ -129,21 +129,15 @@ export function PatientContextView({
                 </React.Fragment>
               ))}
             </Box>
-          ) : (
-            <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
-              <Text size="sm" className="text-muted-foreground leading-relaxed">
-                Detail jawaban triase pra-sesi belum tersedia untuk konsultasi ini.
-              </Text>
-            </Box>
-          )}
-        </VStack>
+          </VStack>
+        )}
 
         {/* Riwayat Sesi */}
-        <VStack space="xs">
-          <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-            RIWAYAT SESI
-          </Heading>
-          {sessionHistory.length > 0 ? (
+        {sessionHistory.length > 0 && (
+          <VStack space="xs">
+            <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
+              RIWAYAT SESI
+            </Heading>
             <Box className="border border-border rounded-2xl bg-card overflow-hidden">
               {sessionHistory.map((item, idx) => (
                 <React.Fragment key={item.id}>
@@ -159,14 +153,8 @@ export function PatientContextView({
                 </React.Fragment>
               ))}
             </Box>
-          ) : (
-            <Box className="border border-dashed border-border rounded-2xl p-4 bg-muted/30">
-              <Text size="sm" className="text-muted-foreground leading-relaxed">
-                Belum ada riwayat. Jika ada, hasil dan catatan sesi sebelumnya muncul di sini.
-              </Text>
-            </Box>
-          )}
-        </VStack>
+          </VStack>
+        )}
       </ScrollView>
 
       {/* Footer Return Button */}

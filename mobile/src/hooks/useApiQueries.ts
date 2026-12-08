@@ -17,6 +17,7 @@ export * from "./queries/chat";
 export * from "./queries/engagement";
 export * from "./queries/community";
 export * from "./queries/careplan";
+export * from "./queries/careEpisode";
 export * from "./queries/followup";
 export * from "./queries/cdss";
 export * from "./queries/avatar";

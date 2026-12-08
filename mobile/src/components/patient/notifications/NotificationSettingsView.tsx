@@ -155,15 +155,6 @@ export function NotificationSettingsView({
           {'Layar kunci hanya menampilkan "Ada pembaruan", tanpa detail medis.'}
         </Text>
       </View>
-
-      <View className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-stone-50/60 gap-1">
-        <Text className="text-sm leading-relaxed text-[#555555]">
-          Kategori wajib vs opsional ditentukan produk.
-        </Text>
-        <Text className="text-sm leading-relaxed text-[#555555]">
-          Preferensi tersimpan di perangkat ini (sinkronisasi server & izin push OS mengikuti pengaturan sistem).
-        </Text>
-      </View>
     </ScrollView>
   );
 }

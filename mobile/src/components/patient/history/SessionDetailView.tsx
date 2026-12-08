@@ -118,7 +118,11 @@ export function SessionDetailView({
             className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
           >
             <BadgeText className="text-foreground text-sm font-bold">
-              Hasil tersedia
+              {currentSession.resultAvailable
+                ? "Hasil tersedia"
+                : currentSession.status === "ACTIVE"
+                  ? "Sedang berlangsung"
+                  : "Menunggu sesi"}
             </BadgeText>
           </Badge>
         </Box>

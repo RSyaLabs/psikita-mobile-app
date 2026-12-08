@@ -160,7 +160,7 @@ describe("Tahap 14.5: Ketersediaan, Jam Praktik, Akun & Profil Profesional (Scre
       expect(content).toContain("Bahasa");
       expect(content).toContain("Indonesia");
       expect(content).toContain("Suara notifikasi kasus");
-      expect(content).toContain(
+      expect(content).not.toContain(
         "Kategori wajib vs opsional ditentukan produk.",
       );
     });

@@ -33,7 +33,11 @@ import {
   VStack,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { useActiveConsultation, useIceServers } from "@/hooks/useApiQueries";
+import {
+  useActiveConsultation,
+  useIceServers,
+  usePractitioner,
+} from "@/hooks/useApiQueries";
 import { chatSocketClient } from "@/services/chat-socket";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
@@ -58,6 +62,10 @@ export default function VideoCallScreen() {
     isSimulation ? undefined : consultationId,
   );
   const context = consultation.context;
+  const practitioner = usePractitioner(
+    isSimulation ? undefined : context?.practitionerId,
+  );
+  const practitionerName = practitioner.data?.fullName || "Praktisi Sesi Aktif";
   const { data: iceConfig, isLoading: isLoadingIce } = useIceServers(
     isSimulation ? undefined : context?.roomId,
     { enabled: !isSimulation },
@@ -96,26 +104,9 @@ export default function VideoCallScreen() {
     };
   }, [context?.roomId, isSimulation]);
 
-  const simulationParams = {
-    ...(isGuest ? { guest: "true" } : {}),
-    ...(simulation === "true" ? { simulation: "true" } : {}),
-  };
-
   const handleBack = () => {
     haptics.light();
-    if (context || consultationId || isSimulation) {
-      router.push({
-        pathname: ROUTES.PATIENT.CHAT_ROOM,
-        params: {
-          ...(context?.consultationId || consultationId
-            ? { consultationId: context?.consultationId || consultationId || "" }
-            : {}),
-          ...simulationParams,
-        },
-      } as never);
-      return;
-    }
-    safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD);
+    safeNavigateBack(router, ROUTES.PATIENT.CHAT_ROOM);
   };
 
   const handleEndCall = () => {
@@ -128,19 +119,7 @@ export default function VideoCallScreen() {
       } as never);
       return;
     }
-    if (context?.consultationId || consultationId || isSimulation) {
-      router.replace({
-        pathname: ROUTES.PATIENT.CHAT_ROOM,
-        params: {
-          ...(context?.consultationId || consultationId
-            ? { consultationId: context?.consultationId || consultationId || "" }
-            : {}),
-          ...simulationParams,
-        },
-      } as never);
-      return;
-    }
-    safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD);
+    safeNavigateBack(router, ROUTES.PATIENT.CHAT_ROOM);
   };
 
   return (
@@ -160,7 +139,7 @@ export default function VideoCallScreen() {
             <Box className="w-2.5 h-2.5 rounded-full bg-secondary" />
             <VStack space="xs">
               <Text size="sm" bold className="text-primary-foreground">
-                {context || isSimulation ? "Praktisi Sesi Aktif" : "Menunggu Praktisi"}
+                {context || isSimulation ? practitionerName : "Menunggu Praktisi"}
               </Text>
               <HStack space="xs" className="items-center">
                 <ShieldCheck size={14} color="#FFFFFF" />
@@ -168,7 +147,7 @@ export default function VideoCallScreen() {
                   size="sm"
                   className="text-primary-foreground/90 font-medium text-sm"
                 >
-                  Enkripsi Medis Aktif
+                  Konsultasi Video
                 </Text>
               </HStack>
             </VStack>
@@ -180,25 +159,6 @@ export default function VideoCallScreen() {
             </Text>
           </Box>
         </Box>
-
-        <Box className="items-center">
-          <Badge
-            variant="outline"
-            className="border-primary-foreground/30 bg-card/90 rounded-full px-3 py-1"
-          >
-            <BadgeText className="text-sm font-semibold text-foreground">
-              {isSimulation
-                ? "Sesi Video Terhubung · Terenkripsi"
-                : signalState === "signaling_active"
-                  ? "Panggilan Video Terhubung"
-                  : iceConfig?.iceServers
-                    ? `Koneksi Video Aman (${iceConfig.iceServers.length} jalur${signalState === "joined" ? " · Room Siap" : ""})`
-                    : isLoadingIce
-                      ? "Menghubungkan Koneksi Video..."
-                      : "Sesi Video Terenkripsi"}
-            </BadgeText>
-          </Badge>
-        </Box>
       </VStack>
 
       {/* Main Remote Video Viewport (Doctor) */}
@@ -208,21 +168,12 @@ export default function VideoCallScreen() {
             <Video size={40} color="#EAE5E0" />
           </Box>
           <Heading size="lg" bold className="text-white text-center">
-            {context ? "Menunggu Aliran Video Praktisi" : "Ruang Video Siap"}
+            {context || isSimulation ? "Menunggu Praktisi Bergabung" : "Ruang Video Siap"}
           </Heading>
           <Text size="sm" className="text-white/75 text-center max-w-xs">
-            {iceConfig?.iceServers
-              ? "Jalur panggilan video terenkripsi aktif dan siap terhubung."
-              : "Menghubungkan jalur video langsung dengan praktisi Anda."}
+            Panggilan video akan dimulai begitu praktisi bergabung ke ruang sesi.
           </Text>
         </VStack>
-
-        <Box className="absolute bottom-28 left-5 bg-primary/85 px-3 py-1.5 rounded-xl flex-row items-center gap-2 border border-primary-foreground/20">
-          <Volume2 size={16} color="#FFFFFF" />
-          <Text size="sm" bold className="text-primary-foreground font-semibold">
-            {iceConfig?.iceServers ? "Audio & ICE Server Siap" : "Menyiapkan audio sesi"}
-          </Text>
-        </Box>
 
         {/* Patient Floating Self View (PiP) */}
         <Box className="absolute top-4 right-4 w-28 h-40 bg-primary rounded-2xl overflow-hidden border-2 border-primary-foreground/30 z-20">
@@ -304,13 +255,8 @@ export default function VideoCallScreen() {
               isFrontCamera ? "Balik ke Kamera Belakang" : "Balik ke Kamera Depan"
             }
             onPress={() => {
-              const nextIsFront = !isFrontCamera;
-              setIsFrontCamera(nextIsFront);
+              setIsFrontCamera((prev) => !prev);
               haptics.light();
-              Alert.alert(
-                "Kamera Dialihkan",
-                `Preferensi kamera dialihkan ke kamera ${nextIsFront ? "depan" : "belakang"}.`,
-              );
             }}
             className="w-12 h-12 rounded-2xl bg-primary/80 border border-primary-foreground/20 items-center justify-center"
           >
@@ -323,15 +269,7 @@ export default function VideoCallScreen() {
             accessibilityLabel="Buka Chat"
             onPress={() => {
               haptics.light();
-              router.push({
-                pathname: ROUTES.PATIENT.CHAT_ROOM,
-                params: {
-                  ...(context?.consultationId || consultationId
-                    ? { consultationId: context?.consultationId || consultationId || "" }
-                    : {}),
-                  ...simulationParams,
-                },
-              } as never);
+              safeNavigateBack(router, ROUTES.PATIENT.CHAT_ROOM);
             }}
             className="w-12 h-12 rounded-2xl bg-primary/80 border border-primary-foreground/20 items-center justify-center"
           >
@@ -359,13 +297,14 @@ export default function VideoCallScreen() {
         <AlertDialogContent className="bg-card rounded-3xl border border-border p-5 max-w-sm mx-auto">
           <AlertDialogHeader>
             <Heading size="md" bold className="text-foreground">
-              Akhiri Sesi Video?
+              {context?.status === "FINISHED" ? "Tinggalkan Panggilan Video?" : "Kembali ke Ruang Chat?"}
             </Heading>
           </AlertDialogHeader>
           <AlertDialogBody className="my-2">
             <Text size="sm" className="text-muted-foreground leading-relaxed">
-              Sisa waktu sesi Anda masih tersisa. Jika diakhiri, Anda akan
-              diarahkan ke halaman penilaian sesi dan ringkasan medis.
+              {context?.status === "FINISHED"
+                ? "Sesi telah berakhir. Anda akan diarahkan ke halaman penilaian sesi."
+                : "Tampilan panggilan video akan ditutup dan Anda kembali ke ruang chat konsultasi."}
             </Text>
           </AlertDialogBody>
           <AlertDialogFooter className="flex-row gap-2 pt-2">

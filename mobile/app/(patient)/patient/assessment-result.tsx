@@ -234,18 +234,18 @@ export default function AssessmentResultScreen() {
                 {result.score}
               </Heading>
               <Text size="sm" className="text-muted-foreground">
-                Level server: {result.level} • {result.disposition}
+                Tingkat: {result.level} • {result.disposition}
               </Text>
               {result.hasRedFlags && (
                 <Text size="sm" className="text-destructive">
-                  Server menandai red flag. Tindakan berikutnya harus mengikuti
+                  Terdeteksi tanda perlu perhatian khusus. Tindakan berikutnya mengikuti
                   protokol layanan.
                 </Text>
               )}
             </Card>
             <Card className="bg-muted rounded-2xl p-4 border border-border gap-2">
               <Text size="sm" bold className="text-foreground">
-                Catatan server
+                Catatan klinis
               </Text>
               <Text size="sm" className="text-muted-foreground">
                 {result.notes || "Catatan assessment belum tersedia."}
@@ -261,7 +261,7 @@ export default function AssessmentResultScreen() {
               <Text size="sm" className="text-muted-foreground">
                 {normalizedTriageId
                   ? ASSESSMENT_UNAVAILABLE_MESSAGE
-                  : "Layar ini butuh triageId dari navigasi. Tanpa ID itu tidak ada permintaan ke server dan tidak ada skor yang bisa ditampilkan."}
+                  : "Mulai tes terlebih dahulu untuk melihat hasil asesmen Anda."}
               </Text>
             </Card>
           </VStack>

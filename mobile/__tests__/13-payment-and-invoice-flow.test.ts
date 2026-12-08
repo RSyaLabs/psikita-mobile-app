@@ -29,9 +29,7 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
       expect(summaryContent).toContain("Diskon");
       expect(summaryContent).toContain("Biaya pembayaran");
       expect(summaryContent).toContain("Total");
-      expect(summaryContent).toContain(
-        "Semua nilai dihitung server dan bisa diperbarui sebelum kamu membayar.",
-      );
+      expect(summaryContent).not.toContain("Semua nilai dihitung server");
     });
 
     it("should verify PaymentPromoCodeInput provides promo entry and removal actions", () => {
@@ -128,9 +126,7 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
       expect(content).toContain("Metode");
       expect(content).toContain("Status");
       expect(content).toContain("Salin Nomor Invoice");
-      expect(content).toContain(
-        "Invoice tampil dari data server. Status Lunas hanya muncul setelah pembayaran terkonfirmasi",
-      );
+      expect(content).not.toContain("Invoice tampil dari data server");
     });
 
     it("should verify Screen 41 Failed and Screen 42 Expired views render semantic alerts", () => {

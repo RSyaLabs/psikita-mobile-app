@@ -41,11 +41,12 @@ import {
   useWarRoomRealtimeSync,
   useMatchingRequest,
   usePatientConsultations,
+  usePractitioner,
   usePractitioners,
   useStartDiditVerification,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
-import { matchingService } from "@/api";
+import { matchingService, paymentService } from "@/api";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
@@ -169,12 +170,11 @@ export default function MatchingScreen() {
     const list = patientConsultations.data ?? [];
     if (list.length === 0) return undefined;
     if (room?.matchingRequestId) {
-      const exactByTicket = list.find(
+      return list.find(
         (c) =>
           c.warRoomMatchingRequestId === room.matchingRequestId &&
           c.status !== "CANCELLED",
       );
-      if (exactByTicket) return exactByTicket;
     }
     return list.find((c) => c.status === "WAITING" || c.status === "ACTIVE");
   }, [patientConsultations.data, room?.matchingRequestId]);
@@ -202,6 +202,7 @@ export default function MatchingScreen() {
     undefined;
 
   const practitionersDirectory = usePractitioners();
+  const allocatedPractitioner = usePractitioner(resolvedPractitionerId);
 
   const practitionerFromHistory = React.useMemo(() => {
     const list = patientConsultations.data ?? [];
@@ -263,11 +264,14 @@ export default function MatchingScreen() {
 
   const resolvedDoctorName =
     room?.assignedDoctor?.name ||
+    allocatedPractitioner.data?.fullName ||
     practitionerFromDirectory?.fullName ||
     practitionerFromHistory?.practitionerName ||
     "Psikolog Mitra SeraPhany";
   const resolvedDoctorTitle =
     room?.assignedDoctor?.title ||
+    allocatedPractitioner.data?.specialization ||
+    allocatedPractitioner.data?.title ||
     practitionerFromDirectory?.specialization ||
     practitionerFromHistory?.practitionerSpecialization ||
     (matchingDetail.data?.requiredLevel
@@ -316,15 +320,31 @@ export default function MatchingScreen() {
       );
 
     if (allocated?.id) {
+      let alreadyPaid = allocated.status === "ACTIVE";
+      if (!alreadyPaid) {
+        try {
+          const currentOrder = await paymentService.getCurrentBillingOrder(allocated.id);
+          alreadyPaid = currentOrder?.paymentStatus === "PAID";
+        } catch {
+          alreadyPaid = false;
+        }
+      }
       haptics.success();
-      router.push({
-        pathname: ROUTES.PATIENT.CHECKOUT,
-        params: {
-          consultationId: allocated.id,
-          doctorId: allocated.practitionerId || resolvedPractitionerId,
-          doctorName: resolvedDoctorName,
-        },
-      } as never);
+      if (alreadyPaid) {
+        router.push({
+          pathname: ROUTES.PATIENT.CHAT_ROOM,
+          params: { consultationId: allocated.id },
+        } as never);
+      } else {
+        router.push({
+          pathname: ROUTES.PATIENT.CHECKOUT,
+          params: {
+            consultationId: allocated.id,
+            doctorId: allocated.practitionerId || resolvedPractitionerId,
+            doctorName: resolvedDoctorName,
+          },
+        } as never);
+      }
       return;
     }
 

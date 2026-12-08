@@ -151,13 +151,6 @@ export function RefundStatusView({
         </HStack>
       </Card>
 
-      {/* Server Disclaimer Notice (Wireframe RW5) */}
-      <Box className="border-[1.5px] border-dashed border-muted-foreground/60 rounded-xl p-4 bg-card/60">
-        <Text size="sm" className="text-muted-foreground text-sm leading-relaxed">
-          Estimasi dan nilai dari server, bukan tebakan klien.
-        </Text>
-      </Box>
-
       {/* Actions */}
       <VStack space="sm" className="mt-auto pt-2">
         <Button

@@ -80,44 +80,23 @@ export default function LoginScreen() {
         password,
       });
 
-      const parsedSession = parseServerSession(response);
-      if (!parsedSession) {
-        const tokenClaims = decodeAccessToken(response.accessToken);
-        haptics.error();
-        if (tokenClaims?.role === "ADMIN") {
-          setLoginErrorMsg(
-            "Akun Admin hanya dapat mengakses Dashboard Admin Web dan tidak memiliki tampilan di aplikasi seluler Pasien/Praktisi.",
-          );
-        } else {
-          setLoginErrorMsg(
-            "Peran akun Anda tidak didukung pada aplikasi seluler ini.",
-          );
+      if (typeof response?.accessToken === "string") {
+        const parsedSession = parseServerSession(response);
+        if (!parsedSession) {
+          const tokenClaims = decodeAccessToken(response.accessToken);
+          haptics.error();
+          if (tokenClaims?.role === "ADMIN") {
+            setLoginErrorMsg(
+              "Akun Admin hanya dapat mengakses Dashboard Admin Web dan tidak memiliki tampilan di aplikasi seluler Pasien/Praktisi.",
+            );
+          } else {
+            setLoginErrorMsg(
+              "Peran akun Anda tidak didukung pada aplikasi seluler ini.",
+            );
+          }
+          return;
         }
-        return;
-      }
-
-      const resolvedRole =
-        (await resolveEffectiveAppRole(response)) ?? parsedSession.user.role;
-      haptics.success();
-
-      if (typeof (router as { dismissAll?: () => void }).dismissAll === "function") {
-        try {
-          (router as { dismissAll: () => void }).dismissAll();
-        } catch {
-          // Safe fallback if root stack has a single entry.
-        }
-      }
-
-      if (triageId) {
-        router.replace({
-          pathname: ROUTES.PATIENT.MATCHING,
-          params: { triageId },
-        } as any);
-      } else if (redirect) {
-        router.replace(redirect as any);
-      } else {
-        const targetRoute = getHomeRouteForRole(resolvedRole);
-        router.replace(targetRoute as any);
+        haptics.success();
       }
     } catch (err: unknown) {
       haptics.error();
@@ -132,7 +111,7 @@ export default function LoginScreen() {
           );
         } else if (err.statusCode === 408 || err.error === "TIMEOUT") {
           setLoginErrorMsg(
-            "Koneksi ke server kehabisan waktu (timeout). Periksa koneksi internet Anda lalu coba lagi.",
+            "Koneksi internet kehabisan waktu. Periksa koneksi Anda lalu coba lagi.",
           );
         } else {
           setLoginErrorMsg(
@@ -146,7 +125,7 @@ export default function LoginScreen() {
       ) {
         setLoginErrorMsg(err.message);
       } else {
-        setLoginErrorMsg("Terjadi kendala jaringan saat menghubungi server.");
+        setLoginErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     }
   };

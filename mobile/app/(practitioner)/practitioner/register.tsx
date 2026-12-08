@@ -130,7 +130,7 @@ export default function PractitionerRegisterScreen() {
           <Toast nativeID={id} action="error">
             <ToastTitle>Gagal Memulai Verifikasi</ToastTitle>
             <ToastDescription>
-              {err instanceof Error ? err.message : "Gagal membuka portal Didit."}
+              {err instanceof Error ? err.message : "Gagal memulai verifikasi identitas."}
             </ToastDescription>
           </Toast>
         ),

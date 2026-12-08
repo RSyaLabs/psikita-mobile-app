@@ -114,12 +114,6 @@ export const PractitionerSettingsView = React.memo(function PractitionerSettings
             </Box>
           </VStack>
 
-          <Box className="border border-dashed border-muted-foreground/40 bg-muted/30 rounded-2xl p-4">
-            <Text size="sm" className="text-foreground font-medium leading-relaxed">
-              Kategori wajib vs opsional ditentukan produk.
-            </Text>
-          </Box>
-
           {onDeleteAccount && (
             <Pressable
               onPress={() => {

@@ -54,7 +54,7 @@ export function ClinicalDecisionView({
     const matched = codeOptions.find((item) => item.code === code);
     const desc = matched?.label || getIcd10Description(code);
     if (desc) {
-      setDiagnosis(`${code} ${desc}`);
+      setDiagnosis(desc.startsWith(code) ? desc : `${code} ${desc}`);
     }
   };
 

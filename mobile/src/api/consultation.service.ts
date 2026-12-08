@@ -179,6 +179,33 @@ const messageSchema = z.object({
   updatedAt: z.string().min(1),
 });
 
+function resolveMessageSenderRole(
+  message: z.infer<typeof messageSchema>,
+): MessageResponseDto["senderRole"] {
+  if (message.senderRole) return message.senderRole;
+  const metaRole = message.metadata?.senderRole;
+  if (metaRole === "PATIENT" || metaRole === "PRACTITIONER" || metaRole === "SYSTEM") {
+    return metaRole;
+  }
+  return "UNKNOWN";
+}
+
+function resolveMessageContentType(
+  message: z.infer<typeof messageSchema>,
+): MessageResponseDto["contentType"] {
+  if (message.contentType) return message.contentType;
+  const metaType = message.metadata?.contentType;
+  if (
+    metaType === "TEXT" ||
+    metaType === "IMAGE" ||
+    metaType === "DOCUMENT" ||
+    metaType === "AUDIO"
+  ) {
+    return metaType;
+  }
+  return "UNKNOWN";
+}
+
 function messageAdapter(expectedRoomId: string) {
   return (value: unknown): MessageResponseDto => {
     const message = messageSchema.parse(value);
@@ -189,9 +216,9 @@ function messageAdapter(expectedRoomId: string) {
       id: message.id,
       roomId: message.roomId,
       senderId: message.senderId,
-      senderRole: message.senderRole ?? "UNKNOWN",
+      senderRole: resolveMessageSenderRole(message),
       content: message.ciphertext,
-      contentType: message.contentType ?? "UNKNOWN",
+      contentType: resolveMessageContentType(message),
       createdAt: message.createdAt,
     };
   };
@@ -567,10 +594,19 @@ export const consultationService = {
         after: params?.after,
       },
     );
-    return apiRequest<PaginatedResult<MessageResponseDto>>(path, {
+    const pageResult = await apiRequest<PaginatedResult<MessageResponseDto>>(path, {
       adapter: paginatedAdapter(messageAdapter(normalizedRoomId)),
       signal,
     });
+    return {
+      ...pageResult,
+      data: [...pageResult.data].sort((a, b) => {
+        const ta = Date.parse(a.createdAt);
+        const tb = Date.parse(b.createdAt);
+        if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
+        return a.createdAt.localeCompare(b.createdAt);
+      }),
+    };
   },
 
   async getConsultations(

@@ -61,7 +61,7 @@ export default function SecurityScreen() {
   const executeLogoutCurrentSession = async () => {
     if (isGuest) {
       haptics.success();
-      Alert.alert("Mode Pratinjau", "Aksi keluar akun tersedia setelah masuk akun.");
+      Alert.alert("Belum Masuk Akun", "Silakan masuk akun terlebih dahulu untuk keluar.");
       return;
     }
     setIsBusy(true);
@@ -126,7 +126,7 @@ export default function SecurityScreen() {
   }) => {
     if (isGuest) {
       haptics.success();
-      Alert.alert("Mode Pratinjau", "Simulasi pratinjau: kata sandi divalidasi.", [
+      Alert.alert("Belum Masuk Akun", "Masuk ke akun Anda untuk memperbarui kata sandi.", [
         { text: "OK", onPress: () => setStep("main") },
       ]);
       return;
@@ -156,7 +156,7 @@ export default function SecurityScreen() {
   const handleConfirmDelete = async (_password: string) => {
     if (isGuest) {
       haptics.error();
-      Alert.alert("Mode Pratinjau", "Penghapusan akun hanya tersedia pada akun terdaftar.", [
+      Alert.alert("Belum Masuk Akun", "Penghapusan akun hanya tersedia pada akun terdaftar.", [
         { text: "Mengerti", onPress: () => setStep("main") },
       ]);
       return;

@@ -63,7 +63,7 @@ describe("19. Notifications & Patient Help Center Flow (Wireframe Screens 67-69)
       expect(content).toContain(
         'Layar kunci hanya menampilkan "Ada pembaruan", tanpa detail medis.'
       );
-      expect(content).toContain(
+      expect(content).not.toContain(
         "Kategori wajib vs opsional ditentukan produk."
       );
     });

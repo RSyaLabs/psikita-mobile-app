@@ -12,6 +12,9 @@ import { decodeAccessToken, isTokenExpired } from "@/utils/jwt";
 import { authService } from "@/api/auth.service";
 import { practitionerService } from "@/api/practitioner.service";
 import { clearActiveConsultationContextCache } from "@/clinical/activeConsultation";
+import { chatSocketClient } from "@/services/chat-socket";
+import { warRoomSocketClient } from "@/services/war-room-socket";
+import { practitionerPresenceSocketClient } from "@/services/practitioner-presence-socket";
 import {
   getAuthToken,
   invalidateAuthContext,
@@ -38,6 +41,7 @@ const AUTH_SESSION_VERSION = 1 as const;
 
 const persistedSessionSchema = z.object({
   version: z.literal(AUTH_SESSION_VERSION),
+  manualRoleOverride: z.boolean().optional(),
   user: z.object({
     id: z.string().trim().min(1),
     email: z.string().trim().min(1),
@@ -51,7 +55,10 @@ type AuthState = {
   user: AuthUser | null;
 };
 
-function readPersistedUser(value: string | null): AuthUser | null {
+function readPersistedSession(value: string | null): {
+  user: AuthUser;
+  manualRoleOverride: boolean;
+} | null {
   if (!value) {
     return null;
   }
@@ -68,10 +75,13 @@ function readPersistedUser(value: string | null): AuthUser | null {
     }
 
     return {
-      id: parsed.data.user.id,
-      email: parsed.data.user.email,
-      role,
-      isActive: true,
+      user: {
+        id: parsed.data.user.id,
+        email: parsed.data.user.email,
+        role,
+        isActive: true,
+      },
+      manualRoleOverride: Boolean(parsed.data.manualRoleOverride),
     };
   } catch {
     return null;
@@ -114,6 +124,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearLocalSession = useCallback(() => {
+    chatSocketClient.disconnect();
+    warRoomSocketClient.disconnect();
+    practitionerPresenceSocketClient.disconnect();
     queryClient.clear();
     tokenCleanupRef.current = Promise.resolve(setAuthTokens(null));
     enqueueStorage(() => secureStorage.removeItem(AUTH_USER_STORAGE_KEY));
@@ -197,6 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setAppRole = useCallback(
     (role: AppRole) => {
+      queryClient.clear();
       setState((prev) => {
         if (prev.status !== "authenticated" || !prev.user) {
           return prev;
@@ -210,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             AUTH_USER_STORAGE_KEY,
             JSON.stringify({
               version: AUTH_SESSION_VERSION,
+              manualRoleOverride: true,
               user: nextUser,
             }),
           ),
@@ -217,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { status: "authenticated", user: nextUser };
       });
     },
-    [enqueueStorage],
+    [enqueueStorage, queryClient],
   );
 
   const signOut = useCallback(async () => {
@@ -282,26 +297,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!claims || isTokenExpired(claims)) {
           // Stored access token expired: attempt renewal with ULID refresh token
           const refreshedToken = await rotateAuthToken();
-          if (!refreshedToken) {
-            clearSession();
-            return;
+          if (refreshedToken) {
+            const renewedClaims = decodeAccessToken(refreshedToken);
+            if (!renewedClaims || isTokenExpired(renewedClaims)) {
+              clearSession();
+              return;
+            }
+            activeToken = refreshedToken;
+          } else {
+            const stillHasToken = await getAuthToken();
+            if (!stillHasToken) {
+              clearSession();
+              return;
+            }
           }
-          const renewedClaims = decodeAccessToken(refreshedToken);
-          if (!renewedClaims || isTokenExpired(renewedClaims)) {
-            clearSession();
-            return;
-          }
-          activeToken = refreshedToken;
         }
 
-        const user = readPersistedUser(storedUser);
-        if (!user) {
+        const persisted = readPersistedSession(storedUser);
+        if (!persisted) {
           clearSession();
           return;
         }
 
-        let resolvedUser = user;
-        if (user.role === "patient") {
+        let resolvedUser = persisted.user;
+        if (persisted.user.role === "patient" && !persisted.manualRoleOverride) {
           const isPractitioner =
             await practitionerService.hasPractitionerProfileForToken(activeToken);
           if (
@@ -312,12 +331,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           if (isPractitioner) {
-            resolvedUser = { ...user, role: "practitioner" };
+            resolvedUser = { ...persisted.user, role: "practitioner" };
             enqueueStorage(() =>
               secureStorage.setItem(
                 AUTH_USER_STORAGE_KEY,
                 JSON.stringify({
                   version: AUTH_SESSION_VERSION,
+                  manualRoleOverride: false,
                   user: resolvedUser,
                 }),
               ),

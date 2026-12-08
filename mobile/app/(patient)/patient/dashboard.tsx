@@ -52,6 +52,8 @@ import {
   useMatchingRequest,
   useWarRoomRealtimeSync,
   usePatientConsultations,
+  useValidatedServerPaymentContext,
+  usePractitioner,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
@@ -102,15 +104,51 @@ export default function PatientDashboard() {
     waitingRoomStatus &&
       waitingRoomStatus !== "CANCELLED" &&
       waitingRoomStatus !== "TIMEOUT" &&
-      waitingRoomStatus !== "COMPLETED",
+      waitingRoomStatus !== "COMPLETED" &&
+      waitingRoomStatus !== "EXPIRED" &&
+      waitingRoomStatus !== "FAILED",
   );
   const isWaitingRoomMatched =
     waitingRoomStatus === "AUTO_ALLOCATED" ||
     waitingRoomStatus === "CLAIMED" ||
     waitingRoomStatus === "ALLOCATED" ||
     waitingRoomStatus === "MATCHED";
-  const activeConsultation = (allPatientConsultations ?? []).find(
-    (c) => c.status === "ACTIVE" || c.status === "WAITING",
+  const activeConsultation =
+    (allPatientConsultations ?? []).find((c) => c.status === "ACTIVE") ??
+    (allPatientConsultations ?? []).find((c) => c.status === "WAITING");
+  const activePaymentContext = useValidatedServerPaymentContext(
+    activeConsultation?.id,
+  );
+  const activePractitionerId =
+    activeConsultation?.practitionerId ||
+    waitingRoom?.assignedDoctor?.id ||
+    matchingDetail?.assignedPractitionerId ||
+    matchingDetail?.practitionerId;
+  const { data: activePractitioner } = usePractitioner(activePractitionerId);
+  const activePractitionerName =
+    activePractitioner?.fullName ||
+    waitingRoom?.assignedDoctor?.name ||
+    activeConsultation?.practitionerName;
+  const activePractitionerTitle =
+    activePractitioner?.specialization ||
+    activePractitioner?.title ||
+    waitingRoom?.assignedDoctor?.title ||
+    activeConsultation?.practitionerSpecialization;
+  const isPaymentStatusLoading = Boolean(
+    activeConsultation &&
+      activeConsultation.status === "WAITING" &&
+      activePaymentContext?.isLoading,
+  );
+  const isConsultationPaid = Boolean(
+    activeConsultation &&
+      (activeConsultation.status === "ACTIVE" ||
+        activePaymentContext?.billingOrder?.paymentStatus === "PAID"),
+  );
+  const isConsultationPendingPayment = Boolean(
+    activeConsultation &&
+      activeConsultation.status === "WAITING" &&
+      !isPaymentStatusLoading &&
+      !isConsultationPaid,
   );
   const isWaitingRoomDeadlinePassed = Boolean(
     isWaitingRoomMatched &&
@@ -405,13 +443,19 @@ export default function PatientDashboard() {
                       className="bg-primary/10 border border-primary/20 rounded-full px-3 py-1"
                     >
                       <BadgeText className="text-sm font-bold text-primary">
-                        {isWaitingRoomActive
-                          ? isWaitingRoomDeadlinePassed
-                            ? "Tiket Kedaluwarsa"
-                            : isWaitingRoomMatched
-                              ? "Psikolog ditemukan"
-                              : "Mencari psikolog"
-                          : "Sesi Aktif"}
+                        {isConsultationPaid
+                          ? activeConsultation?.status === "ACTIVE"
+                            ? "Sesi Berlangsung"
+                            : "Sudah Lunas · Siap Masuk"
+                          : isConsultationPendingPayment
+                            ? "Menunggu Pembayaran"
+                            : isWaitingRoomActive
+                              ? isWaitingRoomDeadlinePassed
+                                ? "Tiket Kedaluwarsa"
+                                : isWaitingRoomMatched
+                                  ? "Psikolog ditemukan"
+                                  : "Mencari psikolog"
+                              : "Sesi Aktif"}
                       </BadgeText>
                     </Badge>
                   </HStack>
@@ -423,22 +467,44 @@ export default function PatientDashboard() {
                       bold
                       className="text-foreground tracking-tight"
                     >
-                      {isWaitingRoomActive
-                        ? isWaitingRoomDeadlinePassed
-                          ? "Tiket alokasi psikolog berakhir"
-                          : isWaitingRoomMatched
-                            ? "Psikolog sudah dialokasikan untukmu"
-                            : "Kami sedang mencarikan psikolog untukmu"
-                        : "Sesi konsultasi Anda sedang berlangsung"}
+                      {isConsultationPaid
+                        ? activePractitionerName
+                          ? `Sesi dengan ${activePractitionerName}`
+                          : "Sesi konsultasi Anda siap dimulai"
+                        : isConsultationPendingPayment
+                          ? activePractitionerName
+                            ? `Lanjutkan pembayaran · ${activePractitionerName}`
+                            : "Lanjutkan pembayaran sesi Anda"
+                          : isWaitingRoomActive
+                            ? isWaitingRoomDeadlinePassed
+                              ? "Tiket alokasi psikolog berakhir"
+                              : isWaitingRoomMatched
+                                ? activePractitionerName
+                                  ? `${activePractitionerName} siap mendampingimu`
+                                  : "Psikolog sudah dialokasikan untukmu"
+                                : "Kami sedang mencarikan psikolog untukmu"
+                            : "Sesi konsultasi Anda sedang berlangsung"}
                     </Heading>
+                    {activePractitionerName ? (
+                      <Text className="text-sm font-semibold text-primary">
+                        {activePractitionerName}
+                        {activePractitionerTitle ? ` · ${activePractitionerTitle}` : ""}
+                      </Text>
+                    ) : null}
                     <Text className="text-sm text-muted-foreground leading-relaxed">
-                      {isWaitingRoomActive
-                        ? isWaitingRoomDeadlinePassed
-                          ? "Batas waktu tiket sebelumnya telah lewat. Buka status pencocokan untuk mencari psikolog baru."
-                          : isWaitingRoomMatched
-                            ? "Buka status pencocokan untuk melanjutkan ke pembayaran atau memeriksa masa berlaku tiket."
-                            : "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
-                        : "Tekan tombol di bawah untuk masuk ke ruang konsultasi."}
+                      {isPaymentStatusLoading
+                        ? "Sedang memeriksa status pembayaran dan kesiapan ruang konsultasi..."
+                        : isConsultationPaid
+                          ? "Pembayaran telah terkonfirmasi lunas. Tekan tombol di bawah untuk langsung masuk ke ruang konsultasi."
+                          : isConsultationPendingPayment
+                            ? "Selesaikan pembayaran untuk langsung masuk ke ruang konsultasi bersama psikolog Anda."
+                            : isWaitingRoomActive
+                              ? isWaitingRoomDeadlinePassed
+                                ? "Batas waktu tiket sebelumnya telah lewat. Buka status pencocokan untuk mencari psikolog baru."
+                                : isWaitingRoomMatched
+                                  ? "Buka status pencocokan untuk melanjutkan ke pembayaran atau memeriksa masa berlaku tiket."
+                                  : "Posisi antreanmu aman. Anda dapat melihat radar pencocokan atau menunggu di sini."
+                              : "Tekan tombol di bawah untuk masuk ke ruang konsultasi."}
                     </Text>
                   </VStack>
 
@@ -448,23 +514,39 @@ export default function PatientDashboard() {
                     <Box className="flex-1 h-1.5 rounded-full bg-primary" />
                     <Box
                       className={`flex-1 h-1.5 rounded-full ${
-                        !isWaitingRoomActive || isWaitingRoomMatched
+                        isConsultationPaid || isConsultationPendingPayment || !isWaitingRoomActive || isWaitingRoomMatched
                           ? "bg-primary"
                           : "bg-border"
                       }`}
                     />
                     <Box
                       className={`flex-1 h-1.5 rounded-full ${
-                        !isWaitingRoomActive ? "bg-primary" : "bg-border"
+                        isConsultationPaid || !isWaitingRoomActive ? "bg-primary" : "bg-border"
                       }`}
                     />
                   </HStack>
 
                   <Button
                     size="lg"
+                    isDisabled={isPaymentStatusLoading}
                     onPress={() => {
+                      if (isPaymentStatusLoading) return;
                       haptics.medium();
-                      if (isWaitingRoomActive) {
+                      if (isConsultationPaid && activeConsultation?.id) {
+                        router.push({
+                          pathname: ROUTES.PATIENT.CHAT_ROOM,
+                          params: { consultationId: activeConsultation.id },
+                        } as any);
+                      } else if (isConsultationPendingPayment && activeConsultation?.id) {
+                        router.push({
+                          pathname: ROUTES.PATIENT.CHECKOUT,
+                          params: {
+                            consultationId: activeConsultation.id,
+                            ...(activePractitionerId ? { doctorId: activePractitionerId } : {}),
+                            ...(activePractitionerName ? { doctorName: activePractitionerName } : {}),
+                          },
+                        } as any);
+                      } else if (isWaitingRoomActive) {
                         router.push(ROUTES.PATIENT.MATCHING as any);
                       } else if (activeConsultation?.id) {
                         router.push({
@@ -476,24 +558,23 @@ export default function PatientDashboard() {
                     className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
                   >
                     <ButtonText className="text-primary-foreground font-bold text-base">
-                      {isWaitingRoomActive
-                        ? isWaitingRoomDeadlinePassed
-                          ? "Cari Psikolog Ulang"
-                          : isWaitingRoomMatched
+                      {isPaymentStatusLoading
+                        ? "Memeriksa Status..."
+                        : isConsultationPaid
+                          ? "Masuk ke Ruang Konsultasi"
+                          : isConsultationPendingPayment
                             ? "Lanjutkan Pembayaran"
-                            : "Lihat Status Pencocokan"
-                        : "Masuk ke Sesi Konsultasi"}
+                            : isWaitingRoomActive
+                              ? isWaitingRoomDeadlinePassed
+                                ? "Cari Psikolog Ulang"
+                                : isWaitingRoomMatched
+                                  ? "Lanjutkan Pembayaran"
+                                  : "Lihat Status Pencocokan"
+                              : "Masuk ke Sesi Konsultasi"}
                     </ButtonText>
                     <ArrowRight size={18} color="#FFFFFF" className="ml-1" />
                   </Button>
                 </VStack>
-              </Box>
-
-              {/* Notice */}
-              <Box className="rounded-xl border border-dashed border-border p-4 bg-muted/40">
-                <Text className="text-sm text-muted-foreground leading-relaxed">
-                  Mulai konsultasi baru tersedia setelah konsultasi aktif ini selesai.
-                </Text>
               </Box>
 
               {/* Grid 2 Kolom (Wireframe BR3) */}

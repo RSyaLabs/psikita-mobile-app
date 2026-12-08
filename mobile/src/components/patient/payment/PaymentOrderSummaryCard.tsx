@@ -51,7 +51,7 @@ export function PaymentOrderSummaryCard({
             Biaya layanan
           </Text>
           <Text size="sm" className="text-foreground font-semibold">
-            {serviceFee > 0 ? `Rp ${serviceFee.toLocaleString("id-ID")}` : "Rp —"}
+            {serviceFee > 0 ? `Rp ${serviceFee.toLocaleString("id-ID")}` : "—"}
           </Text>
         </HStack>
 
@@ -63,7 +63,7 @@ export function PaymentOrderSummaryCard({
             size="sm"
             className={discount > 0 ? "text-primary font-bold" : "text-foreground font-semibold"}
           >
-            {discount > 0 ? `-Rp ${discount.toLocaleString("id-ID")}` : "Rp —"}
+            {discount > 0 ? `-Rp ${discount.toLocaleString("id-ID")}` : "—"}
           </Text>
         </HStack>
 
@@ -72,7 +72,7 @@ export function PaymentOrderSummaryCard({
             Biaya pembayaran
           </Text>
           <Text size="sm" className="text-foreground font-semibold">
-            {adminFee > 0 ? `Rp ${adminFee.toLocaleString("id-ID")}` : "Rp —"}
+            {adminFee > 0 ? `Rp ${adminFee.toLocaleString("id-ID")}` : "—"}
           </Text>
         </HStack>
 
@@ -85,16 +85,11 @@ export function PaymentOrderSummaryCard({
             <Text size="sm" bold className="text-foreground text-lg">
               {calculatedTotal > 0
                 ? `Rp ${calculatedTotal.toLocaleString("id-ID")}`
-                : "Rp —"}
+                : "—"}
             </Text>
           </HStack>
         </Box>
       </VStack>
-
-      {/* Wireframe Caption */}
-      <Text size="sm" className="text-muted-foreground leading-relaxed pt-1">
-        Semua nilai dihitung server dan bisa diperbarui sebelum kamu membayar.
-      </Text>
     </Box>
   );
 }

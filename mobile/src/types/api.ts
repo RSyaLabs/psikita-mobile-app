@@ -603,6 +603,7 @@ export interface PaymentResponseDto {
   grossAmount: number;
   vaNumber?: string;
   qrCodeUrl?: string;
+  qrString?: string;
   paymentUrl?: string;
   expiryTime?: string;
   createdAt?: string;

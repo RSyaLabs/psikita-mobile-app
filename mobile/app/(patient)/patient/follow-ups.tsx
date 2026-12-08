@@ -70,7 +70,10 @@ export default function FollowUpsScreen() {
 
   const { data: myFollowUps, refetch: refetchFollowUps } = useMyFollowUps();
   const rescheduleMutation = useRescheduleConsultation();
-  const activeFollowUp = myFollowUps?.[0];
+  const activeFollowUp =
+    (consultationId
+      ? myFollowUps?.find((f) => f.consultationId === consultationId)
+      : undefined) ?? myFollowUps?.[0];
   const [selectedSlotDateIso, setSelectedSlotDateIso] = useState<string>(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -87,8 +90,8 @@ export default function FollowUpsScreen() {
     context?.practitionerId || activeFollowUp?.practitionerId,
   );
   const practitionerName =
-    activeFollowUp?.practitionerName ||
     practitioner.data?.fullName ||
+    activeFollowUp?.practitionerName ||
     "Psikolog Pendamping";
 
   // Map care plan interventions from API into UI tasks
@@ -171,9 +174,11 @@ export default function FollowUpsScreen() {
           : /^\d{4}-\d{2}-\d{2}/.test(selectedDate)
             ? selectedDate.slice(0, 10)
             : new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      const slotIso = selectedDate.includes("T")
-        ? selectedDate
-        : `${baseDate}T${normalizedTime}:00+07:00`;
+      const slotIso = isoDate && isoDate.includes("T")
+        ? isoDate
+        : selectedDate.includes("T")
+          ? selectedDate
+          : `${baseDate}T${normalizedTime}:00+07:00`;
       if (isRescheduleMode && targetConsultationId) {
         await rescheduleMutation.mutateAsync({
           consultationId: targetConsultationId,
@@ -285,11 +290,26 @@ export default function FollowUpsScreen() {
         {currentStep === "recommendation" && (
           <FollowUpRecommendationView
             practitionerName={practitionerName}
-            sessionDate="-"
-            clinicalReason="Direkomendasikan untuk evaluasi perkembangan sesi."
+            sessionDate={
+              activeFollowUp?.scheduledDate
+                ? new Date(activeFollowUp.scheduledDate).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "-"
+            }
+            clinicalReason={
+              activeFollowUp?.reason ||
+              "Direkomendasikan untuk evaluasi perkembangan sesi."
+            }
             durationLabel="50 menit"
             formatLabel="Chat / Video"
-            validUntil="-"
+            validUntil={
+              carePlan?.targetReviewDate
+                ? new Date(carePlan.targetReviewDate).toLocaleDateString("id-ID")
+                : "-"
+            }
             estimatedFee="Dihitung saat checkout"
             onProceedToSchedule={() => setCurrentStep("picker")}
             onDismiss={handleBackToResults}

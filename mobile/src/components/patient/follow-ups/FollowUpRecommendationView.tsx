@@ -147,7 +147,7 @@ export function FollowUpRecommendationView({
         {/* Server pricing notice */}
         <Box className="border border-dashed border-border bg-[#FAF8F5] rounded-2xl p-4">
           <Text className="text-sm text-foreground leading-relaxed">
-            Sesi lanjutan tidak mencari psikolog baru. Biaya final dihitung server di langkah pembayaran.
+            Sesi lanjutan akan dijadwalkan bersama psikolog yang sama.
           </Text>
         </Box>
 

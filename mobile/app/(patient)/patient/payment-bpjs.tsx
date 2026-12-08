@@ -135,7 +135,7 @@ export default function PaymentBpjsScreen() {
             isProfileFetching ||
             isContextLoading ||
             isContextFetching
-            ? "Memuat data dari server..."
+            ? "Memuat data BPJS..."
             : "Status eligibility belum tersedia";
 
   return (
@@ -169,26 +169,26 @@ export default function PaymentBpjsScreen() {
         <VStack space="md" className="p-5">
           {bpjsCapability === "unavailable" ? (
             <UnavailableState
-              label="Eligibility BPJS belum tersedia"
-              description="Konteks tagihan dan member number harus berasal dari server sebelum permintaan dapat dikirim."
+              label="Layanan BPJS belum tersedia"
+              description="Penjaminan BPJS belum dapat digunakan untuk sesi ini."
             />
           ) : prerequisitesError ? (
             <ErrorState
               errorLabel="Data BPJS gagal dimuat"
-              description="Konteks tagihan atau identitas pasien tidak dapat dimuat dari server."
+              description="Data kepesertaan BPJS belum dapat dimuat saat ini."
               onRetry={handlePrerequisiteRetry}
             />
           ) : prerequisitesLoading ? (
-            <LoadingState label="Memuat data BPJS dari server" />
+            <LoadingState label="Memuat data kepesertaan BPJS" />
           ) : requestUnavailable ? (
             <UnavailableState
-              label="Eligibility BPJS belum tersedia"
-              description="Konteks tagihan dan member number harus berasal dari server sebelum permintaan dapat dikirim."
+              label="Layanan BPJS belum tersedia"
+              description="Lengkapi nomor kartu BPJS terlebih dahulu untuk memeriksa kepesertaan."
             />
           ) : eligibilityMutation.isError ? (
             <ErrorState
-              errorLabel="Validasi gagal"
-              description="Server tidak dapat memvalidasi eligibility saat ini."
+              errorLabel="Pemeriksaan gagal"
+              description="Status kepesertaan BPJS belum dapat diperiksa saat ini."
               onRetry={handleRetry}
             />
           ) : null}
@@ -204,7 +204,7 @@ export default function PaymentBpjsScreen() {
               </Text>
               <Badge variant="outline" className="bg-muted border-border px-3 py-0.5 rounded-full">
                 <BadgeText className="text-sm font-semibold text-muted-foreground">
-                  Server
+                  JKN
                 </BadgeText>
               </Badge>
             </HStack>
@@ -217,7 +217,7 @@ export default function PaymentBpjsScreen() {
                 <Text size="sm" bold className="text-foreground">
                   {memberNumber ||
                     patientProfile?.bpjsNumber ||
-                    "Belum tersedia dari server"}
+                    "Belum diisi"}
                 </Text>
               </HStack>
               <HStack space="md" className="items-center justify-between">
@@ -227,7 +227,7 @@ export default function PaymentBpjsScreen() {
                 <Text size="sm" bold className="text-foreground">
                   {patientProfile?.nik
                     ? `${patientProfile.nik.slice(0, 6)}******${patientProfile.nik.slice(-4)}`
-                    : "Tidak dikirim"}
+                    : "Belum tersedia"}
                 </Text>
               </HStack>
               <HStack space="md" className="items-center justify-between">
@@ -237,7 +237,7 @@ export default function PaymentBpjsScreen() {
                 <Text size="sm" bold className="text-foreground">
                   {patientProfile?.faskes1
                     ? `${patientProfile.faskes1} (Faskes 1)`
-                    : "Belum tersedia dari server"}
+                    : "Belum tersedia"}
                 </Text>
               </HStack>
               <HStack space="md" className="items-center justify-between">
@@ -245,7 +245,7 @@ export default function PaymentBpjsScreen() {
                   Kelas Perawatan
                 </Text>
                 <Text size="sm" bold className="text-foreground">
-                  Belum tersedia dari server
+                  Belum tersedia
                 </Text>
               </HStack>
             </VStack>
@@ -256,7 +256,7 @@ export default function PaymentBpjsScreen() {
               <ShieldCheck size={20} className="text-secondary" />
               <VStack space="xs">
                 <Text size="sm" bold className="text-foreground">
-                  Status eligibility
+                  Status kepesertaan
                 </Text>
                 <Text size="sm" className="text-muted-foreground">
                   {eligibilityLabel}
@@ -264,8 +264,7 @@ export default function PaymentBpjsScreen() {
               </VStack>
             </HStack>
             <Text size="sm" className="text-muted-foreground">
-              Respons 201 hanya menerima permintaan; kontrak tidak menyediakan
-              status manfaat atau nominal final.
+              Permintaan verifikasi telah dikirim. Detail manfaat atau potongan biaya belum tersedia.
             </Text>
             {canRequestEligibility &&
               !isSubmitting &&
@@ -277,12 +276,12 @@ export default function PaymentBpjsScreen() {
                   className="border-border bg-card"
                 >
                   <ButtonText className="text-sm font-bold text-foreground">
-                    Coba lagi
+                    {eligibilityMutation.isSuccess ? "Periksa Ulang" : "Periksa Kepesertaan"}
                   </ButtonText>
                 </Button>
               )}
             {canRequestEligibility && isSubmitting && (
-              <LoadingState label="Mengvalidasi" />
+              <LoadingState label="Memvalidasi" />
             )}
           </Card>
 
@@ -294,8 +293,7 @@ export default function PaymentBpjsScreen() {
                   Konfirmasi BPJS belum tersedia
                 </Text>
                 <Text size="sm" className="text-muted-foreground">
-                  Jangan menganggap eligibleitas belum diketahui sebagai gratis
-                  atau pembayaran berhasil.
+                  Status kepesertaan yang belum diketahui tidak berarti biaya sesi sudah ditanggung atau pembayaran selesai.
                 </Text>
               </VStack>
             </HStack>

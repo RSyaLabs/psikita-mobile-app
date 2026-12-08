@@ -24,6 +24,8 @@ export interface SessionItem {
   date: string;
   status: "ACTIVE" | "WAITING" | "FINISHED" | "CANCELLED";
   format?: string; // "Chat" | "Video"
+  isPaid?: boolean;
+  isExpired?: boolean;
   resultAvailable?: boolean;
   followUpAvailable?: boolean;
 }
@@ -143,7 +145,16 @@ export function SessionListView({
                   className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
                 >
                   <BadgeText className="text-foreground text-sm font-bold">
-                    {defaultActiveSession.status === "WAITING" ? "Mencari psikolog" : "Sesi berjalan"}
+                    {defaultActiveSession.status === "ACTIVE"
+                      ? "Sesi berjalan"
+                      : defaultActiveSession.isPaid
+                        ? "Sudah Lunas · Siap Masuk"
+                        : defaultActiveSession.isExpired
+                          ? "Pembayaran Kedaluwarsa"
+                          : defaultActiveSession.practitionerName &&
+                              defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
+                            ? "Menunggu Pembayaran"
+                            : "Mencari psikolog"}
                   </BadgeText>
                 </Badge>
                 <Text size="sm" className="text-muted-foreground">
@@ -153,24 +164,53 @@ export function SessionListView({
 
               <VStack space="xs">
                 <Text size="md" bold className="text-foreground text-base font-bold">
-                  {defaultActiveSession.status === "WAITING" ? "Konsultasi baru" : defaultActiveSession.practitionerName}
+                  {defaultActiveSession.practitionerName &&
+                  defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
+                    ? defaultActiveSession.practitionerName
+                    : defaultActiveSession.status === "WAITING"
+                      ? "Konsultasi baru"
+                      : defaultActiveSession.practitionerName}
                 </Text>
                 <Text size="sm" className="text-muted-foreground">
-                  {defaultActiveSession.status === "WAITING"
-                    ? "Posisi antreanmu aman."
-                    : defaultActiveSession.practitionerSpecialization || "Sesi aktif di ruang konsultasi."}
+                  {defaultActiveSession.status === "ACTIVE"
+                    ? defaultActiveSession.practitionerSpecialization || "Sesi aktif di ruang konsultasi."
+                    : defaultActiveSession.isPaid
+                      ? `${defaultActiveSession.practitionerSpecialization || "Psikolog Klinis"} · Pembayaran lunas`
+                      : defaultActiveSession.isExpired
+                        ? "Batas waktu pembayaran telah habis. Buat pembayaran baru untuk melanjutkan."
+                        : defaultActiveSession.practitionerName &&
+                            defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
+                          ? `${defaultActiveSession.practitionerSpecialization || "Psikolog Klinis"} · Menunggu pembayaran`
+                          : "Posisi antreanmu aman."}
                 </Text>
               </VStack>
 
               <Button
                 testID="btn-lihat-status"
-                variant="outline"
+                variant={defaultActiveSession.status === "ACTIVE" || defaultActiveSession.isPaid ? "default" : "outline"}
                 size="lg"
                 onPress={() => onViewStatus(defaultActiveSession)}
-                className="h-[52px] w-full rounded-xl border-[1.5px] border-foreground mt-1"
+                className={`h-[52px] w-full rounded-xl mt-1 ${
+                  defaultActiveSession.status === "ACTIVE" || defaultActiveSession.isPaid
+                    ? "bg-primary"
+                    : "border-[1.5px] border-foreground"
+                }`}
               >
-                <ButtonText className="text-foreground text-base font-semibold">
-                  Lihat Status
+                <ButtonText
+                  className={`text-base font-semibold ${
+                    defaultActiveSession.status === "ACTIVE" || defaultActiveSession.isPaid
+                      ? "text-primary-foreground font-bold"
+                      : "text-foreground"
+                  }`}
+                >
+                  {defaultActiveSession.status === "ACTIVE" || defaultActiveSession.isPaid
+                    ? "Masuk Ruang Konsultasi"
+                    : defaultActiveSession.isExpired
+                      ? "Buat Pembayaran Baru"
+                      : defaultActiveSession.practitionerName &&
+                          defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
+                        ? "Lanjutkan Pembayaran"
+                        : "Lihat Status"}
                 </ButtonText>
               </Button>
             </Card>

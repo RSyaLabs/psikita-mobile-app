@@ -73,15 +73,14 @@ export function PractitionerNotifModal({
                 <Box className="w-2 h-2 rounded-full bg-secondary" />
                 <Text size="sm" bold className="text-foreground text-sm font-semibold">
                   {queueCount === undefined
-                    ? "Jumlah antrian belum tersedia dari server"
+                    ? "Memuat daftar antrean"
                     : queueCount === 0
-                      ? "Antrian server kosong"
-                      : `Permintaan triase server: ${queueCount}`}
+                      ? "Belum ada pasien dalam antrean"
+                      : `${queueCount} pasien menunggu di antrean`}
                 </Text>
               </HStack>
               <Text size="sm" className="text-muted-foreground leading-relaxed text-sm">
-                Data yang tampil berasal dari antrian triase yang dimuat dari
-                server.
+                Daftar pasien baru yang membutuhkan sesi konsultasi akan muncul di sini.
               </Text>
             </Box>
 
@@ -93,7 +92,7 @@ export function PractitionerNotifModal({
                 </Text>
               </HStack>
               <Text size="sm" className="text-muted-foreground leading-relaxed text-sm">
-                Detail sinkronisasi rekam medis belum tersedia dari server.
+                Detail sinkronisasi rekam medis belum tersedia saat ini.
               </Text>
             </Box>
 

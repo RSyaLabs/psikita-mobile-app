@@ -32,7 +32,11 @@ class PractitionerPresenceSocketClient {
     const { namespaceUrl, path } = resolveSocketTarget("practitioner-presence");
     const socket = io(namespaceUrl, {
       path,
-      auth: { token },
+      auth: (cb) => {
+        void getAuthToken()
+          .then((latest) => cb({ token: latest || token }))
+          .catch(() => cb({ token }));
+      },
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 5,

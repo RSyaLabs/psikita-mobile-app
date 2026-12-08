@@ -10,7 +10,12 @@ import {
   type SessionItem,
 } from "@/components/patient/history";
 import { PatientTabBar } from "@/components/navigation/PatientTabBar";
-import { usePatientConsultations, useMyFollowUps } from "@/hooks/useApiQueries";
+import {
+  usePatientConsultations,
+  useMyFollowUps,
+  usePractitioner,
+  useValidatedServerPaymentContext,
+} from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
 
@@ -42,6 +47,37 @@ export default function HistoryScreen() {
   const consultations = usePatientConsultations();
   const followUpsQuery = useMyFollowUps();
   const sessionData = consultations.data ?? [];
+  const followUps = followUpsQuery.data ?? [];
+
+  const activeRawConsultation = useMemo(
+    () =>
+      sessionData.find((c) => c.status === "ACTIVE") ??
+      sessionData.find((c) => c.status === "WAITING"),
+    [sessionData],
+  );
+  const activePractitionerQuery = usePractitioner(
+    activeRawConsultation?.practitionerId ?? undefined,
+  );
+  const activePaymentContext = useValidatedServerPaymentContext(
+    activeRawConsultation?.id,
+  );
+  const isActiveConsultationPaid = Boolean(
+    activeRawConsultation &&
+      (activeRawConsultation.status === "ACTIVE" ||
+        activePaymentContext?.billingOrder?.paymentStatus === "PAID"),
+  );
+  const isActiveConsultationExpired = Boolean(
+    activeRawConsultation &&
+      !isActiveConsultationPaid &&
+      activePaymentContext?.billingOrder &&
+      (activePaymentContext.billingOrder.paymentStatus === "EXPIRED" ||
+        activePaymentContext.billingOrder.paymentStatus === "FAILED" ||
+        activePaymentContext.billingOrder.paymentStatus === "CANCELLED" ||
+        (activePaymentContext.billingOrder.paymentStatus === "PENDING" &&
+          activePaymentContext.billingOrder.expiresAt &&
+          Number.isFinite(Date.parse(activePaymentContext.billingOrder.expiresAt)) &&
+          Date.parse(activePaymentContext.billingOrder.expiresAt) < Date.now())),
+  );
 
   // Map API consultations to SessionItem if available
   const mappedSessions: SessionItem[] = useMemo(
@@ -52,19 +88,46 @@ export default function HistoryScreen() {
           parsedDate && !Number.isNaN(parsedDate.getTime())
             ? parsedDate.toLocaleDateString("id-ID")
             : "-";
+        const isCurrentActive = s.id === activeRawConsultation?.id;
+        const hasFollowUp = followUps.some(
+          (f) => f.consultationId === s.id && f.status !== "CANCELLED",
+        );
         return {
           id: s.id,
-          practitionerName: s.practitionerName || "Praktisi SeraPhany",
+          practitionerName:
+            s.practitionerName ||
+            (isCurrentActive ? activePractitionerQuery.data?.fullName : undefined) ||
+            "Praktisi SeraPhany",
           practitionerSpecialization:
-            s.practitionerSpecialization || "Psikolog / Psikiater",
+            s.practitionerSpecialization ||
+            (isCurrentActive
+              ? activePractitionerQuery.data?.specialization ||
+                activePractitionerQuery.data?.title
+              : undefined) ||
+            "Psikolog / Psikiater",
           date: formattedDate,
           status: (s.status as any) || "FINISHED",
           format: "Chat",
+          ...(isCurrentActive
+            ? {
+                isPaid: isActiveConsultationPaid,
+                isExpired: isActiveConsultationExpired,
+              }
+            : {}),
           resultAvailable: s.status === "FINISHED",
-          followUpAvailable: true,
+          followUpAvailable: hasFollowUp,
         };
       }),
-    [sessionData],
+    [
+      activePractitionerQuery.data?.fullName,
+      activePractitionerQuery.data?.specialization,
+      activePractitionerQuery.data?.title,
+      activeRawConsultation?.id,
+      followUps,
+      isActiveConsultationExpired,
+      isActiveConsultationPaid,
+      sessionData,
+    ],
   );
 
   useEffect(() => {
@@ -76,9 +139,9 @@ export default function HistoryScreen() {
     }
   }, [requestedId, mappedSessions]);
 
-  const activeSessionItem = mappedSessions.find(
-    (s) => s.status === "ACTIVE" || s.status === "WAITING",
-  );
+  const activeSessionItem =
+    mappedSessions.find((s) => s.status === "ACTIVE") ??
+    mappedSessions.find((s) => s.status === "WAITING");
   const completedSessionsList = mappedSessions.filter(
     (s) => s.status === "FINISHED",
   );
@@ -91,13 +154,48 @@ export default function HistoryScreen() {
 
   const handleViewStatus = (session?: SessionItem | null) => {
     haptics.medium();
-    if (session?.status === "WAITING") {
-      router.push(ROUTES.PATIENT.MATCHING as never);
-    } else if (session?.id || isGuest) {
+    const targetSession = session ?? activeSessionItem;
+    if (
+      targetSession?.status === "ACTIVE" ||
+      (targetSession?.status === "WAITING" &&
+        targetSession.id === activeRawConsultation?.id &&
+        isActiveConsultationPaid)
+    ) {
       router.push({
         pathname: ROUTES.PATIENT.CHAT_ROOM,
         params: {
-          consultationId: session?.id || "active-session",
+          consultationId: targetSession.id,
+          ...(isGuest ? { guest: "true" } : {}),
+        },
+      } as never);
+    } else if (targetSession?.status === "WAITING" && targetSession.id) {
+      router.push({
+        pathname: ROUTES.PATIENT.CHECKOUT,
+        params: {
+          consultationId: targetSession.id,
+          ...(activeRawConsultation?.practitionerId
+            ? { doctorId: activeRawConsultation.practitionerId }
+            : {}),
+          doctorName: targetSession.practitionerName,
+        },
+      } as never);
+    } else if (targetSession?.status === "FINISHED" && targetSession.id) {
+      router.push({
+        pathname: ROUTES.PATIENT.SESSION_SUMMARY,
+        params: {
+          consultationId: targetSession.id,
+          step: "result",
+          ...(isGuest ? { guest: "true" } : {}),
+        },
+      } as never);
+    } else if (targetSession?.status === "CANCELLED") {
+      setSelectedSession(targetSession);
+      setCurrentView("detail");
+    } else if (targetSession?.id || isGuest) {
+      router.push({
+        pathname: ROUTES.PATIENT.CHAT_ROOM,
+        params: {
+          consultationId: targetSession?.id || "active-session",
           ...(isGuest ? { guest: "true" } : {}),
         },
       } as never);
@@ -153,7 +251,11 @@ export default function HistoryScreen() {
             haptics.medium();
             router.push({
               pathname: ROUTES.PATIENT.FOLLOW_UPS,
-              params: { step: "picker" },
+              params: {
+                step: "picker",
+                ...(selectedSession?.id ? { consultationId: selectedSession.id } : {}),
+                ...(isGuest ? { guest: "true" } : {}),
+              },
             } as never);
           }}
           onRequestRefund={() => {
@@ -174,13 +276,24 @@ export default function HistoryScreen() {
         <UpcomingScheduleView
           upcomingSessions={[
             ...(sessionData
-              .filter((c) => c.status === "ACTIVE" || c.status === "WAITING")
+              .filter(
+                (c) =>
+                  c.status === "ACTIVE" ||
+                  (c.status === "WAITING" &&
+                    c.id === activeRawConsultation?.id &&
+                    isActiveConsultationPaid),
+              )
               .map((c) => {
                 const raw = c.startedAt || c.createdAt;
                 const d = raw ? new Date(raw) : null;
                 return {
                   id: c.id,
-                  practitionerName: c.practitionerName || "Psikolog Sesi",
+                  practitionerName:
+                    c.practitionerName ||
+                    (c.id === activeRawConsultation?.id
+                      ? activePractitionerQuery.data?.fullName
+                      : undefined) ||
+                    "Psikolog Sesi",
                   dateLabel:
                     d && !Number.isNaN(d.getTime())
                       ? d.toLocaleString("id-ID", {
@@ -194,7 +307,7 @@ export default function HistoryScreen() {
                     c.status === "ACTIVE" ? "Sedang berlangsung" : "Terkonfirmasi",
                 };
               })),
-            ...((followUpsQuery.data ?? [])
+            ...(followUps
               .filter((f) => f.status === "SCHEDULED")
               .map((f) => {
                 const d = f.scheduledDate ? new Date(f.scheduledDate) : null;
@@ -214,15 +327,36 @@ export default function HistoryScreen() {
                 };
               })),
           ]}
-          pendingPayments={(followUpsQuery.data ?? [])
-            .filter((f) => f.status === "PENDING")
-            .map((f) => ({
-              id: f.consultationId || f.id,
-              title: f.practitionerName
-                ? `Sesi lanjutan · ${f.practitionerName}`
-                : "Rekomendasi Sesi Lanjutan",
-              subtitle: f.reason || "Menunggu pembayaran · ketuk untuk menjadwalkan",
-            }))}
+          pendingPayments={[
+            ...sessionData
+              .filter(
+                (c) =>
+                  c.status === "WAITING" &&
+                  !(c.id === activeRawConsultation?.id && isActiveConsultationPaid),
+              )
+              .map((c) => ({
+                id: c.id,
+                title:
+                  c.practitionerName ||
+                  (c.id === activeRawConsultation?.id
+                    ? activePractitionerQuery.data?.fullName
+                    : undefined) ||
+                  "Konsultasi Menunggu Pembayaran",
+                subtitle:
+                  c.id === activeRawConsultation?.id && isActiveConsultationExpired
+                    ? "Pembayaran kedaluwarsa · ketuk untuk bayar ulang"
+                    : "Menunggu pembayaran · ketuk untuk bayar",
+              })),
+            ...(followUps
+              .filter((f) => f.status === "PENDING")
+              .map((f) => ({
+                id: f.consultationId || f.id,
+                title: f.practitionerName
+                  ? `Sesi lanjutan · ${f.practitionerName}`
+                  : "Rekomendasi Sesi Lanjutan",
+                subtitle: f.reason || "Menunggu pembayaran · ketuk untuk menjadwalkan",
+              }))),
+          ]}
           onBack={() => {
             haptics.light();
             setCurrentView("list");
@@ -252,6 +386,28 @@ export default function HistoryScreen() {
           }}
           onPayPendingSession={(itemId) => {
             haptics.medium();
+            const waitingConsultation = sessionData.find(
+              (c) => c.id === itemId && c.status === "WAITING",
+            );
+            if (waitingConsultation) {
+              const docName =
+                waitingConsultation.practitionerName ||
+                (waitingConsultation.id === activeRawConsultation?.id
+                  ? activePractitionerQuery.data?.fullName
+                  : undefined);
+              router.push({
+                pathname: ROUTES.PATIENT.CHECKOUT,
+                params: {
+                  consultationId: waitingConsultation.id,
+                  ...(waitingConsultation.practitionerId
+                    ? { doctorId: waitingConsultation.practitionerId }
+                    : {}),
+                  ...(docName ? { doctorName: docName } : {}),
+                  ...(isGuest ? { guest: "true" } : {}),
+                },
+              } as never);
+              return;
+            }
             router.push({
               pathname: ROUTES.PATIENT.FOLLOW_UPS,
               params: {

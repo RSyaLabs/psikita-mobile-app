@@ -131,9 +131,17 @@ export const getRefreshToken = async (): Promise<string | null> => {
   if (currentRefreshToken) {
     return currentRefreshToken;
   }
+
+  const queuedEpoch = tokenEpoch;
+  await tokenStorageQueue;
+  if (queuedEpoch !== tokenEpoch || currentRefreshToken) {
+    return currentRefreshToken;
+  }
+
+  const readEpoch = tokenEpoch;
   try {
     const token = await secureStorage.getItem(REFRESH_TOKEN_KEY);
-    if (!currentRefreshToken) {
+    if (readEpoch === tokenEpoch && !currentRefreshToken) {
       currentRefreshToken = token;
     }
     return currentRefreshToken;
@@ -209,10 +217,14 @@ export async function rotateAuthToken(): Promise<string | null> {
         body: JSON.stringify({ refreshToken }),
       });
 
-      if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
         // Refresh token invalid or expired: force sign out
         await setAuthTokens(null);
         notifySessionExpired();
+        return null;
+      }
+
+      if (!response.ok) {
         return null;
       }
 
@@ -228,8 +240,6 @@ export async function rotateAuthToken(): Promise<string | null> {
         return data.accessToken;
       }
 
-      await setAuthTokens(null);
-      notifySessionExpired();
       return null;
     } catch {
       return null;

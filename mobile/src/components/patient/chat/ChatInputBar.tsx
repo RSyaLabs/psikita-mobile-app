@@ -7,7 +7,7 @@ import { haptics } from "@/utils/haptics";
 export interface ChatInputBarProps {
   placeholder?: string;
   disabled?: boolean;
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string) => boolean | void | Promise<boolean | void>;
   onAttach?: () => void;
 }
 
@@ -18,13 +18,23 @@ export function ChatInputBar({
   onAttach,
 }: ChatInputBarProps) {
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed || disabled) return;
+    if (!trimmed || disabled || isSending) return;
     haptics.selection();
-    onSendMessage(trimmed);
-    setInputText("");
+    setIsSending(true);
+    try {
+      const result = await onSendMessage(trimmed);
+      if (result !== false) {
+        setInputText("");
+      }
+    } catch {
+      // Preserve unsent input so the user can retry without retyping.
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
