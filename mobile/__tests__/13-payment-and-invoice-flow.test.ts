@@ -1,5 +1,10 @@
 import fs from "fs";
 import path from "path";
+import {
+  isPaymentSimulationEnabled,
+  resolvePaymentRouteMode,
+} from "../src/utils/payment-route";
+import { getTrustedDuitkuCheckoutUrl } from "../src/utils/payment-url";
 
 describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () => {
   const paymentDir = path.resolve(__dirname, "../src/components/patient/payment");
@@ -11,6 +16,34 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
     __dirname,
     "../app/(patient)/patient/payment-regular.tsx",
   );
+
+  describe("Payment route & trusted provider URL helpers", () => {
+    it("should keep success redirects and invoice mode in checking until the server confirms payment", () => {
+      expect(resolvePaymentRouteMode("success", "invoice")).toBe("checking");
+      expect(resolvePaymentRouteMode(undefined, "invoice")).toBe("checking");
+      expect(resolvePaymentRouteMode("failed", undefined)).toBe("failed");
+      expect(resolvePaymentRouteMode("expired", undefined)).toBe("expired");
+      expect(isPaymentSimulationEnabled(false, true)).toBe(false);
+      expect(isPaymentSimulationEnabled(true, true)).toBe(true);
+    });
+
+    it("should only accept HTTPS provider links hosted by Duitku", () => {
+      expect(
+        getTrustedDuitkuCheckoutUrl("https://sandbox.duitku.com/pay?ref=123"),
+      ).toBe("https://sandbox.duitku.com/pay?ref=123");
+      expect(
+        getTrustedDuitkuCheckoutUrl(
+          "https://sandbox.duitku.com.attacker.test/pay",
+        ),
+      ).toBeUndefined();
+      expect(
+        getTrustedDuitkuCheckoutUrl("javascript:alert(1)"),
+      ).toBeUndefined();
+      expect(
+        getTrustedDuitkuCheckoutUrl("http://duitku.com/pay"),
+      ).toBeUndefined();
+    });
+  });
 
   describe("Screen 33: Pembayaran & Ringkasan Checkout", () => {
     it("should verify checkout screen contains order summary, promo code, and payment method selector", () => {

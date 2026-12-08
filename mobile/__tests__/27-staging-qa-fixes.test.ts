@@ -1,82 +1,157 @@
 import fs from "fs";
 import path from "path";
+import {
+  selectLatestActiveConsultation,
+  sortConsultationsNewestFirst,
+} from "../src/api/consultation.service";
+import {
+  extractBillingGatewayChannelCode,
+  mapPaymentChannelsToMethodGroups,
+  toBillingGatewayChannelKey,
+} from "../src/api/payment.service";
+import { isBillingOrderExpiredError } from "../src/utils/payment-errors";
+import type { ConsultationResponseDto } from "../src/types/api";
 
-describe("27. Staging QA Fixes (VA Bank Labels, Event Catch, Nadia Paid Guard, Directory Pagination, Care Episodes)", () => {
+function makeConsultation(
+  overrides: Partial<ConsultationResponseDto>,
+): ConsultationResponseDto {
+  return {
+    id: "01M8WS65FPKV3Q3CQT0QAYK044",
+    patientId: "01STG000000000000000000102",
+    practitionerId: "01STG000000000000000090400",
+    durationMinutes: 60,
+    status: "WAITING",
+    participants: [],
+    createdAt: "2026-12-08T03:00:00.000Z",
+    updatedAt: "2026-12-08T03:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("27. Staging QA Fixes (Consultation Selection, Payment Channels, Chat/Dashboard Resilience, Drafts)", () => {
   const mobileRoot = path.resolve(__dirname, "..");
 
-  it("maps all VA bank channels instead of defaulting everything to BCA", () => {
-    const content = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/payment-regular.tsx"),
-      "utf-8",
-    );
-    expect(content).toContain("resolvePaymentChannelDisplay");
-    expect(content).toContain("BRI Virtual Account");
-    expect(content).toContain("BSI Virtual Account");
-    expect(content).toContain("BNI Virtual Account");
-    expect(content).toContain("Mandiri Virtual Account");
-    expect(content).toContain("bankName={channelDisplay.bankLabel}");
+  describe("Consultation ordering & active selection", () => {
+    it("sorts consultations newest-first by createdAt and falls back to id", () => {
+      const older = makeConsultation({
+        id: "01M8S2QD442QDKG2CJCVD5MBS5",
+        createdAt: "2026-12-01T08:00:00.000Z",
+      });
+      const newer = makeConsultation({
+        id: "01M8WS65FPKV3Q3CQT0QAYK044",
+        createdAt: "2026-12-08T03:00:00.000Z",
+      });
+
+      const sorted = sortConsultationsNewestFirst([older, newer]);
+      expect(sorted.map((c) => c.id)).toEqual([newer.id, older.id]);
+    });
+
+    it("prioritizes ACTIVE over WAITING and picks the newest WAITING over stale ones", () => {
+      const staleWaiting = makeConsultation({
+        id: "01M8S2QD442QDKG2CJCVD5MBS5",
+        status: "WAITING",
+        createdAt: "2026-12-01T08:00:00.000Z",
+      });
+      const freshWaiting = makeConsultation({
+        id: "01M8WS65FPKV3Q3CQT0QAYK044",
+        status: "WAITING",
+        createdAt: "2026-12-08T03:00:00.000Z",
+      });
+      const active = makeConsultation({
+        id: "01M8WS99FPKV3Q3CQT0QAYK099",
+        status: "ACTIVE",
+        createdAt: "2026-12-07T03:00:00.000Z",
+      });
+
+      expect(
+        selectLatestActiveConsultation([staleWaiting, freshWaiting])?.id,
+      ).toBe(freshWaiting.id);
+      expect(
+        selectLatestActiveConsultation([staleWaiting, freshWaiting, active])
+          ?.id,
+      ).toBe(active.id);
+    });
   });
 
-  it("auto-polls and checks billing order + payment status in checking mode", () => {
-    const content = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/payment-regular.tsx"),
-      "utf-8",
-    );
-    expect(content).toContain("getCurrentBillingOrder");
-    expect(content).toContain("invalidatePaidState");
-    expect(content).toContain("setInterval");
-    expect(content).toContain("isBillingOrderPaid");
-    expect(content).toContain("isBillingOrderExpired");
+  describe("Payment channel mapping & expired order detection", () => {
+    it("maps gateway channel codes cleanly without collapsing banks into BCA", () => {
+      expect(toBillingGatewayChannelKey("BRI", "VIRTUAL_ACCOUNT")).toBe("VA_BRI");
+      expect(toBillingGatewayChannelKey("BNI", "VIRTUAL_ACCOUNT")).toBe("VA_BNI");
+      expect(toBillingGatewayChannelKey("MANDIRI", "VIRTUAL_ACCOUNT")).toBe(
+        "VA_MANDIRI",
+      );
+      expect(toBillingGatewayChannelKey("BCA", "VIRTUAL_ACCOUNT")).toBe("VA_BCA");
+      expect(extractBillingGatewayChannelCode("VA_BRI")).toBe("VA_BRI");
+
+      const groups = mapPaymentChannelsToMethodGroups(
+        [
+          { channelCode: "BRI", name: "BRI Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
+          { channelCode: "BNI", name: "BNI Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
+          { channelCode: "MANDIRI", name: "Mandiri Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
+        ],
+        150000,
+      );
+      const vaGroup = groups?.find((g) => g.methodType === "VIRTUAL_ACCOUNT");
+      expect(vaGroup?.methods.map((m) => m.name)).toEqual([
+        "BRI Virtual Account",
+        "BNI Virtual Account",
+        "Mandiri Virtual Account",
+      ]);
+    });
+
+    it("detects expired billing order error messages accurately", () => {
+      expect(
+        isBillingOrderExpiredError(new Error("Billing order is expired")),
+      ).toBe(true);
+      expect(
+        isBillingOrderExpiredError("Expired billing order cannot be paid"),
+      ).toBe(true);
+      expect(
+        isBillingOrderExpiredError(new Error("Network timeout")),
+      ).toBe(false);
+    });
   });
 
-  it("redirects paid orders to chat room and replaces expired billing orders in checkout", () => {
-    const content = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/checkout.tsx"),
-      "utf-8",
-    );
-    expect(content).toContain("isOrderPaid");
-    expect(content).toContain("isOrderExpired");
-    expect(content).toContain("needsFreshOrder");
-    expect(content).toContain("ROUTES.PATIENT.CHAT_ROOM");
-  });
+  describe("Screen state resilience & draft persistence guards", () => {
+    it("keeps activeConsultation context during background refetch in useActiveConsultation", () => {
+      const hookSource = fs.readFileSync(
+        path.join(mobileRoot, "src/hooks/queries/consultation.ts"),
+        "utf-8",
+      );
+      expect(hookSource).toContain("query.data?.id === normalizedId");
+      expect(hookSource).not.toContain(
+        "query.isSuccess && query.data?.id === normalizedId",
+      );
+    });
 
-  it("routes paid WAITING consultations directly to chat room and shows practitioner name on dashboard & history", () => {
-    const dashboard = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/dashboard.tsx"),
-      "utf-8",
-    );
-    const history = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/history.tsx"),
-      "utf-8",
-    );
-    const matching = fs.readFileSync(
-      path.join(mobileRoot, "app/(patient)/patient/matching.tsx"),
-      "utf-8",
-    );
-    expect(dashboard).toContain("isConsultationPaid");
-    expect(dashboard).toContain("activePractitionerName");
-    expect(history).toContain("isActiveConsultationPaid");
-    expect(matching).toContain("getCurrentBillingOrder");
-  });
+    it("guards WAITING chat-room state, preserves ChatInputBar drafts, and filters expired WAITING sessions on dashboard", () => {
+      const chatRoom = fs.readFileSync(
+        path.join(mobileRoot, "app/(patient)/patient/chat-room.tsx"),
+        "utf-8",
+      );
+      const dashboard = fs.readFileSync(
+        path.join(mobileRoot, "app/(patient)/patient/dashboard.tsx"),
+        "utf-8",
+      );
+      const diagnosis = fs.readFileSync(
+        path.join(mobileRoot, "app/(practitioner)/practitioner/diagnosis.tsx"),
+        "utf-8",
+      );
+      const chatInput = fs.readFileSync(
+        path.join(mobileRoot, "src/components/patient/chat/ChatInputBar.tsx"),
+        "utf-8",
+      );
 
-  it("paginates practitioner directory lookup and integrates care-episode closure", () => {
-    const practitionerHook = fs.readFileSync(
-      path.join(mobileRoot, "src/hooks/queries/practitioner.ts"),
-      "utf-8",
-    );
-    const careEpisodeService = fs.readFileSync(
-      path.join(mobileRoot, "src/api/care-episode.service.ts"),
-      "utf-8",
-    );
-    const diagnosis = fs.readFileSync(
-      path.join(mobileRoot, "app/(practitioner)/practitioner/diagnosis.tsx"),
-      "utf-8",
-    );
-    expect(practitionerHook).toContain("findPractitionerInDirectory");
-    expect(practitionerHook).toContain("totalPages");
-    expect(careEpisodeService).toContain("/care-episodes/me");
-    expect(careEpisodeService).toContain("/care-episodes/practitioner/me");
-    expect(careEpisodeService).toContain("/close");
-    expect(diagnosis).toContain("careEpisodeService.close");
+      expect(chatRoom).toContain("isWaitingForPractitioner");
+      expect(chatRoom).toContain("Menunggu psikolog bergabung");
+      expect(chatRoom).toContain("draftKey");
+      expect(dashboard).toContain("selectLatestActiveConsultation");
+      expect(dashboard).toContain("isConsultationPaymentExpired");
+      expect(dashboard).toContain("DashboardConnectionState");
+      expect(diagnosis).toContain("diagnosisDraftStore");
+      expect(diagnosis).toContain("careEpisodeService.close");
+      expect(chatInput).toContain("chatDraftStore");
+      expect(chatInput).toContain("disabled || isSending");
+    });
   });
 });
