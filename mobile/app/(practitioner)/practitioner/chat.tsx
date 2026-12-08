@@ -78,7 +78,7 @@ export default function PractitionerChatScreen() {
     }
   }, [paramId]);
 
-  const consultationsQuery = useConsultations();
+  const consultationsQuery = useConsultations({ enabled: !isGuest });
   const { getPatientName } = usePatientsMap(
     (consultationsQuery.data ?? []).map((c) => c.patientId),
   );
@@ -314,6 +314,10 @@ export default function PractitionerChatScreen() {
           <PractitionerSessionLobbyView
             pendingResult={pendingResultSummary}
             sessions={lobbySessions}
+            isLoading={consultationsQuery.isLoading}
+            hasError={consultationsQuery.isError}
+            hasData={consultationsQuery.data !== undefined}
+            onRetry={() => void consultationsQuery.refetch()}
             onEnterSession={handleEnterSession}
             onCompleteResult={handleCompleteResult}
             onViewPendingPayment={handleEnterSession}
@@ -334,6 +338,14 @@ export default function PractitionerChatScreen() {
                     text: m.content,
                   }))
             }
+            isMessagesLoading={!isGuest && messagesQuery.isLoading}
+            hasMessagesError={!isGuest && messagesQuery.isError}
+            hasMessagesData={
+              isGuest || messagesQuery.data !== undefined
+            }
+            onRetryMessages={() => void messagesQuery.refetch()}
+            canSendMessage={isGuest || Boolean(activeContext?.roomId)}
+            isSendingMessage={sendMessageMutation.isPending}
             onSendMessage={async (text) => {
               if (isGuest) {
                 setGuestMessages((prev) => [
@@ -364,6 +376,7 @@ export default function PractitionerChatScreen() {
                     ? err.message
                     : "Pesan belum dapat dikirim ke server.",
                 );
+                throw err;
               }
             }}
             onBack={() => setActiveView("lobby")}

@@ -10,33 +10,40 @@ import {
   VStack,
 } from "@/components/ui";
 import { ChevronRight } from "lucide-react-native";
+import { ErrorState, LoadingState } from "@/components/common";
 
 export interface PractitionerEarningsViewProps {
-  transferredAmount?: string;
-  recordedAmount?: string;
-  withheldAmount?: string;
-  eligibleAmount?: string;
+  availableAmount?: string;
+  pendingAmount?: string;
+  lockedAmount?: string;
   paidAmount?: string;
   bankStatusLabel?: string;
   taxStatusLabel?: string;
-  payoutAgreed?: boolean;
+  payoutAgreed?: boolean | null;
   onOpenBankAccount: () => void;
   onOpenTaxProfile: () => void;
   onOpenPayoutHistory: () => void;
+  isLoading?: boolean;
+  hasError?: boolean;
+  hasData?: boolean;
+  onRetry?: () => void;
 }
 
 export function PractitionerEarningsView({
-  transferredAmount = "Rp 0",
-  recordedAmount = "Rp 0",
-  withheldAmount = "Rp 0",
-  eligibleAmount = "Rp 0",
-  paidAmount = "Rp 0",
+  availableAmount = "—",
+  pendingAmount = "—",
+  lockedAmount = "—",
+  paidAmount = "—",
   bankStatusLabel = "Belum diatur ›",
   taxStatusLabel = "Belum dilengkapi ›",
-  payoutAgreed = false,
+  payoutAgreed = null,
   onOpenBankAccount,
   onOpenTaxProfile,
   onOpenPayoutHistory,
+  isLoading = false,
+  hasError = false,
+  hasData = false,
+  onRetry,
 }: PractitionerEarningsViewProps) {
   return (
     <ScrollView
@@ -53,20 +60,39 @@ export function PractitionerEarningsView({
         </Text>
       </VStack>
 
-      {/* Sudah Ditransfer Card */}
+      {isLoading && !hasData ? (
+        <LoadingState
+          label="Memuat ringkasan pendapatan"
+          description="Mengambil saldo terbaru dari server."
+        />
+      ) : hasError && !hasData ? (
+        <ErrorState
+          errorLabel="Ringkasan pendapatan belum tersedia"
+          description="Periksa koneksi lalu coba lagi."
+          onRetry={onRetry}
+        />
+      ) : hasError ? (
+        <ErrorState
+          errorLabel="Ringkasan belum berhasil diperbarui"
+          description="Data terakhir tetap ditampilkan. Coba muat ulang."
+          onRetry={onRetry}
+        />
+      ) : null}
+
+      {/* Available Balance Card */}
       <Card className="border-2 border-foreground rounded-2xl p-4 bg-card gap-1">
         <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-          SUDAH DITRANSFER
+          SALDO TERSEDIA
         </Text>
         <Heading size="3xl" bold className="text-foreground my-1">
-          {transferredAmount}
+          {availableAmount}
         </Heading>
         <Text size="sm" className="text-muted-foreground">
-          Tanda — berarti belum diketahui, bukan Rp0.
+          Saldo yang tersedia untuk proses pencairan sesuai status server.
         </Text>
       </Card>
 
-      {/* Dari Mana Uangnya Sekarang */}
+      {/* Earnings Ledger Summary */}
       <VStack space="xs">
         <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
           DARI MANA UANGNYA SEKARANG
@@ -74,15 +100,13 @@ export function PractitionerEarningsView({
         <Box className="border border-border rounded-2xl bg-card overflow-hidden">
           <HStack className="justify-between items-center p-3.5">
             <VStack space="xs" className="flex-1 pr-2">
-              <Text size="sm" bold className="text-foreground">
-                Tercatat
-              </Text>
+              <Text size="sm" bold className="text-foreground">Menunggu</Text>
               <Text size="sm" className="text-muted-foreground">
-                Dari sesi yang selesai
+                Belum tersedia untuk pencairan
               </Text>
             </VStack>
             <Text size="sm" bold className="text-foreground">
-              {recordedAmount}
+              {pendingAmount}
             </Text>
           </HStack>
 
@@ -91,14 +115,14 @@ export function PractitionerEarningsView({
           <HStack className="justify-between items-center p-3.5">
             <VStack space="xs" className="flex-1 pr-2">
               <Text size="sm" bold className="text-foreground">
-                Ditahan
+                Dikunci
               </Text>
               <Text size="sm" className="text-muted-foreground">
-                Menunggu peninjauan sesuai kebijakan
+                Ditahan sesuai status ledger
               </Text>
             </VStack>
             <Text size="sm" bold className="text-foreground">
-              {withheldAmount}
+              {lockedAmount}
             </Text>
           </HStack>
 
@@ -107,14 +131,14 @@ export function PractitionerEarningsView({
           <HStack className="justify-between items-center p-3.5">
             <VStack space="xs" className="flex-1 pr-2">
               <Text size="sm" bold className="text-foreground">
-                Memenuhi syarat
+                Tersedia
               </Text>
               <Text size="sm" className="text-muted-foreground">
                 Siap masuk jadwal pencairan
               </Text>
             </VStack>
             <Text size="sm" bold className="text-foreground">
-              {eligibleAmount}
+              {availableAmount}
             </Text>
           </HStack>
 
@@ -184,7 +208,11 @@ export function PractitionerEarningsView({
               Persetujuan pencairan
             </Text>
             <Text size="sm" bold className="text-foreground">
-              {payoutAgreed ? "✓ Disetujui" : "Belum disetujui ›"}
+              {payoutAgreed === true
+                ? "✓ Disetujui"
+                : payoutAgreed === false
+                  ? "Belum disetujui"
+                  : "Status belum dikonfirmasi"}
             </Text>
           </Pressable>
         </Box>

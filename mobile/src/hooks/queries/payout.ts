@@ -9,6 +9,7 @@ import {
 import {
   PayoutBankAccountStatusDto,
   SavePayoutBankAccountDto,
+  SavePayoutBankAccountResponseDto,
 } from "@/types/api";
 import { queryKeys } from "../useQueryKeys";
 
@@ -19,10 +20,11 @@ const shouldRetryPayoutRead = (failureCount: number, error: unknown): boolean =>
   return failureCount < 2;
 };
 
-export function usePayoutBankAccountQuery() {
+export function usePayoutBankAccountQuery(options?: { enabled?: boolean }) {
   return useQuery<PayoutBankAccountStatusDto>({
     queryKey: queryKeys.payout.bankAccount(),
-    queryFn: () => payoutService.getMyBankAccountStatus(),
+    queryFn: ({ signal }) => payoutService.getMyBankAccountStatus(signal),
+    enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
     retry: shouldRetryPayoutRead,
   });
@@ -62,13 +64,15 @@ export function useSavePayoutBankAccountMutation() {
   const queryClient = useQueryClient();
 
   return useMutation<
-    PayoutBankAccountStatusDto,
+    SavePayoutBankAccountResponseDto,
     Error,
     SavePayoutBankAccountDto
   >({
     mutationFn: (dto) => payoutService.saveMyBankAccount(dto),
-    onSuccess: (data) => {
-      queryClient.setQueryData(queryKeys.payout.bankAccount(), data);
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.payout.bankAccount(),
+      });
     },
   });
 }

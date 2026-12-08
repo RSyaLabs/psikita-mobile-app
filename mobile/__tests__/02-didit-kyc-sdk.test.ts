@@ -205,6 +205,27 @@ describe("02. Didit Native KYC SDK & URL Fallback Suite", () => {
       });
     });
 
+    it("should reject fallback URLs outside the configured Didit hosts without logging the session URL", async () => {
+      const untrustedUrl = "https://verification.didit.me.attacker.example/session/secret-token";
+      const untrustedSession: IdentityVerificationSessionDto = {
+        ...validSession,
+        sessionToken: "",
+        url: untrustedUrl,
+      };
+
+      const outcome = await launchDiditVerification(untrustedSession);
+
+      expect(Linking.openURL).not.toHaveBeenCalled();
+      expect(outcome).toEqual({
+        method: "failed",
+        error: expect.any(String),
+      });
+      expect(console.info).not.toHaveBeenCalledWith(
+        expect.any(String),
+        untrustedUrl,
+      );
+    });
+
     it("should fail gracefully when neither sessionToken nor url is provided", async () => {
       const emptySession = {
         sessionId: "session_empty",

@@ -9,7 +9,7 @@ import {
   VStack,
 } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
-import { EmptyState } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 
 export interface PayoutHistoryItem {
   id: string;
@@ -17,7 +17,11 @@ export interface PayoutHistoryItem {
   amount: string;
   statusText: string;
   badgeText: string;
-  status: "PAID" | "PROCESSING" | "FAILED";
+  status: "PAID" | "PROCESSING" | "VOID";
+  kindLabel: string;
+  referenceNumber: string;
+  createdAtText: string;
+  releaseAtText: string;
 }
 
 export interface PayoutHistoryListViewProps {
@@ -26,6 +30,10 @@ export interface PayoutHistoryListViewProps {
   onOpenBankSettings?: () => void;
   onOpenHelp?: () => void;
   onBack: () => void;
+  isLoading?: boolean;
+  hasError?: boolean;
+  hasData?: boolean;
+  onRetry?: () => void;
 }
 
 export function PayoutHistoryListView({
@@ -34,6 +42,10 @@ export function PayoutHistoryListView({
   onOpenBankSettings,
   onOpenHelp,
   onBack,
+  isLoading = false,
+  hasError = false,
+  hasData = true,
+  onRetry,
 }: PayoutHistoryListViewProps) {
   return (
     <Box className="flex-1 bg-background">
@@ -48,7 +60,7 @@ export function PayoutHistoryListView({
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
         <Heading size="md" bold className="text-foreground">
-          Riwayat pencairan
+          Riwayat transaksi pendapatan
         </Heading>
       </HStack>
 
@@ -58,10 +70,21 @@ export function PayoutHistoryListView({
         showsVerticalScrollIndicator={false}
       >
         {/* Payout History List */}
-        {items.length === 0 ? (
+        {isLoading && !hasData ? (
+          <LoadingState
+            label="Memuat transaksi pendapatan"
+            description="Mengambil data ledger dari server."
+          />
+        ) : hasError && !hasData ? (
+          <ErrorState
+            errorLabel="Transaksi pendapatan belum tersedia"
+            description="Coba lagi saat koneksi kembali tersedia."
+            onRetry={onRetry}
+          />
+        ) : items.length === 0 ? (
           <EmptyState
-            label="Belum ada riwayat pencairan"
-            description="Pencairan akan muncul di sini setelah diproses oleh sistem keuangan."
+            label="Belum ada transaksi pendapatan"
+            description="Transaksi sesi dan penyesuaian akan muncul setelah tercatat oleh sistem keuangan."
           />
         ) : (
           <Box className="border border-border rounded-2xl bg-card overflow-hidden">
@@ -70,38 +93,52 @@ export function PayoutHistoryListView({
                 {idx > 0 && <Box className="border-t border-dashed border-border" />}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Pencairan periode ${item.period}`}
+                  accessibilityLabel={`Transaksi ${item.kindLabel}, ${item.period}`}
                   onPress={() => onSelectPayout(item)}
                   className="flex-row items-center justify-between p-4 min-h-[72px] active:bg-muted/50"
                 >
                   <VStack space="xs" className="flex-1 pr-3">
                     <Text size="sm" bold className="text-foreground">
-                      {item.period}
+                      {item.kindLabel}
                     </Text>
                     <Text size="sm" className="text-muted-foreground">
-                      {item.statusText}
+                      {item.statusText} · {item.period}
                     </Text>
                   </VStack>
 
-                  <Text
-                    size="sm"
-                    bold
-                    className={
-                      item.status === "FAILED" ? "text-destructive" : "text-foreground"
-                    }
-                  >
-                    {item.badgeText}
-                  </Text>
+                  <VStack space="xs" className="items-end">
+                    <Text size="sm" bold className="text-foreground">
+                      {item.amount}
+                    </Text>
+                    <Text
+                      size="sm"
+                      className={
+                        item.status === "VOID"
+                          ? "text-muted-foreground"
+                          : "text-foreground"
+                      }
+                    >
+                      {item.badgeText}
+                    </Text>
+                  </VStack>
                 </Pressable>
               </React.Fragment>
             ))}
           </Box>
         )}
 
+        {hasError && hasData ? (
+          <ErrorState
+            errorLabel="Data transaksi belum berhasil diperbarui"
+            description="Data terakhir tetap ditampilkan. Coba muat ulang."
+            onRetry={onRetry}
+          />
+        ) : null}
+
         {/* Info Box 1 */}
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/30">
           <Text size="sm" className="text-foreground leading-relaxed">
-            Pencairan berjalan otomatis sesuai jadwal. Jika gagal, perbarui{" "}
+            Daftar ini menampilkan transaksi pendapatan. Pencairan berjalan otomatis sesuai jadwal; jika gagal, perbarui{" "}
             <Text
               size="sm"
               bold
@@ -125,12 +162,12 @@ export function PayoutHistoryListView({
         {onOpenHelp && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Pertanyaan soal pencairan"
+            accessibilityLabel="Pertanyaan tentang transaksi"
             onPress={onOpenHelp}
             className="min-h-[44px] items-center justify-center mt-auto"
           >
             <Text size="sm" bold className="text-foreground">
-              Pertanyaan soal pencairan?
+              Ada pertanyaan tentang transaksi?
             </Text>
           </Pressable>
         )}

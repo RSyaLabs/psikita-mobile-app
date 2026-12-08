@@ -1,25 +1,28 @@
 import { z } from "zod";
 import { apiRequest } from "./client";
-import { zodAdapter, noContentAdapter } from "./response";
+import { zodAdapter } from "./response";
 import {
+  AcceptPayoutAgreementResponseDto,
   PayoutBankAccountStatusDto,
   SavePayoutBankAccountDto,
+  SavePayoutBankAccountResponseDto,
+  SubmitPayoutTaxProfileResponseDto,
 } from "@/types/api";
 
-export const payoutBankAccountStatusSchema = z.object({
-  status: z.enum([
-    "NOT_CONFIGURED",
-    "PENDING",
-    "VERIFIED",
-    "BLOCKED",
-    "REJECTED",
-    "REVOKED",
-  ]),
-  bankCode: z.string().optional(),
-  accountNumber: z.string().optional(),
-  accountName: z.string().optional(),
-  updatedAt: z.string().optional(),
-});
+export const payoutBankAccountStatusSchema = z.union([
+  z.object({ status: z.literal("NOT_CONFIGURED") }).passthrough(),
+  z
+    .object({
+      id: z.string(),
+      status: z.enum(["PENDING", "VERIFIED", "REJECTED", "REVOKED"]),
+      verifiedAt: z.string().datetime().nullable(),
+    })
+    .passthrough(),
+]);
+
+export const savePayoutBankAccountResponseSchema = z
+  .object({ id: z.string(), status: z.string() })
+  .passthrough();
 
 export const savePayoutBankAccountSchema = z.object({
   bankCode: z.string().trim().min(1, "Bank wajib dipilih"),
@@ -32,49 +35,60 @@ export const savePayoutBankAccountSchema = z.object({
 });
 
 export const practitionerEarningsSchema = z.object({
-  currency: z.string().default("IDR"),
-  summary: z.object({
-    pending: z.number(),
-    available: z.number(),
-    locked: z.number(),
-    paidOut: z.number(),
-    withheldTotal: z.number(),
-    totalGross: z.number(),
-  }),
-  entries: z.array(
-    z.object({
-      id: z.string(),
-      kind: z.string(),
-      amount: z.number(),
-      currency: z.string(),
-      status: z.string(),
-      releaseAt: z.string(),
-      createdAt: z.string(),
-    }),
+  practitionerId: z.string(),
+  currency: z.string(),
+  summary: z
+    .object({
+      pending: z.number().int(),
+      available: z.number().int(),
+      locked: z.number().int(),
+      paidOut: z.number().int(),
+    })
+    .strict(),
+  items: z.array(
+    z
+      .object({
+        id: z.string(),
+        kind: z.enum([
+          "SESSION",
+          "OVERTIME",
+          "REFUND_CLAWBACK",
+          "ADJUSTMENT",
+        ]),
+        status: z.enum(["PENDING", "AVAILABLE", "LOCKED", "PAID_OUT", "VOID"]),
+        amount: z.number().int(),
+        currency: z.string(),
+        releaseAt: z.string().datetime(),
+        createdAt: z.string().datetime(),
+      })
+      .strict(),
   ),
-  payoutHistory: z.array(
-    z.object({
-      itemId: z.string(),
-      runId: z.string(),
-      period: z.string(),
-      status: z.string(),
-      gross: z.number(),
-      pph21: z.number(),
-      bpjs: z.number(),
-      payoutFee: z.number(),
-      takeHome: z.number(),
-      currency: z.string(),
-      createdAt: z.string(),
-    }),
-  ),
-});
+  nextCursor: z.string().optional(),
+}).strict();
 
 export type PractitionerEarningsDto = z.infer<typeof practitionerEarningsSchema>;
 
 export const practitionerTaxProfileSchema = z.object({
   practitionerId: z.string(),
+  configured: z.boolean(),
   npwpVerified: z.boolean(),
-});
+}).passthrough();
+
+export const submitPayoutTaxProfileResponseSchema = z
+  .object({
+    practitionerId: z.string(),
+    npwp: z.string(),
+    npwpVerified: z.boolean(),
+  })
+  .passthrough();
+
+export const acceptPayoutAgreementResponseSchema = z
+  .object({
+    practitionerId: z.string(),
+    agreementVersion: z.string(),
+    status: z.string(),
+  })
+  .passthrough();
 
 export type PractitionerTaxProfileDto = z.infer<
   typeof practitionerTaxProfileSchema
@@ -82,15 +96,17 @@ export type PractitionerTaxProfileDto = z.infer<
 
 export const practitionerStatementItemSchema = z.object({
   id: z.string(),
-  practitionerId: z.string().optional(),
-  period: z.string(),
-  documentType: z.string().optional(),
-  policyVersion: z.string().optional(),
-  status: z.string(),
-  checksum: z.string().optional(),
-  createdAt: z.string(),
+  documentType: z.string(),
   templateVersion: z.string(),
-});
+  practitionerId: z.string(),
+  period: z.string(),
+  status: z.enum(["DRAFT", "FINAL"]),
+  policyVersion: z.string(),
+  policyApprovalStatus: z.string(),
+  checksum: z.string(),
+  supersedesId: z.string().nullable(),
+  createdAt: z.string().datetime(),
+}).passthrough();
 
 export type PractitionerStatementItemDto = z.infer<
   typeof practitionerStatementItemSchema
@@ -109,9 +125,12 @@ export const payoutService = {
    * Mengambil status verifikasi rekening bank milik praktisi yang sedang login.
    * Tidak memerlukan otoritas admin.
    */
-  async getMyBankAccountStatus(): Promise<PayoutBankAccountStatusDto> {
+  async getMyBankAccountStatus(
+    signal?: AbortSignal,
+  ): Promise<PayoutBankAccountStatusDto> {
     return apiRequest<PayoutBankAccountStatusDto>("/payout/bank-account/me", {
       method: "GET",
+      signal,
       adapter: zodAdapter(payoutBankAccountStatusSchema),
     });
   },
@@ -122,41 +141,52 @@ export const payoutService = {
    */
   async saveMyBankAccount(
     dto: SavePayoutBankAccountDto,
-  ): Promise<PayoutBankAccountStatusDto> {
+  ): Promise<SavePayoutBankAccountResponseDto> {
     const validatedDto = savePayoutBankAccountSchema.parse(dto);
 
-    return apiRequest<PayoutBankAccountStatusDto>("/payout/bank-account/me", {
-      method: "PUT",
-      body: JSON.stringify(validatedDto),
-      adapter: zodAdapter(payoutBankAccountStatusSchema),
-    });
+    return apiRequest<SavePayoutBankAccountResponseDto>(
+      "/payout/bank-account/me",
+      {
+        method: "PUT",
+        body: JSON.stringify(validatedDto),
+        adapter: zodAdapter(savePayoutBankAccountResponseSchema),
+      },
+    );
   },
 
   /**
    * Kirim data NPWP profil pajak praktisi (PUT /payout/tax-profile/me).
    */
-  async submitTaxProfile(dto: { npwp: string }): Promise<void> {
+  async submitTaxProfile(
+    dto: { npwp: string },
+  ): Promise<SubmitPayoutTaxProfileResponseDto> {
     const cleanedNpwp = dto.npwp.replace(/[^\d]/g, "");
     if (cleanedNpwp.length !== 15 && cleanedNpwp.length !== 16) {
       throw new Error("Nomor NPWP harus terdiri dari 15 atau 16 digit.");
     }
     const normalizedNpwp =
       cleanedNpwp.length === 15 ? `0${cleanedNpwp}` : cleanedNpwp;
-    await apiRequest<void>("/payout/tax-profile/me", {
-      method: "PUT",
-      body: JSON.stringify({ npwp: normalizedNpwp }),
-      adapter: noContentAdapter,
-    });
+    return apiRequest<SubmitPayoutTaxProfileResponseDto>(
+      "/payout/tax-profile/me",
+      {
+        method: "PUT",
+        body: JSON.stringify({ npwp: normalizedNpwp }),
+        adapter: zodAdapter(submitPayoutTaxProfileResponseSchema),
+      },
+    );
   },
 
   /**
    * Setujui perjanjian pencairan insentif praktisi (POST /payout/agreements/accept).
    */
-  async acceptPayoutAgreement(): Promise<void> {
-    await apiRequest<void>("/payout/agreements/accept", {
-      method: "POST",
-      adapter: noContentAdapter,
-    });
+  async acceptPayoutAgreement(): Promise<AcceptPayoutAgreementResponseDto> {
+    return apiRequest<AcceptPayoutAgreementResponseDto>(
+      "/payout/agreements/accept",
+      {
+        method: "POST",
+        adapter: zodAdapter(acceptPayoutAgreementResponseSchema),
+      },
+    );
   },
 
   /**
@@ -202,17 +232,23 @@ export const payoutService = {
   async downloadMyStatement(
     statementId: string,
     signal?: AbortSignal,
-  ): Promise<unknown> {
+  ): Promise<ArrayBuffer> {
     const normalizedId = statementId.trim();
     if (!normalizedId) {
       throw new Error("Statement ID wajib diisi.");
     }
-    return apiRequest<unknown>(
+    return apiRequest<ArrayBuffer>(
       `/statements/me/${encodeURIComponent(normalizedId)}/download`,
       {
         method: "GET",
         signal,
-        adapter: (v) => v,
+        responseType: "arrayBuffer",
+        adapter: (value) => {
+          if (!(value instanceof ArrayBuffer)) {
+            throw new Error("INVALID_RESPONSE");
+          }
+          return value;
+        },
       },
     );
   },

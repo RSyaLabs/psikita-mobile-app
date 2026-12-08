@@ -281,7 +281,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const claims = decodeAccessToken(token);
         if (!claims || isTokenExpired(claims)) {
           // Stored access token expired: attempt renewal with ULID refresh token
-          const refreshedToken = await rotateAuthToken();
+          let refreshedToken: string | null;
+          try {
+            refreshedToken = await rotateAuthToken();
+          } catch {
+            if (
+              !active ||
+              explicitMutationRef.current ||
+              sessionVersionRef.current !== hydrationVersion
+            ) {
+              return;
+            }
+            const persistedUser = readPersistedUser(storedUser);
+            if (!persistedUser) {
+              clearSession();
+              return;
+            }
+            // Keep the local session on network/server errors. A later protected
+            // request can retry token rotation; only a refresh 401 expires it.
+            setState({ status: "authenticated", user: persistedUser });
+            return;
+          }
           if (!refreshedToken) {
             clearSession();
             return;

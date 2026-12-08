@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { apiRequest, ApiError } from "./client";
+import { apiRequest } from "./client";
 import { zodAdapter } from "./response";
 
 const identityVerificationSessionSchema = z.object({
   sessionId: z.string().min(1),
-  sessionToken: z.string().optional().default(""),
+  sessionToken: z.string(),
   url: z.string().min(1),
   status: z.string(),
 });
@@ -14,35 +14,26 @@ export type IdentityVerificationSessionDto = z.infer<
 >;
 
 const verifiedIdentitySchema = z.object({
-  nik: z.string().nullable().optional(),
-  fullName: z.string().nullable().optional(),
-  firstName: z.string().nullable().optional(),
-  lastName: z.string().nullable().optional(),
-  birthDate: z.string().nullable().optional(),
+  nik: z.string().nullable(),
+  fullName: z.string().nullable(),
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  birthDate: z.string().nullable(),
 });
 
-const identityVerificationStatusSchema = z
-  .object({
-    status: z.string().optional().default("NOT_STARTED"),
-    sessionId: z.string().nullable().optional(),
-    reasonCode: z.string().nullable().optional(),
-    identity: verifiedIdentitySchema.optional(),
-    verifiedAt: z.string().nullable().optional(),
-    vendor: z.string().optional(),
-  })
-  .passthrough();
+const identityVerificationStatusSchema = z.object({
+  status: z.enum(["NOT_STARTED", "PENDING", "VERIFIED"]),
+  sessionId: z.string().nullable().optional(),
+  reasonCode: z.string().nullable().optional(),
+  identity: verifiedIdentitySchema.optional(),
+});
 
 export type IdentityVerificationStatusDto = z.infer<
   typeof identityVerificationStatusSchema
 >;
 
 const sessionAdapter = zodAdapter(identityVerificationSessionSchema);
-const statusAdapter = (val: unknown): IdentityVerificationStatusDto => {
-  if (typeof val === "object" && val !== null) {
-    return val as IdentityVerificationStatusDto;
-  }
-  return { status: "NOT_STARTED" };
-};
+const statusAdapter = zodAdapter(identityVerificationStatusSchema);
 
 export const identityVerificationService = {
   /**
@@ -57,7 +48,7 @@ export const identityVerificationService = {
       {
         method: "POST",
         timeoutMs: 45000,
-        retryOnTimeout: true,
+        retryOnTimeout: false,
         signal,
         adapter: sessionAdapter,
       },
@@ -71,21 +62,14 @@ export const identityVerificationService = {
   getMyVerificationStatus: async (
     signal?: AbortSignal,
   ): Promise<IdentityVerificationStatusDto> => {
-    try {
-      return await apiRequest<IdentityVerificationStatusDto>(
-        "/identity/verification/me",
-        {
-          timeoutMs: 45000,
-          signal,
-          adapter: statusAdapter,
-        },
-      );
-    } catch (err) {
-      if (err instanceof ApiError && err.statusCode === 404) {
-        return { status: "NOT_STARTED" };
-      }
-      throw err;
-    }
+    return apiRequest<IdentityVerificationStatusDto>(
+      "/identity/verification/me",
+      {
+        timeoutMs: 45000,
+        signal,
+        adapter: statusAdapter,
+      },
+    );
   },
 
   /**
@@ -101,7 +85,7 @@ export const identityVerificationService = {
       {
         method: "POST",
         timeoutMs: 45000,
-        retryOnTimeout: true,
+        retryOnTimeout: false,
         signal,
         adapter: sessionAdapter,
       },

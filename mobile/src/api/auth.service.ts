@@ -25,7 +25,7 @@ const tokenUserSchema = z
   .transform((user) => ({ ...user, username: user.username ?? user.email }));
 
 /**
- * staging-openapi.json TokenResponseDto documents exactly two properties,
+ * openapi.json TokenResponseDto documents exactly two properties,
  * accessToken and refreshToken, both required. It documents no `user`.
  *
  * `user` was previously required here, which meant this schema could never

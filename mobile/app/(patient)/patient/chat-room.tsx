@@ -35,6 +35,12 @@ import {
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { haptics, safeNavigateBack, formatMessageTime } from "@/utils";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  UnavailableState,
+} from "@/components/common";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -152,6 +158,7 @@ export default function ChatRoomScreen() {
           ? err.message
           : "Pesan tidak dapat dikirim ke ruang konsultasi saat ini.",
       );
+      throw err;
     }
   };
 
@@ -173,14 +180,7 @@ export default function ChatRoomScreen() {
   const displayMessages =
     serverMessages.length > 0
       ? [...serverMessages, ...localMessages]
-      : [
-          {
-            id: "system-empty",
-            senderRole: "SYSTEM" as const,
-            content: "Belum ada riwayat pesan pada sesi konsultasi ini.",
-          },
-          ...localMessages,
-        ];
+      : localMessages;
 
   const remainingLabel = React.useMemo(() => {
     const c = consultation.data;
@@ -242,10 +242,64 @@ export default function ChatRoomScreen() {
           contentContainerStyle={{ paddingVertical: 14, gap: 10 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Messages list */}
-          {displayMessages.map((msg) => (
-            <ChatMessageBubble key={msg.id} message={msg} />
-          ))}
+          {!isSimulation && !context ? (
+            consultation.isLoading ? (
+              <LoadingState
+                label="Memuat sesi konsultasi"
+                description="Mengonfirmasi ruang chat dari server."
+              />
+            ) : consultation.isError ? (
+              <ErrorState
+                errorLabel="Sesi konsultasi belum tersedia"
+                description="Periksa koneksi lalu coba muat ulang sesi."
+                onRetry={() => void consultation.refetch()}
+              />
+            ) : (
+              <UnavailableState
+                label="Ruang chat tidak aktif"
+                description="Buka chat melalui jadwal atau konsultasi yang sedang berlangsung."
+              />
+            )
+          ) : (
+            <>
+              {!isSimulation && consultation.isError ? (
+                <ErrorState
+                  errorLabel="Status sesi belum berhasil diperbarui"
+                  description="Sesi terakhir yang tersimpan tetap ditampilkan."
+                  onRetry={() => void consultation.refetch()}
+                />
+              ) : null}
+              {!isSimulation &&
+              messagesQuery.isLoading &&
+              messagesQuery.data === undefined ? (
+                <LoadingState
+                  label="Memuat pesan"
+                  description="Riwayat pesan sedang disinkronkan."
+                />
+              ) : null}
+              {!isSimulation && messagesQuery.isError ? (
+                <ErrorState
+                  errorLabel="Pesan belum berhasil diperbarui"
+                  description={
+                    messagesQuery.data !== undefined
+                      ? "Pesan terakhir tetap terlihat. Periksa koneksi lalu coba lagi."
+                      : "Periksa koneksi internet lalu coba lagi."
+                  }
+                  onRetry={() => void messagesQuery.refetch()}
+                />
+              ) : null}
+              {(isSimulation || messagesQuery.isSuccess) &&
+              displayMessages.length === 0 ? (
+                <EmptyState
+                  label="Belum ada pesan"
+                  description="Kirim pesan pertama untuk memulai percakapan dengan praktisi."
+                />
+              ) : null}
+              {displayMessages.map((msg) => (
+                <ChatMessageBubble key={msg.id} message={msg} />
+              ))}
+            </>
+          )}
 
           {/* Screen 43: In-Session Assessment prompt card */}
           <ChatAssessmentPromptCard
@@ -272,6 +326,10 @@ export default function ChatRoomScreen() {
         <ChatInputBar
           placeholder="Tulis pesan..."
           onSendMessage={handleSendMessage}
+          disabled={
+            sendMessageMutation.isPending ||
+            (!isSimulation && !context?.roomId)
+          }
           onAttach={() => {
             haptics.light();
             Alert.alert(

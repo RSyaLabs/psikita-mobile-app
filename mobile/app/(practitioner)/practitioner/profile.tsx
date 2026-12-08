@@ -63,21 +63,33 @@ export default function PractitionerProfileScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ view?: string; day?: string; guest?: string }>();
   const isGuest = params.guest === "true";
+  const { user, signOut, setAppRole } = useAuth();
+  const isProfileQueryEnabled = Boolean(user) && !isGuest;
   const [activeView, setActiveView] = useState<ProfileActiveView>(
     (params.view as ProfileActiveView) || "account-hub",
   );
-  const { data: profile, refetch: refetchProfile } = usePractitionerProfile();
+  const profileQuery = usePractitionerProfile({
+    enabled: isProfileQueryEnabled,
+  });
+  const profile = profileQuery.data;
+  const { refetch: refetchProfile } = profileQuery;
   const { data: competencyData } = usePractitionerCompetencyProfile(
     !isGuest && activeView === "profil-profesional" ? profile?.id : undefined,
   );
   const updateCompetencyMutation = useUpdatePractitionerCompetencyProfile();
-  const { data: avatarData } = useMyAvatar();
-  const { data: consultations } = useConsultations();
+  const avatarQuery = useMyAvatar({ enabled: isProfileQueryEnabled });
+  const avatarData = avatarQuery.data;
+  const consultationsQuery = useConsultations({
+    enabled: isProfileQueryEnabled,
+  });
+  const consultations = consultationsQuery.data;
   const { getPatientName } = usePatientsMap(
     (consultations ?? []).map((c) => c.patientId),
   );
-  const { data: bankData } = usePayoutBankAccountQuery();
-  const { user, signOut, setAppRole } = useAuth();
+  const bankAccountQuery = usePayoutBankAccountQuery({
+    enabled: isProfileQueryEnabled,
+  });
+  const bankData = bankAccountQuery.data;
   const startPractitionerVerification = useStartPractitionerVerification();
 
   const [selectedDay, setSelectedDay] = useState<string>(
@@ -251,14 +263,23 @@ export default function PractitionerProfileScreen() {
       });
   }, [consultations, getPatientName]);
 
-  const bankStatusText =
-    bankData?.status === "VERIFIED"
-      ? "Terverifikasi"
-      : bankData?.status === "PENDING"
-        ? "Menunggu verifikasi"
-        : bankData?.status === "REJECTED" || bankData?.status === "BLOCKED"
-          ? "Perlu perbaikan"
-          : "Belum diatur";
+  const bankStatusText = isGuest
+    ? "Mode Preview"
+    : bankAccountQuery.isLoading
+      ? "Memuat status rekening"
+      : bankAccountQuery.isError
+        ? "Status rekening tidak tersedia"
+        : bankData?.status === "VERIFIED"
+          ? "Terverifikasi"
+          : bankData?.status === "PENDING"
+            ? "Menunggu verifikasi"
+            : bankData?.status === "REJECTED"
+              ? "Perlu perbaikan"
+              : bankData?.status === "REVOKED"
+                ? "Rekening dicabut"
+                : bankData?.status === "NOT_CONFIGURED"
+                  ? "Belum diatur"
+                  : "Status rekening tidak tersedia";
 
   const handleDeleteAccount = () => {
     haptics.medium();

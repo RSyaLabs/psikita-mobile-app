@@ -17,12 +17,32 @@ import {
   useSavePayoutBankAccountMutation,
   useMyEarningsQuery,
   useMyTaxProfileQuery,
-  useMyStatementsQuery,
 } from "@/hooks/queries/payout";
-import { useConsultations } from "@/hooks/queries/consultation";
 import { payoutService } from "@/api/payout.service";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils";
+import { useAuth } from "@/hooks/useAuth";
+
+const currencyFormatters = new Map<string, Intl.NumberFormat>();
+
+function formatCurrencyAmount(amount: number, currency: string): string {
+  if (!Number.isFinite(amount)) return "—";
+  const normalizedCurrency = currency.trim().toUpperCase() || "IDR";
+  let formatter = currencyFormatters.get(normalizedCurrency);
+  if (!formatter) {
+    try {
+      formatter = new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: normalizedCurrency,
+        maximumFractionDigits: 0,
+      });
+      currencyFormatters.set(normalizedCurrency, formatter);
+    } catch {
+      return `${normalizedCurrency} ${amount.toLocaleString("id-ID")}`;
+    }
+  }
+  return formatter.format(amount);
+}
 
 type PayoutView =
   | "earnings"
@@ -39,6 +59,8 @@ export default function PractitionerHistoryScreen() {
   }>();
 
   const isGuest = params.guest === "true";
+  const { user } = useAuth();
+  const isQueriesEnabled = Boolean(user) && !isGuest;
   const initialView: PayoutView = params.view || "earnings";
   const [activeView, setActiveView] = useState<PayoutView>(initialView);
   const [selectedPayout, setSelectedPayout] = useState<PayoutHistoryItem | null>(null);
@@ -49,76 +71,98 @@ export default function PractitionerHistoryScreen() {
     }
   }, [params.view]);
 
-  const { data: bankData } = usePayoutBankAccountQuery();
-  const { data: earningsData, isLoading: isEarningsLoading } =
-    useMyEarningsQuery({ enabled: !isGuest });
-  const { data: taxProfileData } = useMyTaxProfileQuery({ enabled: !isGuest });
-  const { data: statementsData } = useMyStatementsQuery({ enabled: !isGuest });
-  const { data: consultations } = useConsultations();
+  const bankAccountQuery = usePayoutBankAccountQuery({
+    enabled: isQueriesEnabled,
+  });
+  const bankData = bankAccountQuery.data;
+  const earningsQuery = useMyEarningsQuery({ enabled: isQueriesEnabled });
+  const earningsData = earningsQuery.data;
+  const taxProfileQuery = useMyTaxProfileQuery({ enabled: isQueriesEnabled });
+  const taxProfileData = taxProfileQuery.data;
   const saveBankMutation = useSavePayoutBankAccountMutation();
 
-  const formatIdr = (amount?: number | null) => {
+  const formatIdr = (amount?: number | null, currency = "IDR") => {
     if (typeof amount !== "number" || !Number.isFinite(amount)) return "—";
-    return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+    return formatCurrencyAmount(amount, currency);
   };
 
-  const [npwp, setNpwp] = useState("");
-  const [taxStatus, setTaxStatus] = useState("TK/0 - Tidak Kawin");
-  const [taxAgreed, setTaxAgreed] = useState(true);
+  const [taxAgreed, setTaxAgreed] = useState<boolean | null>(null);
   const [isTaxSaving, setIsTaxSaving] = useState(false);
 
   const bankStatusLabel =
-    bankData?.status === "VERIFIED"
+    bankAccountQuery.isLoading
+      ? "Memuat status ›"
+      : bankAccountQuery.isError && !bankData
+        ? "Status tidak tersedia ›"
+        : bankData?.status === "VERIFIED"
       ? "Terverifikasi ›"
       : bankData?.status === "PENDING"
         ? "Menunggu verifikasi ›"
-        : "Belum diatur ›";
+        : bankData?.status === "NOT_CONFIGURED"
+          ? "Belum diatur ›"
+          : bankData?.status === "REJECTED"
+            ? "Rekening ditolak ›"
+            : bankData?.status === "REVOKED"
+              ? "Rekening dicabut ›"
+              : "Status tidak tersedia ›";
 
-  const taxStatusLabel = taxProfileData?.npwpVerified
-    ? "Terverifikasi ›"
-    : npwp
-      ? "Lengkap ›"
-      : "Belum dilengkapi ›";
+  const taxStatusLabel = taxProfileQuery.isLoading
+    ? "Memuat status ›"
+    : taxProfileQuery.isError && !taxProfileData
+      ? "Status tidak tersedia ›"
+      : taxProfileData?.npwpVerified
+        ? "Terverifikasi ›"
+        : taxProfileData?.configured
+          ? "Menunggu verifikasi ›"
+          : "Belum dilengkapi ›";
 
   const payoutItems: PayoutHistoryItem[] = React.useMemo(() => {
-    const items: PayoutHistoryItem[] = [];
-    for (const row of earningsData?.payoutHistory ?? []) {
-      const normalizedStatus: PayoutHistoryItem["status"] =
-        row.status === "PAID_OUT" || row.status === "PAID" || row.status === "SETTLED"
-          ? "PAID"
-          : row.status === "FAILED" || row.status === "VOID"
-            ? "FAILED"
-            : "PROCESSING";
-      const badgeText =
-        normalizedStatus === "PAID"
+    return (earningsData?.items ?? []).map((row) => {
+      const kindLabel =
+        row.kind === "SESSION"
+          ? "Sesi konsultasi"
+          : row.kind === "OVERTIME"
+            ? "Perpanjangan sesi"
+            : row.kind === "REFUND_CLAWBACK"
+              ? "Penyesuaian refund"
+              : "Penyesuaian saldo";
+      const statusLabel =
+        row.status === "PAID_OUT"
           ? "Dibayar"
-          : normalizedStatus === "FAILED"
-            ? "Gagal"
-            : "Diproses";
-      const formattedAmount = formatIdr(row.takeHome);
-      items.push({
-        id: row.itemId,
-        period: `Periode ${row.period}`,
-        amount: formattedAmount,
-        statusText: `${formattedAmount} · Potongan Rp ${Math.round(row.pph21 + row.bpjs + row.payoutFee).toLocaleString("id-ID")}`,
-        badgeText,
+          : row.status === "AVAILABLE"
+            ? "Tersedia"
+            : row.status === "LOCKED"
+              ? "Dikunci"
+              : row.status === "VOID"
+                ? "Dibatalkan"
+                : "Menunggu";
+      const normalizedStatus: PayoutHistoryItem["status"] =
+        row.status === "PAID_OUT"
+          ? "PAID"
+          : row.status === "VOID"
+            ? "VOID"
+            : "PROCESSING";
+      const createdAt = new Date(row.createdAt);
+      const releaseAt = new Date(row.releaseAt);
+      const formattedDate = (date: Date) =>
+        Number.isNaN(date.getTime())
+          ? "Tanggal tidak tersedia"
+          : date.toLocaleString("id-ID");
+
+      return {
+        id: row.id,
+        period: formattedDate(createdAt),
+        amount: formatIdr(row.amount, row.currency),
+        statusText: `${kindLabel} · ${statusLabel}`,
+        badgeText: statusLabel,
         status: normalizedStatus,
-      });
-    }
-    if (items.length === 0 && statementsData && statementsData.length > 0) {
-      for (const st of statementsData) {
-        items.push({
-          id: st.id,
-          period: `Statement ${st.period}`,
-          amount: earningsData ? formatIdr(earningsData.summary.paidOut) : "Rp 0",
-          statusText: `Dokumen ${st.status} (${st.templateVersion})`,
-          badgeText: st.status === "FINAL" ? "Final" : "Siap",
-          status: "PAID",
-        });
-      }
-    }
-    return items;
-  }, [earningsData, statementsData]);
+        kindLabel,
+        referenceNumber: row.id,
+        createdAtText: formattedDate(createdAt),
+        releaseAtText: formattedDate(releaseAt),
+      };
+    });
+  }, [earningsData]);
 
   const openPractitionerSupport = () => {
     haptics.selection();
@@ -139,6 +183,16 @@ export default function PractitionerHistoryScreen() {
       return;
     }
 
+    if (bankAccountQuery.isLoading || bankAccountQuery.isError) {
+      haptics.error();
+      Alert.alert(
+        "Status Rekening Belum Tersedia",
+        "Kami belum dapat memastikan rekening yang tersimpan. Muat ulang sebelum mengirim perubahan.",
+      );
+      void bankAccountQuery.refetch();
+      return;
+    }
+
     try {
       await saveBankMutation.mutateAsync(data);
       haptics.success();
@@ -155,13 +209,10 @@ export default function PractitionerHistoryScreen() {
 
   const handleSaveTax = async (data: {
     npwp: string;
-    taxStatus: string;
     agreed: boolean;
   }) => {
     if (isGuest) {
       haptics.success();
-      setNpwp(data.npwp);
-      setTaxStatus(data.taxStatus);
       setTaxAgreed(data.agreed);
       setActiveView("earnings");
       return;
@@ -178,9 +229,8 @@ export default function PractitionerHistoryScreen() {
       await payoutService.submitTaxProfile({ npwp: data.npwp });
       await payoutService.acceptPayoutAgreement();
       haptics.success();
-      setNpwp(data.npwp);
-      setTaxStatus(data.taxStatus);
       setTaxAgreed(true);
+      void taxProfileQuery.refetch();
       Alert.alert("Profil Pajak Disimpan", "NPWP dan persetujuan pencairan telah tersimpan.");
       setActiveView("earnings");
     } catch (err: unknown) {
@@ -203,33 +253,54 @@ export default function PractitionerHistoryScreen() {
       <Box className="flex-1">
         {activeView === "earnings" && (
           <PractitionerEarningsView
-            transferredAmount={
-              isEarningsLoading
-                ? "—"
-                : earningsData
-                  ? formatIdr(earningsData.summary.paidOut)
-                  : "—"
-            }
-            recordedAmount={
-              earningsData ? formatIdr(earningsData.summary.totalGross) : "—"
-            }
-            withheldAmount={
+            availableAmount={
               earningsData
                 ? formatIdr(
-                    earningsData.summary.locked +
-                      earningsData.summary.withheldTotal,
+                    earningsData.summary.available,
+                    earningsData.currency,
                   )
                 : "—"
             }
-            eligibleAmount={
-              earningsData ? formatIdr(earningsData.summary.available) : "—"
+            pendingAmount={
+              earningsData
+                ? formatIdr(earningsData.summary.pending, earningsData.currency)
+                : "—"
+            }
+            lockedAmount={
+              earningsData
+                ? formatIdr(earningsData.summary.locked, earningsData.currency)
+                : "—"
             }
             paidAmount={
-              earningsData ? formatIdr(earningsData.summary.paidOut) : "—"
+              earningsData
+                ? formatIdr(earningsData.summary.paidOut, earningsData.currency)
+                : "—"
             }
             bankStatusLabel={bankStatusLabel}
             taxStatusLabel={taxStatusLabel}
             payoutAgreed={taxAgreed}
+            isLoading={
+              earningsQuery.isLoading ||
+              bankAccountQuery.isLoading ||
+              taxProfileQuery.isLoading
+            }
+            hasError={
+              earningsQuery.isError ||
+              bankAccountQuery.isError ||
+              taxProfileQuery.isError
+            }
+            hasData={
+              earningsData !== undefined ||
+              bankData !== undefined ||
+              taxProfileData !== undefined
+            }
+            onRetry={() => {
+              void Promise.allSettled([
+                earningsQuery.refetch(),
+                bankAccountQuery.refetch(),
+                taxProfileQuery.refetch(),
+              ]);
+            }}
             onOpenBankAccount={() => setActiveView("bank-account")}
             onOpenTaxProfile={() => setActiveView("tax-profile")}
             onOpenPayoutHistory={() => setActiveView("payout-history")}
@@ -246,15 +317,21 @@ export default function PractitionerHistoryScreen() {
             onOpenBankSettings={() => setActiveView("bank-account")}
             onOpenHelp={openPractitionerSupport}
             onBack={() => setActiveView("earnings")}
+            isLoading={earningsQuery.isLoading}
+            hasError={earningsQuery.isError}
+            hasData={earningsData !== undefined}
+            onRetry={() => void earningsQuery.refetch()}
           />
         )}
 
         {activeView === "payout-detail" && (
           <PayoutDetailView
-            amount={selectedPayout?.amount || "Rp 0"}
-            period={selectedPayout?.period || "Periode berjalan"}
-            statusLabel={selectedPayout?.badgeText || "Diproses"}
-            includedSessionsCount={consultations?.length ?? 0}
+            amount={selectedPayout?.amount || "—"}
+            kindLabel={selectedPayout?.kindLabel || "Transaksi pendapatan"}
+            referenceNumber={selectedPayout?.referenceNumber || "-"}
+            createdAtText={selectedPayout?.createdAtText || "-"}
+            releaseAtText={selectedPayout?.releaseAtText || "-"}
+            statusLabel={selectedPayout?.badgeText || "Status tidak tersedia"}
             onContactSupport={openPractitionerSupport}
             onBack={() => setActiveView("payout-history")}
           />
@@ -262,9 +339,12 @@ export default function PractitionerHistoryScreen() {
 
         {activeView === "tax-profile" && (
           <TaxProfileAgreementView
-            initialNpwp={npwp}
-            initialTaxStatus={taxStatus}
-            initialAgreed={taxAgreed}
+            isConfigured={taxProfileData?.configured}
+            isVerified={taxProfileData?.npwpVerified}
+            isStatusLoading={taxProfileQuery.isLoading}
+            hasStatusError={taxProfileQuery.isError}
+            onRetryStatus={() => void taxProfileQuery.refetch()}
+            initialAgreed={taxAgreed === true}
             isSaving={isTaxSaving}
             onSave={(data) => {
               void handleSaveTax(data);
@@ -276,10 +356,16 @@ export default function PractitionerHistoryScreen() {
 
         {activeView === "bank-account" && (
           <BankAccountFormView
-            initialBankCode={bankData?.bankCode || "014"}
-            initialAccountNumber={bankData?.accountNumber || ""}
-            initialAccountName={bankData?.accountName || ""}
-            isVerified={bankData?.status === "VERIFIED"}
+            accountStatus={bankData?.status}
+            isStatusLoading={bankAccountQuery.isLoading && !bankData}
+            hasStatusError={bankAccountQuery.isError}
+            onRetryStatus={() => void bankAccountQuery.refetch()}
+            canSave={
+              isGuest ||
+              (!bankAccountQuery.isLoading &&
+                !bankAccountQuery.isError &&
+                bankData !== undefined)
+            }
             isSaving={saveBankMutation.isPending}
             onSave={(data) => {
               void handleSaveBank(data);

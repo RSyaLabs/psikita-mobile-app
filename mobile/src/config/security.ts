@@ -34,7 +34,7 @@ export const PINNED_DOMAINS: Record<string, DomainPinPolicy> = {
     hostname: "api.staging.seraphany.id",
     environment: "staging",
     includeSubdomains: false,
-    expiration: "2027-01-01",
+    expiration: "2030-01-01",
     pins: [
       {
         digest: "SHA-256",
@@ -66,7 +66,7 @@ export const PINNED_DOMAINS: Record<string, DomainPinPolicy> = {
     hostname: "api.seraphany.id",
     environment: "production",
     includeSubdomains: false,
-    expiration: "2027-01-01",
+    expiration: "2030-01-01",
     pins: [
       {
         digest: "SHA-256",

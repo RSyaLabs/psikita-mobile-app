@@ -1,6 +1,6 @@
 /**
  * SeraPhany Core API — Data Transfer Objects (DTOs)
- * Sesuai dengan spesifikasi OpenAPI 3.0 (openapi-21-09-2026.json)
+ * Sesuai dengan spesifikasi OpenAPI 3.0 (openapi.json)
  */
 
 import type {
@@ -36,7 +36,7 @@ export interface RequestOtpDto {
 
 export interface VerifyOtpDto {
   email: string;
-  /** staging-openapi.json VerifyOtpDto names this `otp`. Sending `code`
+  /** openapi.json VerifyOtpDto names this `otp`. Sending `code`
    *  returned 422 {"otp":{"message":"OTP code must consist of digits only"}}. */
   otp: string;
 }
@@ -51,7 +51,7 @@ export interface RefreshTokenDto {
 
 export interface TokenResponseDto {
   accessToken: string;
-  /** staging-openapi.json TokenResponseDto requires refreshToken. */
+  /** openapi.json TokenResponseDto requires refreshToken. */
   refreshToken: string;
   /** Not in the contract. A deployed server may send it; nothing may rely on
    *  it. Its absence costs nothing: the access token is a JWT whose payload
@@ -538,18 +538,29 @@ export interface RefundDestinationsDto {
   items: RefundDestinationItemDto[];
 }
 
-export interface PayoutBankAccountStatusDto {
-  status:
-    | "NOT_CONFIGURED"
-    | "PENDING"
-    | "VERIFIED"
-    | "BLOCKED"
-    | "REJECTED"
-    | "REVOKED";
-  bankCode?: string;
-  accountNumber?: string;
-  accountName?: string;
-  updatedAt?: string;
+export type PayoutBankAccountStatusDto =
+  | { status: "NOT_CONFIGURED" }
+  | {
+      id: string;
+      status: "PENDING" | "VERIFIED" | "REJECTED" | "REVOKED";
+      verifiedAt: string | null;
+    };
+
+export interface SavePayoutBankAccountResponseDto {
+  id: string;
+  status: string;
+}
+
+export interface SubmitPayoutTaxProfileResponseDto {
+  practitionerId: string;
+  npwp: string;
+  npwpVerified: boolean;
+}
+
+export interface AcceptPayoutAgreementResponseDto {
+  practitionerId: string;
+  agreementVersion: string;
+  status: string;
 }
 
 export interface SavePayoutBankAccountDto {
@@ -606,6 +617,54 @@ export interface PaymentResponseDto {
   paymentUrl?: string;
   expiryTime?: string;
   createdAt?: string;
+}
+
+export type PaymentInvoiceStatus =
+  | "PENDING"
+  | "SUCCESS"
+  | "FAILED"
+  | "REFUND_PENDING"
+  | "REFUNDED_PARTIAL"
+  | "REFUNDED"
+  | "EXPIRED"
+  | "CANCELLED";
+
+export interface PaymentInvoiceDto {
+  invoiceNumber: string;
+  paymentId: string;
+  externalTransactionId?: unknown | null;
+  status: PaymentInvoiceStatus;
+  issuedAt: string;
+  paidAt?: unknown | null;
+  customer: {
+    patientId: string;
+  };
+  item: {
+    contextType?: string;
+    contextId?: string;
+    description: string;
+    durationMinutes?: number;
+  };
+  breakdown: {
+    subtotal: number;
+    serviceFee: number;
+    discountAmount: number;
+    bpjsCoveredAmount: number;
+    otherFee: number;
+    totalAmount: number;
+    totalPaid: number;
+    currency: string;
+  };
+  paymentMethod: {
+    methodType: string;
+    channel?: string;
+    accountNumber?: string;
+    paymentUrl?: string;
+    appUrl?: string;
+    qrUrl?: string;
+    qrString?: string;
+    checkoutUrl?: string;
+  };
 }
 
 export interface BpjsEligibilityDto {

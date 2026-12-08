@@ -13,8 +13,11 @@ export interface PractitionerVerificationBanner {
 }
 
 interface PractitionerDashboardViewProps {
+  connectionNotice?: React.ReactNode;
   doctorName?: string;
   isAvailable?: boolean;
+  isAvailabilityEnabled?: boolean;
+  isAvailabilityPending?: boolean;
   availabilityHint?: string;
   verificationBanner?: PractitionerVerificationBanner;
   pendingResultTitle?: string;
@@ -32,8 +35,11 @@ interface PractitionerDashboardViewProps {
 }
 
 export function PractitionerDashboardView({
+  connectionNotice,
   doctorName = "Praktisi",
   isAvailable = true,
+  isAvailabilityEnabled = true,
+  isAvailabilityPending = false,
   availabilityHint = "Kasus baru hanya masuk saat ini aktif.",
   verificationBanner,
   pendingResultTitle = "Hasil sesi belum dikirim",
@@ -72,6 +78,8 @@ export function PractitionerDashboardView({
           <AppIcon icon={Bell} size={22} tone="foreground" />
         </Pressable>
       </View>
+
+      {connectionNotice}
 
       {/* Verification / Onboarding Banner when practitioner is unregistered or not VERIFIED */}
       {verificationBanner && (
@@ -113,6 +121,7 @@ export function PractitionerDashboardView({
         <Switch
           value={isAvailable}
           onValueChange={(val) => { haptics.selection(); onToggleAvailability?.(val); }}
+          disabled={!isAvailabilityEnabled || isAvailabilityPending}
           trackColor={{ false: "#d1d5db", true: "#222222" }}
           thumbColor="#ffffff"
           accessibilityLabel="Siap menerima kasus"
@@ -197,7 +206,7 @@ export function PractitionerDashboardView({
         className="flex-row items-center justify-between min-h-[56px] border-[1.5px] border-dashed border-[#555555] rounded-[14px] px-4 bg-white active:bg-stone-50"
       >
         <Text className="text-sm text-[#222222] flex-1 pr-2">
-          Pendapatan bulan ini: <Text className="font-bold">{incomeSummaryLabel}</Text>
+          Saldo dan aktivitas: <Text className="font-bold">{incomeSummaryLabel}</Text>
         </Text>
         <AppIcon icon={ChevronRight} size={18} tone="foreground" />
       </Pressable>

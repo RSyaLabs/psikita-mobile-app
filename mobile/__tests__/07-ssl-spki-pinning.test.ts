@@ -87,6 +87,13 @@ describe("07. SSL/TLS SPKI Public-Key Pinning & Network Security Suite", () => {
 
     it("should declare pin-set with active and backup pins in Android XML", () => {
       expect(NETWORK_SECURITY_CONFIG_XML).toContain(
+        '<pin-set expiration="2030-01-01">',
+      );
+      expect(PINNED_DOMAINS["api.staging.seraphany.id"].expiration).toBe(
+        "2030-01-01",
+      );
+      expect(PINNED_DOMAINS["api.seraphany.id"].expiration).toBe("2030-01-01");
+      expect(NETWORK_SECURITY_CONFIG_XML).toContain(
         '<domain includeSubdomains="false">api.staging.seraphany.id</domain>',
       );
       expect(NETWORK_SECURITY_CONFIG_XML).toContain(

@@ -11,32 +11,26 @@ import {
   Text,
   VStack,
 } from "@/components/ui";
-import { ArrowLeft, Check, Circle } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 
 export interface PayoutDetailViewProps {
   amount?: string;
   statusLabel?: string;
-  period?: string;
+  kindLabel?: string;
   referenceNumber?: string;
-  includedSessionsCount?: number;
-  deductionsAmount?: string;
-  bankAccountMasked?: string;
-  calculatedAt?: string;
-  estimatedAt?: string;
+  createdAtText?: string;
+  releaseAtText?: string;
   onContactSupport?: () => void;
   onBack: () => void;
 }
 
 export function PayoutDetailView({
-  amount = "Rp 0",
-  statusLabel = "Menunggu",
-  period = "-",
+  amount = "—",
+  statusLabel = "Status tidak tersedia",
+  kindLabel = "Transaksi pendapatan",
   referenceNumber = "-",
-  includedSessionsCount = 0,
-  deductionsAmount = "Rp 0",
-  bankAccountMasked = "-",
-  calculatedAt = "-",
-  estimatedAt = "-",
+  createdAtText = "-",
+  releaseAtText = "-",
   onContactSupport,
   onBack,
 }: PayoutDetailViewProps) {
@@ -53,7 +47,7 @@ export function PayoutDetailView({
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
         <Heading size="md" bold className="text-foreground">
-          Detail pencairan
+          Detail transaksi pendapatan
         </Heading>
       </HStack>
 
@@ -73,87 +67,34 @@ export function PayoutDetailView({
             {amount}
           </Heading>
           <Text size="sm" className="text-muted-foreground">
-            Periode {period} · Ref {referenceNumber}
+            {kindLabel} · Ref {referenceNumber}
           </Text>
         </Card>
 
-        {/* Breakdown Info */}
+        {/* Earning Entry Details */}
         <Box className="border border-border rounded-2xl bg-card overflow-hidden">
           <HStack className="justify-between items-center p-3.5">
             <Text size="sm" className="text-muted-foreground">
-              Sesi termasuk
+              Tanggal dicatat
             </Text>
             <Text size="sm" bold className="text-foreground">
-              {includedSessionsCount} sesi
+              {createdAtText}
             </Text>
           </HStack>
           <Box className="border-t border-dashed border-border" />
           <HStack className="justify-between items-center p-3.5">
             <Text size="sm" className="text-muted-foreground">
-              Potongan
+              Tanggal pelepasan
             </Text>
             <Text size="sm" bold className="text-foreground">
-              {deductionsAmount}
-            </Text>
-          </HStack>
-          <Box className="border-t border-dashed border-border" />
-          <HStack className="justify-between items-center p-3.5">
-            <Text size="sm" className="text-muted-foreground">
-              Rekening
-            </Text>
-            <Text size="sm" bold className="text-foreground">
-              {bankAccountMasked}
+              {releaseAtText}
             </Text>
           </HStack>
         </Box>
 
-        {/* Timeline Steps */}
-        <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-          {/* Step 1: Dihitung */}
-          <HStack className="items-start gap-3 p-3.5">
-            <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center mt-0.5">
-              <Check size={14} color="#ffffff" strokeWidth={3} />
-            </Box>
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Dihitung
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                {calculatedAt}
-              </Text>
-            </VStack>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Step 2: Diproses */}
-          <HStack className="items-start gap-3 p-3.5">
-            <Box className="w-6 h-6 rounded-full border-2 border-foreground items-center justify-center mt-0.5" />
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Diproses
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Menunggu bank
-              </Text>
-            </VStack>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Step 3: Diterima */}
-          <HStack className="items-start gap-3 p-3.5 opacity-60">
-            <Circle size={22} color="#75618E" className="mt-0.5" />
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Diterima
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                {estimatedAt}
-              </Text>
-            </VStack>
-          </HStack>
-        </Box>
+        <Text size="sm" className="text-muted-foreground leading-relaxed">
+          Jadwal pelepasan adalah informasi ledger dari server dan bukan konfirmasi bahwa dana sudah masuk ke rekening.
+        </Text>
       </ScrollView>
 
       {/* Footer Buttons */}
@@ -164,7 +105,7 @@ export function PayoutDetailView({
           onPress={onContactSupport}
         >
           <ButtonText className="text-foreground font-semibold">
-            Nominal tidak sesuai? Hubungi Support
+            Ada pertanyaan tentang transaksi? Hubungi Support
           </ButtonText>
         </Button>
         <Button

@@ -12,7 +12,7 @@
         <domain includeSubdomains="false">api.seraphany.id</domain>
 
         <!-- Pin set with fail-safe expiration boundary per Android Network Security Config spec -->
-        <pin-set expiration="2027-01-01">
+        <pin-set expiration="2030-01-01">
             <!-- Active Key: api.staging.seraphany.id (Leaf) -->
             <pin digest="SHA-256">P9iVMQF9vLKRGFBRcT/77fQmruQ5q+zmQOKlXhzhK2E=</pin>
 

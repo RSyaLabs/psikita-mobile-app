@@ -9,11 +9,12 @@ import {
 /**
  * Hook to retrieve the current user's Didit KYC verification status
  */
-export function useMyVerificationStatus() {
+export function useMyVerificationStatus(options?: { enabled?: boolean }) {
   return useQuery<IdentityVerificationStatusDto>({
     queryKey: queryKeys.identityVerification.my(),
     queryFn: ({ signal }) =>
       identityVerificationService.getMyVerificationStatus(signal),
+    enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
   });
 }

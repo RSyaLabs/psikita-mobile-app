@@ -56,11 +56,12 @@ export function usePractitioners<T = PractitionerListResult>(
 /**
  * Hook to get current logged-in practitioner profile
  */
-export function usePractitionerProfile() {
+export function usePractitionerProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.practitioner.me(),
     queryFn: ({ signal }) =>
       callWithSignal(practitionerService.getMyProfile, signal),
+    enabled: options?.enabled ?? true,
   });
 }
 

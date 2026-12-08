@@ -35,11 +35,9 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
   describe("Practitioner Self-Service Bank Status (GET /payout/bank-account/me)", () => {
     it("should fetch verified practitioner bank account status", async () => {
       const mockStatus = {
+        id: "bank-account-001",
         status: "VERIFIED",
-        bankCode: "BCA",
-        accountNumber: "8274012345",
-        accountName: "Dr. Sarah Sp.KJ",
-        updatedAt: "2026-11-15T10:00:00Z",
+        verifiedAt: "2026-11-15T10:00:00.000Z",
       };
 
       global.fetch = jest.fn().mockImplementation(() =>
@@ -53,8 +51,10 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
 
       const status = await payoutService.getMyBankAccountStatus();
       expect(status.status).toBe("VERIFIED");
-      expect(status.bankCode).toBe("BCA");
-      expect(status.accountName).toBe("Dr. Sarah Sp.KJ");
+      if (status.status === "VERIFIED") {
+        expect(status.id).toBe("bank-account-001");
+        expect(status.verifiedAt).toBe("2026-11-15T10:00:00.000Z");
+      }
     });
 
     it("should parse NOT_CONFIGURED status for unconfigured practitioner", async () => {
@@ -72,8 +72,7 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
       );
 
       const status = await payoutService.getMyBankAccountStatus();
-      expect(status.status).toBe("NOT_CONFIGURED");
-      expect(status.bankCode).toBeUndefined();
+      expect(status).toEqual(mockStatus);
     });
 
     it("should reject invalid status string in schema", () => {
@@ -96,11 +95,8 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
           headers: new Headers({ "content-type": "application/json" }),
           json: () =>
             Promise.resolve({
+              id: "bank-account-002",
               status: "PENDING",
-              bankCode: "BCA",
-              accountNumber: "8274012345",
-              accountName: "Dr. Sarah Sp.KJ",
-              updatedAt: "2026-11-15T12:00:00Z",
             }),
         });
       });
@@ -115,6 +111,7 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
       expect(parsed.bankCode).toBe("BCA");
       expect(parsed.accountNumber).toBe("8274012345");
       expect(response.status).toBe("PENDING");
+      expect(response.id).toBe("bank-account-002");
     });
 
     it("should strictly reject non-digit account number", () => {
@@ -145,6 +142,78 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
           accountName: "",
         }),
       ).toThrow();
+    });
+  });
+
+  describe("Tax profile, agreement, and statement contracts", () => {
+    it("should parse tax and agreement JSON responses from the current OpenAPI operations", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: () =>
+            Promise.resolve({
+              practitionerId: "01J7ABC00000000000000000001",
+              npwp: "************7000",
+              npwpVerified: false,
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: () =>
+            Promise.resolve({
+              practitionerId: "01J7ABC00000000000000000001",
+              agreementVersion: "payout-v2",
+              status: "ACCEPTED",
+            }),
+        });
+
+      await expect(
+        payoutService.submitTaxProfile({ npwp: "1234567890123456" }),
+      ).resolves.toMatchObject({ npwpVerified: false });
+      await expect(payoutService.acceptPayoutAgreement()).resolves.toEqual({
+        practitionerId: "01J7ABC00000000000000000001",
+        agreementVersion: "payout-v2",
+        status: "ACCEPTED",
+      });
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining("/payout/tax-profile/me"),
+        expect.objectContaining({ method: "PUT" }),
+      );
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("/payout/agreements/accept"),
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
+
+    it("should return the PDF statement as binary data", async () => {
+      const pdf = new ArrayBuffer(4);
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          "content-type": "application/pdf",
+          "content-length": "4",
+        }),
+        body: {},
+        arrayBuffer: () => Promise.resolve(pdf),
+      });
+
+      await expect(
+        payoutService.downloadMyStatement("01J7ABC00000000000000000001"),
+      ).resolves.toBe(pdf);
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "/statements/me/01J7ABC00000000000000000001/download",
+        ),
+        expect.objectContaining({ headers: expect.any(Object) }),
+      );
     });
   });
 

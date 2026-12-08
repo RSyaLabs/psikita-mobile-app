@@ -44,6 +44,7 @@ import {
 } from "@/components/ui";
 import { PatientPrivacyModal } from "@/components/modals";
 import { AppIcon } from "@/components/common/AppIcon";
+import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 import { PatientTabBar } from "@/components/navigation/PatientTabBar";
 import {
   usePatientProfile,
@@ -70,13 +71,23 @@ export default function ProfileScreen() {
   const isGuest = params.guest === "true";
   const kycView = params.kyc;
 
-  const { data: patient } = usePatientProfile();
-  const { data: avatarData } = useMyAvatar();
-  const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
+  const { user, signOut } = useAuth();
+  const isProfileQueryEnabled = Boolean(user) && !isGuest;
+  const patientProfileQuery = usePatientProfile({
+    enabled: isProfileQueryEnabled,
+  });
+  const patient = patientProfileQuery.data;
+  const avatarQuery = useMyAvatar({ enabled: isProfileQueryEnabled });
+  const avatarData = avatarQuery.data;
+  const kycQuery = useMyVerificationStatus({
+    enabled: isProfileQueryEnabled,
+  });
+  const kycStatus = kycQuery.data;
+  const { refetch: refetchKyc } = kycQuery;
   const startKycMutation = useStartDiditVerification();
   const isKycStarting = startKycMutation.isPending;
   const isKycVerified = isKycVerifiedStatus(kycStatus?.status);
-  const { user, signOut } = useAuth();
+  const hasKycStatus = kycStatus !== undefined;
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -103,6 +114,26 @@ export default function ProfileScreen() {
 
   const handleStartRealKyc = async () => {
     haptics.selection();
+    if (isGuest) {
+      Alert.alert("Mode Preview", "Masuk dengan akun pasien untuk memulai verifikasi.");
+      return;
+    }
+    if (!hasKycStatus || kycQuery.isError || kycQuery.isLoading) {
+      Alert.alert(
+        "Status Identitas Belum Tersedia",
+        "Muat ulang status verifikasi sebelum membuat sesi baru.",
+      );
+      void refetchKyc();
+      return;
+    }
+    if (kycStatus.status === "PENDING") {
+      Alert.alert(
+        "Verifikasi Sedang Ditinjau",
+        "Sesi verifikasi yang sudah dikirim masih diproses. Tunggu hasilnya sebelum mencoba lagi.",
+      );
+      return;
+    }
+    if (isKycVerified || kycStatus.status !== "NOT_STARTED") return;
     try {
       const session = await startKycMutation.mutateAsync();
       await launchDiditVerification(session, {
@@ -908,22 +939,50 @@ export default function ProfileScreen() {
                         : "text-amber-800 text-sm font-semibold"
                     }
                   >
-                    {isKycVerified
-                      ? "Terverifikasi"
-                      : kycStatus?.status === "PENDING"
-                        ? "Menunggu tinjauan"
-                        : kycStatus?.status === "DECLINED"
-                          ? "Perlu verifikasi ulang"
-                          : "Belum diverifikasi"}
+                    {isGuest
+                      ? "Mode Preview"
+                      : isKycVerified
+                        ? "Terverifikasi"
+                        : kycStatus?.status === "PENDING"
+                          ? "Menunggu tinjauan"
+                          : !hasKycStatus
+                            ? kycQuery.isLoading
+                              ? "Memeriksa status"
+                              : kycQuery.isError
+                                ? "Status tidak tersedia"
+                                : "Status belum tersedia"
+                            : kycStatus.reasonCode
+                              ? "Perlu verifikasi ulang"
+                              : "Belum diverifikasi"}
                   </BadgeText>
                 </Badge>
               </HStack>
 
               <Text size="sm" className="text-[#555060] font-medium leading-relaxed">
-                {isKycVerified
-                  ? "Identitasmu sudah terverifikasi."
-                  : "Verifikasi identitasmu untuk melindungi akun dan data medismu."}
+                {isGuest
+                  ? "Masuk untuk melihat status verifikasi identitas."
+                  : isKycVerified
+                    ? "Identitasmu sudah terverifikasi."
+                    : kycStatus?.status === "PENDING"
+                      ? "Verifikasi sedang ditinjau. Kamu akan dapat melanjutkan setelah status diperbarui."
+                      : !hasKycStatus
+                        ? "Status verifikasi perlu dikonfirmasi sebelum sesi baru dapat dimulai."
+                        : "Verifikasi identitasmu untuk melindungi akun dan data medismu."}
               </Text>
+
+              {!isGuest && kycQuery.isError ? (
+                <ErrorState
+                  errorLabel="Status verifikasi belum berhasil diperbarui"
+                  description="Informasi terakhir tetap ditampilkan. Coba muat ulang sebelum memulai sesi baru."
+                  onRetry={() => void refetchKyc()}
+                />
+              ) : null}
+              {!isGuest && !hasKycStatus && kycQuery.isLoading ? (
+                <LoadingState
+                  label="Memeriksa status verifikasi"
+                  description="Kami memastikan apakah sesi identitas baru diperlukan."
+                />
+              ) : null}
 
               {isKycVerified && !patient?.id && (
                 <Button
@@ -939,7 +998,10 @@ export default function ProfileScreen() {
                 </Button>
               )}
 
-              {!isKycVerified && (
+              {!isGuest &&
+              !isKycVerified &&
+              kycStatus?.status === "NOT_STARTED" &&
+              !kycQuery.isError ? (
                 <Button
                   onPress={() => {
                     haptics.selection();
@@ -959,7 +1021,7 @@ export default function ProfileScreen() {
                     </ButtonText>
                   )}
                 </Button>
-              )}
+              ) : null}
             </VStack>
           </Card>
 

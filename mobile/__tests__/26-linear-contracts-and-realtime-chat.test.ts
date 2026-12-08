@@ -207,8 +207,20 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
             scheduledDeletionAt: "2026-12-28T00:00:00.000Z",
           }),
         )
-        .mockResolvedValueOnce(mockJson({ status: "SUBMITTED" }))
-        .mockResolvedValueOnce(mockJson({ accepted: true }))
+        .mockResolvedValueOnce(
+          mockJson({
+            practitionerId: "01J7ABC0000000000000000001",
+            npwp: "************7000",
+            npwpVerified: false,
+          }),
+        )
+        .mockResolvedValueOnce(
+          mockJson({
+            practitionerId: "01J7ABC0000000000000000001",
+            agreementVersion: "payout-v2",
+            status: "ACCEPTED",
+          }),
+        )
         .mockResolvedValueOnce(
           mockJson({
             schedules: [
@@ -819,28 +831,22 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
           status: 200,
           headers: new Headers({ "content-type": "application/json" }),
           json: async () => ({
+            practitionerId: "01J7ABC0000000000000000001",
             currency: "IDR",
             summary: {
               pending: 0,
               available: 90000,
               locked: 0,
               paidOut: 180000,
-              withheldTotal: 10000,
-              totalGross: 280000,
             },
-            entries: [],
-            payoutHistory: [
+            items: [
               {
-                itemId: "pi-1",
-                runId: "pr-1",
-                period: "2026-11",
+                id: "pi-1",
+                kind: "SESSION",
                 status: "PAID_OUT",
-                gross: 190000,
-                pph21: 5000,
-                bpjs: 0,
-                payoutFee: 5000,
-                takeHome: 180000,
+                amount: 180000,
                 currency: "IDR",
+                releaseAt: "2026-11-30T08:00:00.000Z",
                 createdAt: "2026-11-30T08:00:00.000Z",
               },
             ],
@@ -850,7 +856,11 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
           ok: true,
           status: 200,
           headers: new Headers({ "content-type": "application/json" }),
-          json: async () => ({ practitionerId: "prac-1", npwpVerified: true }),
+          json: async () => ({
+            practitionerId: "01J7ABC0000000000000000001",
+            configured: true,
+            npwpVerified: true,
+          }),
         }))
         .mockImplementationOnce(async () => ({
           ok: true,
@@ -858,12 +868,15 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
           headers: new Headers({ "content-type": "application/json" }),
           json: async () => [
             {
-              id: "st-1",
-              practitionerId: "prac-1",
+              id: "01J7DEF0000000000000000001",
+              practitionerId: "01J7ABC0000000000000000001",
               period: "2026-11",
               documentType: "PRACTITIONER_MONTHLY_STATEMENT",
+              policyApprovalStatus: "APPROVED",
               policyVersion: "STAGING-V1",
               status: "FINAL",
+              checksum: "sha256:abc123",
+              supersedesId: null,
               createdAt: "2026-11-30T08:00:00.000Z",
               templateVersion: "v1",
             },
@@ -1340,7 +1353,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         "/identity/verification/didit/session",
         expect.objectContaining({
           timeoutMs: 45000,
-          retryOnTimeout: true,
+          retryOnTimeout: false,
         }),
       );
 

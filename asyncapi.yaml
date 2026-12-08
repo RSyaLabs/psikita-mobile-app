@@ -45,6 +45,11 @@ channels:
     messages:
       messageReceived:
         $ref: "#/components/messages/MessageReceived"
+  messaging.exception:
+    address: /messaging:exception
+    messages:
+      socketException:
+        $ref: "#/components/messages/SocketException"
   messaging.webrtc_offer:
     address: /messaging:webrtc_offer
     messages:
@@ -159,6 +164,13 @@ operations:
     summary: Server broadcasts a delivered message to room subscribers.
     messages:
       - $ref: "#/channels/messaging.message_received/messages/messageReceived"
+  socketException:
+    action: send
+    channel:
+      $ref: "#/channels/messaging.exception"
+    summary: Server reports a messaging validation or authorization error.
+    messages:
+      - $ref: "#/channels/messaging.exception/messages/socketException"
   webrtcOffer:
     action: receive
     channel:
@@ -305,6 +317,10 @@ components:
       name: MessageReceived
       payload:
         $ref: "#/components/schemas/MessageResponse"
+    SocketException:
+      name: SocketException
+      payload:
+        $ref: "#/components/schemas/SocketExceptionPayload"
     WebRtcSignal:
       name: WebRtcSignal
       payload:
@@ -354,6 +370,18 @@ components:
       payload:
         $ref: "#/components/schemas/MatchingEnteredWaitingRoomPayload"
   schemas:
+    SocketExceptionPayload:
+      oneOf:
+        - type: string
+        - type: object
+          properties:
+            message:
+              oneOf:
+                - type: string
+                - type: array
+                  items:
+                    type: string
+          additionalProperties: true
     RoomPayload:
       type: object
       required: [ roomId ]

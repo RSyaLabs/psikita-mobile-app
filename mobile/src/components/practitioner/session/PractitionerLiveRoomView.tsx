@@ -15,6 +15,7 @@ import {
   VStack,
 } from "@/components/ui";
 import { ArrowLeft, Send, Video } from "lucide-react-native";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 
 interface PractitionerLiveRoomMessage {
   id: string;
@@ -28,6 +29,12 @@ export interface PractitionerLiveRoomViewProps {
   sessionStatusLabel?: string;
   hasAssessmentSent?: boolean;
   messages?: PractitionerLiveRoomMessage[];
+  isMessagesLoading?: boolean;
+  hasMessagesError?: boolean;
+  hasMessagesData?: boolean;
+  onRetryMessages?: () => void;
+  canSendMessage?: boolean;
+  isSendingMessage?: boolean;
   onSendMessage?: (text: string) => void | Promise<void>;
   onBack: () => void;
   onOpenContext: () => void;
@@ -44,6 +51,12 @@ export function PractitionerLiveRoomView({
   sessionStatusLabel,
   hasAssessmentSent = false,
   messages: propMessages,
+  isMessagesLoading = false,
+  hasMessagesError = false,
+  hasMessagesData = false,
+  onRetryMessages,
+  canSendMessage = true,
+  isSendingMessage = false,
   onSendMessage,
   onBack,
   onOpenContext,
@@ -54,21 +67,29 @@ export function PractitionerLiveRoomView({
   onStartVideoCall,
 }: PractitionerLiveRoomViewProps) {
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const [localMessages, setLocalMessages] = useState<PractitionerLiveRoomMessage[]>([]);
   const messages = propMessages ?? localMessages;
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed) return;
-    if (onSendMessage) {
-      void onSendMessage(trimmed);
-    } else {
-      setLocalMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString(), sender: "practitioner", text: trimmed },
-      ]);
+    if (!trimmed || !canSendMessage || isSending || isSendingMessage) return;
+    setIsSending(true);
+    try {
+      if (onSendMessage) {
+        await onSendMessage(trimmed);
+      } else {
+        setLocalMessages((prev) => [
+          ...prev,
+          { id: Date.now().toString(), sender: "practitioner", text: trimmed },
+        ]);
+      }
+      setInputText("");
+    } catch {
+      // The parent surfaces the send error; keep the draft available for retry.
+    } finally {
+      setIsSending(false);
     }
-    setInputText("");
   };
 
   return (
@@ -151,6 +172,32 @@ export function PractitionerLiveRoomView({
         contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}
       >
+        {hasMessagesError ? (
+          <ErrorState
+            errorLabel="Pesan belum berhasil diperbarui"
+            description={
+              hasMessagesData
+                ? "Pesan terakhir tetap terlihat. Periksa koneksi lalu coba lagi."
+                : "Periksa koneksi internet lalu coba lagi."
+            }
+            onRetry={onRetryMessages}
+          />
+        ) : null}
+        {isMessagesLoading && !hasMessagesData ? (
+          <LoadingState
+            label="Memuat percakapan"
+            description="Mengambil pesan terbaru dari ruang konsultasi."
+          />
+        ) : null}
+        {!isMessagesLoading &&
+        !hasMessagesError &&
+        hasMessagesData &&
+        messages.length === 0 ? (
+          <EmptyState
+            label="Belum ada pesan"
+            description="Kirim pesan pertama untuk memulai percakapan dengan pasien."
+          />
+        ) : null}
         <Text size="sm" className="text-muted-foreground text-center self-center py-1">
           Sesi dimulai. Percakapan ini privat.
         </Text>
@@ -194,6 +241,7 @@ export function PractitionerLiveRoomView({
               value={inputText}
               onChangeText={setInputText}
               onSubmitEditing={handleSendMessage}
+              editable={canSendMessage && !isSending && !isSendingMessage}
               returnKeyType="send"
               className="text-foreground text-sm"
             />
@@ -203,6 +251,12 @@ export function PractitionerLiveRoomView({
             accessibilityRole="button"
             accessibilityLabel="Kirim pesan"
             onPress={handleSendMessage}
+            disabled={
+              !canSendMessage ||
+              isSending ||
+              isSendingMessage ||
+              !inputText.trim()
+            }
             className="w-12 h-12 rounded-full bg-foreground items-center justify-center active:opacity-80"
           >
             <Send size={18} color="#ffffff" />

@@ -11,6 +11,7 @@ import {
   Text,
   VStack,
 } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 
 export interface LobbySessionItem {
   id: string;
@@ -31,6 +32,10 @@ export interface PractitionerSessionLobbyViewProps {
   onEnterSession: (consultationId: string) => void;
   onCompleteResult: (consultationId: string) => void;
   onViewPendingPayment?: (consultationId: string) => void;
+  isLoading?: boolean;
+  hasError?: boolean;
+  hasData?: boolean;
+  onRetry?: () => void;
 }
 
 type SessionFilter = "today" | "upcoming" | "completed";
@@ -41,6 +46,10 @@ export function PractitionerSessionLobbyView({
   onEnterSession,
   onCompleteResult,
   onViewPendingPayment,
+  isLoading = false,
+  hasError = false,
+  hasData = true,
+  onRetry,
 }: PractitionerSessionLobbyViewProps) {
   const [filter, setFilter] = useState<SessionFilter>("today");
   const filteredSessions = sessions.filter((item) => item.filter === filter);
@@ -56,6 +65,23 @@ export function PractitionerSessionLobbyView({
           Sesi
         </Heading>
       </VStack>
+
+      {hasError ? (
+        <ErrorState
+          errorLabel="Jadwal belum berhasil diperbarui"
+          description={
+            hasData
+              ? "Data sesi terakhir tetap ditampilkan. Coba muat ulang."
+              : "Periksa koneksi internet untuk memuat jadwal sesi."
+          }
+          onRetry={onRetry}
+        />
+      ) : isLoading && !hasData ? (
+        <LoadingState
+          label="Memuat jadwal sesi"
+          description="Mengambil sesi aktif dan jadwal dari server."
+        />
+      ) : null}
 
       {/* Filter Tabs */}
       <HStack space="sm" className="gap-2">
@@ -120,12 +146,11 @@ export function PractitionerSessionLobbyView({
         <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
           PERLU TINDAKAN
         </Heading>
-        {!pendingResult ? (
-          <Box className="border border-border rounded-2xl bg-card p-4">
-            <Text size="sm" className="text-muted-foreground">
-              Belum ada hasil sesi yang menunggu penyelesaian.
-            </Text>
-          </Box>
+        {!hasData && (isLoading || hasError) ? null : !pendingResult ? (
+          <EmptyState
+            label="Tidak ada hasil yang perlu diselesaikan"
+            description="Hasil sesi akan muncul di sini setelah sesi selesai."
+          />
         ) : (
           <Card className="border-2 border-foreground rounded-2xl p-4 bg-card gap-2">
             <HStack className="justify-between items-center">
@@ -160,16 +185,17 @@ export function PractitionerSessionLobbyView({
         <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
           JADWAL
         </Heading>
-        {filteredSessions.length === 0 ? (
-          <Box className="border border-border rounded-2xl bg-card p-4">
-            <Text size="sm" className="text-muted-foreground">
-              {filter === "completed"
-                ? "Belum ada sesi yang selesai."
+        {!hasData && (isLoading || hasError) ? null : filteredSessions.length === 0 ? (
+          <EmptyState
+            label={
+              filter === "completed"
+                ? "Belum ada sesi yang selesai"
                 : filter === "upcoming"
-                  ? "Belum ada jadwal sesi mendatang."
-                  : "Belum ada jadwal sesi mendatang hari ini."}
-            </Text>
-          </Box>
+                  ? "Belum ada jadwal sesi mendatang"
+                  : "Belum ada jadwal sesi mendatang hari ini."
+            }
+            description="Jadwal akan muncul otomatis setelah sesi dikonfirmasi."
+          />
         ) : (
           <VStack space="sm">
             {filteredSessions.map((item) => (

@@ -28,20 +28,26 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
   });
 
   describe("Screen 93: P1 · Pendapatan Praktisi", () => {
-    it("should verify PractitionerEarningsView contains balance, money flow breakdown, requirements, and policy", () => {
+    it("should render OpenAPI earnings balances and keep query loading/error states explicit", () => {
       const content = fs.readFileSync(
         path.join(payoutDir, "PractitionerEarningsView.tsx"),
         "utf-8",
       );
       expect(content).toContain("Pendapatan");
-      expect(content).toContain("Pantau dari sesi sampai uang masuk.");
-      expect(content).toContain("SUDAH DITRANSFER");
-      expect(content).toContain("Tanda — berarti belum diketahui, bukan Rp0.");
+      expect(content).toContain("SALDO TERSEDIA");
+      expect(content).toContain("availableAmount");
+      expect(content).toContain("pendingAmount");
+      expect(content).toContain("lockedAmount");
+      expect(content).toContain("paidAmount");
       expect(content).toContain("DARI MANA UANGNYA SEKARANG");
-      expect(content).toContain("Tercatat");
-      expect(content).toContain("Ditahan");
-      expect(content).toContain("Memenuhi syarat");
+      expect(content).toContain("Menunggu");
+      expect(content).toContain("Dikunci");
+      expect(content).toContain("Tersedia");
       expect(content).toContain("Sudah dibayar");
+      expect(content).toContain("hasError");
+      expect(content).toContain("LoadingState");
+      expect(content).not.toContain("totalGross");
+      expect(content).not.toContain("withheldTotal");
       expect(content).toContain("SYARAT PENCAIRAN");
       expect(content).toContain("Rekening bank");
       expect(content).toContain("Profil pajak");
@@ -57,34 +63,35 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
         path.join(payoutDir, "PayoutHistoryListView.tsx"),
         "utf-8",
       );
-      expect(content).toContain("Riwayat pencairan");
+      expect(content).toContain("Riwayat transaksi pendapatan");
       expect(content).toContain("Pencairan berjalan otomatis sesuai jadwal");
       expect(content).toContain("rekening bank");
-      expect(content).toContain("Status dan jadwal pencairan dari sistem keuangan. Tidak ada tombol cairkan.");
-      expect(content).toContain("Pertanyaan soal pencairan?");
+      expect(content).toContain("hasError");
+      expect(content).toContain("Belum ada transaksi pendapatan");
+      expect(content).toContain("Ada pertanyaan tentang transaksi?");
     });
   });
 
   describe("Screen 95: P3 · Detail Potongan & Transfer Bank", () => {
-    it("should verify PayoutDetailView contains amount card, breakdown details, timeline, and support button", () => {
+    it("should render only ledger-backed payout details and avoid invented transfer breakdowns", () => {
       const content = fs.readFileSync(
         path.join(payoutDir, "PayoutDetailView.tsx"),
         "utf-8",
       );
-      expect(content).toContain("Detail pencairan");
-      expect(content).toContain("Sesi termasuk");
-      expect(content).toContain("Potongan");
-      expect(content).toContain("Rekening");
-      expect(content).toContain("Dihitung");
-      expect(content).toContain("Diproses");
-      expect(content).toContain("Diterima");
-      expect(content).toContain("Nominal tidak sesuai? Hubungi Support");
+      expect(content).toContain("Detail transaksi pendapatan");
+      expect(content).toContain("Tanggal dicatat");
+      expect(content).toContain("Tanggal pelepasan");
+      expect(content).toContain("bukan konfirmasi bahwa dana sudah masuk ke rekening");
+      expect(content).toContain("Hubungi Support");
+      expect(content).not.toContain("Sesi termasuk");
+      expect(content).not.toContain("Potongan");
+      expect(content).not.toContain("Dihitung");
       expect(content).toContain("Kembali");
     });
   });
 
   describe("Screen 96: P4 · Profil Pajak & Persetujuan", () => {
-    it("should verify TaxProfileAgreementView contains NPWP, tax status, agreement checkbox, and actions", () => {
+    it("should show server-backed tax status and only submit fields supported by the API", () => {
       const content = fs.readFileSync(
         path.join(payoutDir, "TaxProfileAgreementView.tsx"),
         "utf-8",
@@ -92,7 +99,10 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
       expect(content).toContain("Pajak &amp; persetujuan");
       expect(content).toContain("Dibutuhkan sebelum pencairan.");
       expect(content).toContain("NPWP");
-      expect(content).toContain("Status pajak");
+      expect(content).toContain("isConfigured");
+      expect(content).toContain("isVerified");
+      expect(content).toContain("hasStatusError");
+      expect(content).not.toContain("taxStatus");
       expect(content).toContain("Saya menyetujui perjanjian pencairan");
       expect(content).toContain(
         "Pemotongan pajak pencairan diterapkan otomatis sesuai ketentuan PPh Pasal 21 yang berlaku.",
@@ -110,11 +120,13 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
         "utf-8",
       );
       expect(content).toContain("Rekening bank");
-      expect(content).toContain("Nama pemilik harus sesuai identitasmu.");
+      expect(content).toContain("Gunakan nama yang sama dengan identitas dan rekening bank.");
       expect(content).toContain("Bank");
       expect(content).toContain("Nomor rekening");
       expect(content).toContain("Nama pemilik rekening");
-      expect(content).toContain("Tidak bisa diedit setelah diverifikasi.");
+      expect(content).toContain("Nomor rekening lama tidak dikirim kembali ke aplikasi.");
+      expect(content).toContain("hasStatusError");
+      expect(content).toContain("canSave");
       expect(content).toContain(
         "Data rekening akan divalidasi oleh sistem pencairan dana sebelum transfer diproses.",
       );

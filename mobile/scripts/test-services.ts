@@ -65,7 +65,7 @@ async function runServiceTestSuite() {
     });
     if (!res.accessToken) throw new Error("Missing accessToken in response");
     if (!res.refreshToken) throw new Error("Missing refreshToken in response");
-    // staging-openapi.json TokenResponseDto documents accessToken and
+    // openapi.json TokenResponseDto documents accessToken and
     // refreshToken only. It has no `user` property, and no documented
     // endpoint returns the caller's role, so requiring `user` here made the
     // harness abandon a perfectly valid token and fail the 12 cases below it
@@ -133,7 +133,7 @@ async function runServiceTestSuite() {
       assessmentType: "SELF_ASSESSMENT",
       answers: { frequency: "Hampir setiap hari" },
     });
-    // TriageResponseDto (staging-openapi.json) carries patientId and level.
+    // TriageResponseDto (openapi.json) carries patientId and level.
     // Asserting the contract fields, not ones the API never declared.
     if (!triageRes.id || !triageRes.patientId || !triageRes.level) {
       throw new Error("Triage response invalid");

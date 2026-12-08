@@ -99,10 +99,11 @@ Untuk mencegah pengguna lama terkunci saat sertifikat server diganti, **dilarang
 * **Kondisi**: Sertifikat baru dipasang dengan CA yang sama sekali berbeda dan tidak ada pin yang cocok.
 * **Penanganan Android**:
   Konfigurasi [`network_security_config.xml`](file:///home/tarisrizki/Projects/serapany/psikita-mobile-app/mobile/android/app/src/main/res/xml/network_security_config.xml) memiliki pengaman batas waktu:
-  `<pin-set expiration="2027-01-01">`
+  `<pin-set expiration="2030-01-01">`
   Jika tanggal sistem melewati tanggal tersebut, Android secara otomatis melonggarkan verifikasi pinning dan kembali ke validasi trust anchor sistem reguler.
+  Binary yang sudah dirilis dengan tanggal `2027-01-01` tetap memakai tanggal lama; rilis build native baru sebelum 1 Januari 2027 karena EAS Update tidak dapat mengubah konfigurasi jaringan native.
 * **Hotfix Release**:
-  * Segera deploy hotfix aplikasi melalui EAS Update / Play Store In-App Updates.
+  * Segera rilis binary native baru melalui EAS Build dan Play Store.
   * Tampilkan pesan ramah pengguna melalui sanitasi error: *"Pembaruan aplikasi diperlukan untuk melanjutkan koneksi aman."*
 
 ---

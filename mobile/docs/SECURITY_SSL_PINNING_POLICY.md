@@ -68,7 +68,8 @@ Dikonfigurasi pada [`mobile/android/app/src/main/res/xml/network_security_config
 ```
 * **Mencegah Bypass**: Karena diikat di tingkat `<application>`, seluruh koneksi dari `OkHttpClient` (yang mendasari `fetch` React Native), `HttpURLConnection`, maupun library native apa pun secara otomatis melewati verifikasi `pin-set`.
 * **Cleartext Traffic**: Dinonaktifkan secara global (`cleartextTrafficPermitted="false"`).
-* **Fail-Safe Expiration**: Diberikan atribut `expiration="2027-01-01"` sesuai standar Android Network Security Config untuk mencegah aplikasi versi sangat lama ter-brick permanen jika ada rotasi darurat.
+* **Fail-Safe Expiration**: Diberikan atribut `expiration="2030-01-01"` sesuai standar Android Network Security Config untuk mencegah aplikasi versi sangat lama ter-brick permanen jika ada rotasi darurat.
+* **Rilis Native**: Binary Android yang sudah terpasang tetap memakai konfigurasi `2027-01-01`; perubahan plugin/XML hanya berlaku setelah rilis native baru. Rilis build baru sebelum tanggal tersebut karena EAS Update tidak dapat mengganti konfigurasi native.
 
 ### 2. iOS (`Info.plist: NSPinnedDomains`)
 Dikonfigurasi melalui `NSAppTransportSecurity.NSPinnedDomains` pada [`mobile/app.json`](file:///home/tarisrizki/Projects/serapany/psikita-mobile-app/mobile/app.json):

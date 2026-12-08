@@ -85,7 +85,10 @@ describe("Tahap 7: Ruang Konsultasi Chat & Asesmen dalam Sesi (Screens 43-47)", 
 
     it("should verify chat-room.tsx connects the components, safe leave dialog, and enforces practitioner-only finish", () => {
       const content = fs.readFileSync(chatRoomScreenFile, "utf-8");
-      expect(content).toContain("Belum ada riwayat pesan pada sesi konsultasi ini.");
+      expect(content).toContain('label="Belum ada pesan"');
+      expect(content).toContain("messagesQuery.isLoading");
+      expect(content).toContain("messagesQuery.isError");
+      expect(content).toContain("onRetry={() => void messagesQuery.refetch()}");
       expect(content).toContain("ChatHeaderBar");
       expect(content).toContain("ChatMessageBubble");
       expect(content).toContain("ChatAssessmentPromptCard");

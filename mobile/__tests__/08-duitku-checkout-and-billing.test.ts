@@ -263,6 +263,63 @@ describe("08. Duitku Payment Catalog, Server Checkout & Billing Suite (RLN-20 & 
       expect(paymentResult.id).toBe("01J7XYZPAYMENT0000000000001");
       expect(paymentResult.grossAmount).toBe(154000);
     });
+
+    it("should validate payment invoice fields against OpenAPI and bind it to the requested payment ID", async () => {
+      const invoice = {
+        invoiceNumber: "INV-20261208-01J7XYZ",
+        paymentId: "01J7XYZPAYMENT0000000000001",
+        externalTransactionId: "duitku-order-123",
+        status: "SUCCESS",
+        issuedAt: "2026-12-08T09:00:00.000Z",
+        paidAt: "2026-12-08T09:05:00.000Z",
+        customer: { patientId: "01J7XYZPATIENT0000000000001" },
+        item: {
+          contextType: "CONSULTATION",
+          contextId: "01J7XYZCONSULTATION00000001",
+          description: "Medical Teleconsultation Service",
+          durationMinutes: 60,
+        },
+        breakdown: {
+          subtotal: 150000,
+          serviceFee: 5000,
+          discountAmount: 0,
+          bpjsCoveredAmount: 0,
+          otherFee: 4000,
+          totalAmount: 159000,
+          totalPaid: 159000,
+          currency: "IDR",
+        },
+        paymentMethod: { methodType: "VIRTUAL_ACCOUNT", channel: "BCA" },
+      };
+
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: () => Promise.resolve(invoice),
+      });
+
+      await expect(
+        paymentService.getPaymentInvoice(invoice.paymentId),
+      ).resolves.toMatchObject({
+        paymentId: invoice.paymentId,
+        status: "SUCCESS",
+        breakdown: { subtotal: 150000, totalPaid: 159000 },
+        paymentMethod: { channel: "BCA" },
+      });
+
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: () =>
+          Promise.resolve({ ...invoice, paymentId: "different-payment-id" }),
+      });
+
+      await expect(
+        paymentService.getPaymentInvoice(invoice.paymentId),
+      ).rejects.toThrow("INVALID_RESPONSE");
+    });
   });
 
   describe("Deterministic Billing Order Idempotency Key", () => {

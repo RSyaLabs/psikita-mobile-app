@@ -38,7 +38,7 @@ const NETWORK_SECURITY_CONFIG_XML = `<?xml version="1.0" encoding="utf-8"?>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">${STAGING_HOST}</domain>
         <domain includeSubdomains="false">${PRODUCTION_HOST}</domain>
-        <pin-set expiration="2027-01-01">
+        <pin-set expiration="2030-01-01">
             <!-- Active Key: ${STAGING_HOST} (Leaf) -->
             <pin digest="SHA-256">${PINS.stagingLeaf}</pin>
             <!-- Active Key: ${PRODUCTION_HOST} (Leaf) -->

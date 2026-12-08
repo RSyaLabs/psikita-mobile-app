@@ -3,8 +3,7 @@
  *
  * Adding a practitioner type or a role used to mean editing twelve
  * declarations, and nothing stopped the copies from drifting apart. The
- * contract of record is `staging-openapi.json`, which matches the live staging
- * API exactly:
+ * contract of record is `openapi.json`, which matches the current API exactly:
  *
  *   CreatePractitionerDto.practitionerType -> ["PSYCHOLOGIST","PSYCHIATRIST"]
  *   CreateRateDto.practitionerType          -> ["PSYCHOLOGIST","PSYCHIATRIST"]

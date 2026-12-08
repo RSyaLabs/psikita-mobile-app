@@ -51,6 +51,11 @@ import {
 import { ROUTES } from "@/constants";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
+import {
+  ErrorState,
+  LoadingState,
+  UnavailableState,
+} from "@/components/common";
 
 function formatServerDate(value: string): string {
   const date = new Date(value);
@@ -73,11 +78,13 @@ export default function AssessmentResultScreen() {
   const [kycModalOpen, setKycModalOpen] = useState(false);
   const [isKycLaunching, setIsKycLaunching] = useState(false);
 
-  const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
+  const kycQuery = useMyVerificationStatus({ enabled: !isGuest });
+  const kycStatus = kycQuery.data;
+  const { refetch: refetchKyc } = kycQuery;
   const startKycMutation = useStartDiditVerification();
 
-  const isVerified =
-    kycStatus?.status === "VERIFIED" || kycStatus?.status === "APPROVED";
+  const isVerified = kycStatus?.status === "VERIFIED";
+  const hasKycStatus = kycStatus !== undefined;
 
   // Route value only. No invented triage id: the hook is disabled without one
   // (it never calls the service with an empty id) and the screen below states
@@ -91,6 +98,15 @@ export default function AssessmentResultScreen() {
 
   const handleLaunchDidit = async () => {
     haptics.selection();
+    if (
+      !hasKycStatus ||
+      kycQuery.isLoading ||
+      kycQuery.isError ||
+      kycStatus.status !== "NOT_STARTED"
+    ) {
+      void refetchKyc();
+      return;
+    }
     setIsKycLaunching(true);
     try {
       const session = await startKycMutation.mutateAsync();
@@ -171,6 +187,11 @@ export default function AssessmentResultScreen() {
           : { redirect: ROUTES.PATIENT.MATCHING },
       } as never);
     } else {
+      if (!hasKycStatus || kycQuery.isLoading || kycQuery.isError) {
+        void refetchKyc();
+        return;
+      }
+      if (kycStatus.status === "PENDING") return;
       if (!isVerified) {
         setKycModalOpen(true);
         return;
@@ -214,7 +235,32 @@ export default function AssessmentResultScreen() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 110 }}
         showsVerticalScrollIndicator={false}
       >
-        {result ? (
+        {!isGuest && result && assessmentQuery.isError ? (
+          <ErrorState
+            errorLabel="Hasil asesmen belum berhasil diperbarui"
+            description="Hasil terakhir dari server tetap ditampilkan. Coba muat ulang."
+            onRetry={() => void assessmentQuery.refetch()}
+          />
+        ) : null}
+        {!isGuest && kycQuery.isError ? (
+          <ErrorState
+            errorLabel="Status verifikasi belum berhasil diperbarui"
+            description="Perbarui status identitas sebelum memulai pencocokan psikolog."
+            onRetry={() => void refetchKyc()}
+          />
+        ) : null}
+        {!isGuest && !result && assessmentQuery.isLoading ? (
+          <LoadingState
+            label="Memuat hasil asesmen"
+            description="Mengambil hasil yang dihitung server."
+          />
+        ) : !isGuest && !result && assessmentQuery.isError ? (
+          <ErrorState
+            errorLabel="Hasil asesmen belum tersedia"
+            description="Periksa koneksi lalu coba lagi."
+            onRetry={() => void assessmentQuery.refetch()}
+          />
+        ) : result ? (
           <VStack space="sm" className="mt-2">
             <Card className="bg-card rounded-3xl p-5 border border-border gap-3">
               <HStack space="sm" className="items-center justify-between">
@@ -253,18 +299,14 @@ export default function AssessmentResultScreen() {
             </Card>
           </VStack>
         ) : !isGuest ? (
-          <VStack space="sm" className="mt-2">
-            <Card className="bg-card rounded-3xl p-5 border border-border gap-2">
-              <Heading size="sm" bold className="text-foreground">
-                Hasil asesmen belum tersedia
-              </Heading>
-              <Text size="sm" className="text-muted-foreground">
-                {normalizedTriageId
-                  ? ASSESSMENT_UNAVAILABLE_MESSAGE
-                  : "Layar ini butuh triageId dari navigasi. Tanpa ID itu tidak ada permintaan ke server dan tidak ada skor yang bisa ditampilkan."}
-              </Text>
-            </Card>
-          </VStack>
+          <UnavailableState
+            label="Hasil asesmen belum tersedia"
+            description={
+              normalizedTriageId
+                ? ASSESSMENT_UNAVAILABLE_MESSAGE
+                : "Layar ini membutuhkan triageId dari navigasi. Tanpa ID tersebut tidak ada hasil yang bisa ditampilkan."
+            }
+          />
         ) : (
           <VStack space="md" className="mt-2">
             {/* Main Result Card */}
@@ -390,10 +432,24 @@ export default function AssessmentResultScreen() {
         <Button
           size="lg"
           onPress={handleAction}
+          disabled={
+            !isGuest &&
+            (kycQuery.isLoading || kycStatus?.status === "PENDING")
+          }
           className="w-full bg-primary h-12 rounded-2xl"
         >
           <ButtonText className="text-base font-bold text-primary-foreground">
-            {isGuest ? "Masuk Akun untuk Simpan & Konsultasi" : "Mulai Pencarian Psikolog"}
+            {isGuest
+              ? "Masuk Akun untuk Simpan & Konsultasi"
+              : !hasKycStatus
+                ? kycQuery.isError
+                  ? "Coba lagi memeriksa status"
+                  : "Memeriksa status identitas…"
+                : kycStatus.status === "PENDING"
+                  ? "Verifikasi sedang ditinjau"
+                  : isVerified
+                    ? "Mulai Pencarian Psikolog"
+                    : "Verifikasi identitas untuk melanjutkan"}
           </ButtonText>
           <ButtonIcon as={ArrowRight} color="#FFFFFF" />
         </Button>

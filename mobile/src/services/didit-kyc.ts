@@ -26,6 +26,28 @@ export interface LaunchDiditOptions {
   onError?: (error: Error) => void;
 }
 
+const TRUSTED_DIDIT_HOSTS = new Set(["verification.didit.me", "didit.me"]);
+
+function getTrustedDiditUrl(value?: string | null): string | undefined {
+  if (!value) return undefined;
+
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      !TRUSTED_DIDIT_HOSTS.has(url.hostname.toLowerCase()) ||
+      url.username.length > 0 ||
+      url.password.length > 0 ||
+      (url.port.length > 0 && url.port !== "443")
+    ) {
+      return undefined;
+    }
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Safely obtain the Didit Native SDK without crashing when the TurboModule
  * is not yet compiled into the current binary (e.g. running on an older test APK).
@@ -66,7 +88,7 @@ export async function launchDiditVerification(
   options?: LaunchDiditOptions,
 ): Promise<DiditVerificationOutcome> {
   const token = session.sessionToken?.trim();
-  const fallbackUrl = session.url?.trim();
+  const fallbackUrl = getTrustedDiditUrl(session.url?.trim());
 
   // 1. Coba Didit Native React Native SDK terlebih dahulu jika token tersedia
   if (token) {
@@ -141,10 +163,7 @@ export async function launchDiditVerification(
 
             // Sesuai requirement: URL digunakan HANYA ketika terjadi masalah terhadap SDK
             if (fallbackUrl) {
-              console.info(
-                "[DiditKYC] Mengalihkan ke URL fallback Didit:",
-                fallbackUrl,
-              );
+              console.info("[DiditKYC] Mengalihkan ke URL fallback Didit.");
               try {
                 await Linking.openURL(fallbackUrl);
                 options?.onFallbackUrlLaunched?.(fallbackUrl);
@@ -154,7 +173,7 @@ export async function launchDiditVerification(
                   url: fallbackUrl,
                 };
               } catch (linkError) {
-                console.error("[DiditKYC] Gagal membuka URL fallback:", linkError);
+                console.error("[DiditKYC] Gagal membuka URL fallback.");
               }
             }
 
@@ -175,8 +194,7 @@ export async function launchDiditVerification(
         // Fallback ke URL HANYA jika SDK melempar exception atau mengalami kendala
         if (fallbackUrl) {
           console.info(
-            "[DiditKYC] Mengalihkan ke URL fallback Didit karena kendala SDK:",
-            fallbackUrl,
+            "[DiditKYC] Mengalihkan ke URL fallback Didit karena kendala SDK.",
           );
           try {
             await Linking.openURL(fallbackUrl);
@@ -187,7 +205,7 @@ export async function launchDiditVerification(
               url: fallbackUrl,
             };
           } catch (linkError) {
-            console.error("[DiditKYC] Gagal membuka URL fallback:", linkError);
+            console.error("[DiditKYC] Gagal membuka URL fallback.");
           }
         }
       }

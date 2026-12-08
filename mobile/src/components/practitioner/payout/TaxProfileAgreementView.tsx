@@ -14,15 +14,18 @@ import {
   VStack,
 } from "@/components/ui";
 import { ArrowLeft, Check } from "lucide-react-native";
+import { ErrorState, LoadingState } from "@/components/common";
 
 export interface TaxProfileAgreementViewProps {
-  initialNpwp?: string;
-  initialTaxStatus?: string;
+  isConfigured?: boolean;
+  isVerified?: boolean;
+  isStatusLoading?: boolean;
+  hasStatusError?: boolean;
+  onRetryStatus?: () => void;
   initialAgreed?: boolean;
   isSaving?: boolean;
   onSave: (data: {
     npwp: string;
-    taxStatus: string;
     agreed: boolean;
   }) => void;
   onOpenTerms?: () => void;
@@ -30,17 +33,28 @@ export interface TaxProfileAgreementViewProps {
 }
 
 export function TaxProfileAgreementView({
-  initialNpwp = "",
-  initialTaxStatus = "TK/0 - Tidak Kawin",
-  initialAgreed = true,
+  isConfigured = false,
+  isVerified = false,
+  isStatusLoading = false,
+  hasStatusError = false,
+  onRetryStatus,
+  initialAgreed = false,
   isSaving = false,
   onSave,
   onOpenTerms,
   onBack,
 }: TaxProfileAgreementViewProps) {
-  const [npwp, setNpwp] = useState(initialNpwp);
-  const [taxStatus, setTaxStatus] = useState(initialTaxStatus);
+  const [npwp, setNpwp] = useState("");
   const [agreed, setAgreed] = useState(initialAgreed);
+  const statusLabel = isStatusLoading
+    ? "Memuat status"
+    : hasStatusError
+      ? "Status tidak tersedia"
+      : isVerified
+        ? "Terverifikasi"
+        : isConfigured
+          ? "Menunggu verifikasi"
+          : "Belum dilengkapi";
 
   return (
     <Box className="flex-1 bg-background">
@@ -64,11 +78,25 @@ export function TaxProfileAgreementView({
         contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
+        {isStatusLoading ? (
+          <LoadingState
+            label="Memuat status pajak"
+            description="Memastikan data NPWP sebelum menerima perubahan."
+          />
+        ) : null}
+        {hasStatusError ? (
+          <ErrorState
+            errorLabel="Status profil pajak belum tersedia"
+            description="Coba perbarui status sebelum menyimpan agar data yang tersimpan tidak tertimpa."
+            onRetry={onRetryStatus}
+          />
+        ) : null}
+
         {/* Status Card */}
         <Card className="border border-border rounded-2xl p-4 bg-card gap-2">
           <Box className="self-start border border-foreground rounded-full px-3 py-0.5 bg-muted">
             <Text size="sm" bold className="text-foreground">
-              {npwp ? "Lengkap" : "Belum dilengkapi"}
+              {statusLabel}
             </Text>
           </Box>
           <Text size="sm" className="text-muted-foreground leading-relaxed">
@@ -92,20 +120,6 @@ export function TaxProfileAgreementView({
           </Input>
         </VStack>
 
-        {/* Input Status Pajak */}
-        <VStack space="xs" className="gap-1.5">
-          <Text size="sm" bold className="text-foreground">
-            Status pajak
-          </Text>
-          <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
-            <InputField
-              placeholder="Contoh: WP Pribadi (PPh 21)"
-              value={taxStatus}
-              onChangeText={setTaxStatus}
-              className="text-foreground text-sm"
-            />
-          </Input>
-        </VStack>
 
         {/* Checkbox Persetujuan */}
         <HStack space="sm" className="items-start gap-3 pt-2">
@@ -144,9 +158,9 @@ export function TaxProfileAgreementView({
       {/* Footer Buttons */}
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
-          isDisabled={isSaving}
+          isDisabled={isSaving || isStatusLoading || hasStatusError}
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSave({ npwp, taxStatus, agreed })}
+          onPress={() => onSave({ npwp, agreed })}
         >
           <ButtonText className="text-background font-semibold">
             {isSaving ? "Menyimpan..." : "Simpan"}

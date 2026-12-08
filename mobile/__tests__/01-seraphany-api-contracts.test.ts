@@ -7,6 +7,7 @@ import {
   getAuthToken,
   getRefreshToken,
   rotateAuthToken,
+  onSessionExpired,
   checkBackendHealth,
   ApiError,
   noContentAdapter,
@@ -32,6 +33,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
 
   afterEach(async () => {
     global.fetch = originalFetch;
+    onSessionExpired(null);
     await setAuthTokens(null);
   });
 
@@ -70,6 +72,57 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
 
       expect(await getAuthToken()).toBeNull();
       expect(await getRefreshToken()).toBeNull();
+    });
+  });
+
+  describe("Refresh Token Recovery", () => {
+    it("should preserve the session after a temporary server failure and allow a later retry", async () => {
+      const currentTokens = {
+        accessToken: "expired_access_token",
+        refreshToken: "01JBMW0XYZ9876543210ABCDEF",
+      };
+      const expiredHandler = jest.fn();
+      await setAuthTokens(currentTokens);
+      onSessionExpired(expiredHandler);
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: { get: () => "application/json" },
+          json: async () => ({
+            accessToken: "renewed_access_token",
+            refreshToken: "01JBMW0XYZ9876543210ABCDEG",
+          }),
+        });
+
+      await expect(rotateAuthToken()).rejects.toMatchObject({ statusCode: 500 });
+
+      expect(await getAuthToken()).toBe(currentTokens.accessToken);
+      expect(await getRefreshToken()).toBe(currentTokens.refreshToken);
+      expect(expiredHandler).not.toHaveBeenCalled();
+      await expect(rotateAuthToken()).resolves.toBe("renewed_access_token");
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("should clear tokens only when the OpenAPI-documented refresh response is 401", async () => {
+      const expiredHandler = jest.fn();
+      await setAuthTokens({
+        accessToken: "expired_access_token",
+        refreshToken: "01JBMW0XYZ9876543210ABCDEF",
+      });
+      onSessionExpired(expiredHandler);
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      });
+
+      await expect(rotateAuthToken()).resolves.toBeNull();
+
+      expect(await getAuthToken()).toBeNull();
+      expect(await getRefreshToken()).toBeNull();
+      expect(expiredHandler).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -283,7 +336,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
 
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
-        status: 200,
+        status: 201,
         headers: {
           get: (header: string) =>
             header === "content-type" ? "application/json" : "150",
@@ -301,6 +354,30 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         "https://api.staging.seraphany.id/core/identity/verification/didit/session",
         expect.objectContaining({ method: "POST" }),
       );
+    });
+
+    it("should not retry session creation after a timeout because the OpenAPI operation has no idempotency key", async () => {
+      jest.useFakeTimers();
+      global.fetch = jest.fn(
+        (_url: RequestInfo | URL, options?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener("abort", () => {
+              const timeoutError = new Error("The operation was aborted");
+              timeoutError.name = "AbortError";
+              reject(timeoutError);
+            });
+          }),
+      );
+
+      try {
+        const request = identityVerificationService.startAccountVerification();
+        const rejection = expect(request).rejects.toMatchObject({ statusCode: 408 });
+        await jest.advanceTimersByTimeAsync(90000);
+        await rejection;
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("should retrieve verified identity data via GET /identity/verification/me", async () => {
@@ -334,7 +411,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
       expect(res.identity?.birthDate).toBe("1995-08-17");
     });
 
-    it("should return default NOT_STARTED when identity record is 404 Not Found", async () => {
+    it("should preserve a 404 response because it is not documented as an identity status", async () => {
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: false,
         status: 404,
@@ -349,8 +426,9 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         }),
       });
 
-      const res = await identityVerificationService.getMyVerificationStatus();
-      expect(res.status).toBe("NOT_STARTED");
+      await expect(
+        identityVerificationService.getMyVerificationStatus(),
+      ).rejects.toMatchObject({ statusCode: 404 });
     });
   });
 

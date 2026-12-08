@@ -7,7 +7,7 @@ import { haptics } from "@/utils/haptics";
 export interface ChatInputBarProps {
   placeholder?: string;
   disabled?: boolean;
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string) => void | Promise<void>;
   onAttach?: () => void;
 }
 
@@ -18,13 +18,21 @@ export function ChatInputBar({
   onAttach,
 }: ChatInputBarProps) {
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed || disabled) return;
+    if (!trimmed || disabled || isSending) return;
     haptics.selection();
-    onSendMessage(trimmed);
-    setInputText("");
+    setIsSending(true);
+    try {
+      await onSendMessage(trimmed);
+      setInputText("");
+    } catch {
+      // The parent surfaces the send error; keep the draft for retry.
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -36,7 +44,7 @@ export function ChatInputBar({
               haptics.light();
               onAttach();
             }}
-            disabled={disabled}
+            disabled={disabled || isSending}
             accessibilityRole="button"
             accessibilityLabel="Lampiran dokumen atau foto"
             className="w-11 h-11 items-center justify-center rounded-full border border-border bg-background active:bg-muted"
@@ -50,7 +58,7 @@ export function ChatInputBar({
           onChangeText={setInputText}
           placeholder={placeholder}
           placeholderTextColor="#75618E"
-          editable={!disabled}
+          editable={!disabled && !isSending}
           multiline={false}
           returnKeyType="send"
           onSubmitEditing={handleSend}
@@ -60,18 +68,22 @@ export function ChatInputBar({
 
         <Pressable
           onPress={handleSend}
-          disabled={disabled || !inputText.trim()}
+          disabled={disabled || isSending || !inputText.trim()}
           accessibilityRole="button"
           accessibilityLabel="Kirim pesan"
           className={`w-11 h-11 rounded-full items-center justify-center ${
-            inputText.trim() && !disabled
+            inputText.trim() && !disabled && !isSending
               ? "bg-primary active:opacity-90"
               : "bg-muted border border-border"
           }`}
         >
           <Send
             size={18}
-            color={inputText.trim() && !disabled ? "#FFFFFF" : "#75618E"}
+            color={
+              inputText.trim() && !disabled && !isSending
+                ? "#FFFFFF"
+                : "#75618E"
+            }
           />
         </Pressable>
       </HStack>

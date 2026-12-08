@@ -42,7 +42,12 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
       expect(content).toContain("Penawaran kasus baru");
       expect(content).toContain("Periksa permintaan konsultasi masuk dari pasien");
       expect(content).toContain("JADWAL BERIKUTNYA");
-      expect(content).toContain("Pendapatan bulan ini:");
+      expect(content).toContain("Saldo dan aktivitas:");
+      expect(content).not.toContain("Pendapatan bulan ini:");
+      const routeContent = fs.readFileSync(dashboardRoutePath, "utf-8");
+      expect(routeContent).toContain("useMyEarningsQuery");
+      expect(routeContent).toContain("summary.available");
+      expect(routeContent).toContain("DashboardConnectionState");
     });
   });
 

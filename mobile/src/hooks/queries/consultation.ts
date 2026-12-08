@@ -281,10 +281,12 @@ export function useSubmitConsultationResult() {
  */
 export function useConsultations<T = ConsultationResponseDto[]>(options?: {
   select?: (data: ConsultationResponseDto[]) => T;
+  enabled?: boolean;
 }) {
   return useQuery({
     queryKey: queryKeys.consultations.list(),
     queryFn: ({ signal }) => consultationService.getConsultations(undefined, signal),
+    enabled: options?.enabled ?? true,
     select: options?.select,
   });
 }
@@ -295,10 +297,12 @@ export function useConsultations<T = ConsultationResponseDto[]>(options?: {
 export function usePatientConsultations<T = ConsultationResponseDto[]>(options?: {
   status?: "UPCOMING" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "WAITING" | "FINISHED";
   select?: (data: ConsultationResponseDto[]) => T;
+  enabled?: boolean;
 }) {
   return useQuery({
     queryKey: [...queryKeys.consultations.all, "patient", options?.status ?? "all"] as const,
     queryFn: ({ signal }) => consultationService.getPatientConsultations({ status: options?.status }, signal),
+    enabled: options?.enabled ?? true,
     select: options?.select,
   });
 }
@@ -325,7 +329,7 @@ export function useActiveConsultation(consultationId?: string) {
   const normalizedId = consultationId?.trim() || "";
   const query = useConsultation(normalizedId);
   const responseContext =
-    query.isSuccess && query.data?.id === normalizedId
+    query.data?.id === normalizedId
       ? query.data.activeConsultation
       : undefined;
   const context = isActiveConsultationContext(responseContext)

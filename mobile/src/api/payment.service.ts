@@ -14,6 +14,7 @@ import {
   PaymentMethodGroupDto,
   PaymentMethodItemDto,
   PaymentMethodsDto,
+  PaymentInvoiceDto,
   PaymentResponseDto,
   PaymentTransactionStatus,
   ServerPaymentContext,
@@ -338,6 +339,61 @@ const paymentStatusSchema = z.enum([
   "EXPIRED",
   "CANCELLED",
 ]);
+
+const paymentInvoiceSchema = z
+  .object({
+    invoiceNumber: z.string().min(1),
+    paymentId: z.string().min(1),
+    externalTransactionId: z.unknown().optional(),
+    status: z.enum([
+      "PENDING",
+      "SUCCESS",
+      "FAILED",
+      "REFUND_PENDING",
+      "REFUNDED_PARTIAL",
+      "REFUNDED",
+      "EXPIRED",
+      "CANCELLED",
+    ]),
+    issuedAt: z.string().datetime(),
+    paidAt: z.unknown().nullable().optional(),
+    customer: z
+      .object({ patientId: z.string().min(1) })
+      .passthrough(),
+    item: z
+      .object({
+        contextType: z.string().optional(),
+        contextId: z.string().optional(),
+        description: z.string(),
+        durationMinutes: z.number().optional(),
+      })
+      .passthrough(),
+    breakdown: z
+      .object({
+        subtotal: z.number(),
+        serviceFee: z.number(),
+        discountAmount: z.number(),
+        bpjsCoveredAmount: z.number(),
+        otherFee: z.number(),
+        totalAmount: z.number(),
+        totalPaid: z.number(),
+        currency: z.string(),
+      })
+      .passthrough(),
+    paymentMethod: z
+      .object({
+        methodType: z.string(),
+        channel: z.string().optional(),
+        accountNumber: z.string().optional(),
+        paymentUrl: z.string().optional(),
+        appUrl: z.string().optional(),
+        qrUrl: z.string().optional(),
+        qrString: z.string().optional(),
+        checkoutUrl: z.string().optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough();
 
 const paymentSchema = z
   .object({
@@ -957,26 +1013,21 @@ export const paymentService = {
   async getPaymentInvoice(
     paymentId: string,
     signal?: AbortSignal,
-  ): Promise<{
-    invoiceNumber: string;
-    paymentId: string;
-    externalTransactionId?: string | null;
-    status: string;
-    issuedAt?: string;
-    paidAt?: string | null;
-    breakdown?: {
-      grossAmount?: number;
-      discountAmount?: number;
-      feeAmount?: number;
-      totalAmount?: number;
-    };
-    paymentMethod?: { label?: string; code?: string };
-  }> {
+  ): Promise<PaymentInvoiceDto> {
     const id = requireContextValue(paymentId, "paymentId");
-    return apiRequest(`/payments/${encodeURIComponent(id)}/invoice`, {
-      signal,
-      adapter: (v) => v as any,
-    });
+    return apiRequest<PaymentInvoiceDto>(
+      `/payments/${encodeURIComponent(id)}/invoice`,
+      {
+        signal,
+        adapter: (value) => {
+          const invoice = paymentInvoiceSchema.parse(value);
+          if (invoice.paymentId !== id) {
+            throw new Error("Invoice payment ID does not match the request");
+          }
+          return invoice as PaymentInvoiceDto;
+        },
+      },
+    );
   },
 
   /** Cancel a pending payment before settlement. */

@@ -6,8 +6,9 @@
   - `api.seraphany.id`
 - **Excluded Third-Party Hosts**: `verification.didit.me`, `didit.me`, `exp.host`, `expo.dev` (managed out-of-band by external CAs).
 - **Enforcement**:
-  - Android: `mobile/plugins/withSslPinning.js` -> `network_security_config.xml` (`cleartextTrafficPermitted="false"`, `android:allowBackup="false"`, `pin-set expiration="2027-01-01"`).
+  - Android: `mobile/plugins/withSslPinning.js` -> `network_security_config.xml` (`cleartextTrafficPermitted="false"`, `android:allowBackup="false"`, `pin-set expiration="2030-01-01"`).
   - iOS: `Info.plist` `NSAppTransportSecurity.NSPinnedDomains` (`NSPinnedLeafIdentities` + `NSPinnedCAIdentities`).
+  - **Native release required:** Installed Android binaries retain their embedded `2027-01-01` expiration; release a new native build before that date. EAS Update cannot change `network_security_config.xml` in an installed binary.
 
 ## 2. Active & Backup Pins (SHA-256 Base64 SPKI)
 - `api.staging.seraphany.id` leaf: `P9iVMQF9vLKRGFBRcT/77fQmruQ5q+zmQOKlXhzhK2E=`

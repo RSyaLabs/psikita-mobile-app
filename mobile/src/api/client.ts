@@ -4,7 +4,12 @@
  */
 
 import { secureStorage } from "../utils/storage";
-import { ApiError, healthAdapter, noContentAdapter, parseApiData } from "./response";
+import {
+  ApiError,
+  healthAdapter,
+  noContentAdapter,
+  parseApiData,
+} from "./response";
 import { sanitizeNetworkError } from "../config/security";
 
 import type { ResponseAdapter } from "./response";
@@ -178,6 +183,7 @@ export const getAuthToken = async (): Promise<string | null> => {
 };
 
 let activeRefreshPromise: Promise<string | null> | null = null;
+const AUTH_REFRESH_TIMEOUT_MS = 15000;
 
 export async function rotateAuthToken(): Promise<string | null> {
   if (activeRefreshPromise) {
@@ -199,40 +205,69 @@ export async function rotateAuthToken(): Promise<string | null> {
       const url = resolveApiUrl("/auth/refresh");
       assertApiUrl(url);
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ refreshToken }),
-      });
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        AUTH_REFRESH_TIMEOUT_MS,
+      );
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw new ApiError(
+            "Request timeout. Server backend tidak merespons.",
+            408,
+            "TIMEOUT",
+          );
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
 
       if (!response.ok) {
-        // Refresh token invalid or expired: force sign out
-        await setAuthTokens(null);
-        notifySessionExpired();
-        return null;
+        if (response.status === 401) {
+          await setAuthTokens(null);
+          notifySessionExpired();
+          return null;
+        }
+        throw toSafeHttpError(response.status, undefined);
       }
 
-      const data = await response.json();
+      let data: unknown;
+      try {
+        data = await response.json();
+      } catch {
+        throw new ApiError("INVALID_RESPONSE", 502, "INVALID_RESPONSE");
+      }
+      const tokenResponse =
+        typeof data === "object" && data !== null
+          ? (data as Record<string, unknown>)
+          : undefined;
       if (
-        typeof data?.accessToken === "string" &&
-        typeof data?.refreshToken === "string"
+        typeof tokenResponse?.accessToken === "string" &&
+        tokenResponse.accessToken.trim() &&
+        typeof tokenResponse.refreshToken === "string" &&
+        tokenResponse.refreshToken.trim()
       ) {
         await setAuthTokens({
-          accessToken: data.accessToken,
-          refreshToken: data.refreshToken,
+          accessToken: tokenResponse.accessToken,
+          refreshToken: tokenResponse.refreshToken,
         });
-        return data.accessToken;
+        return tokenResponse.accessToken;
       }
 
-      await setAuthTokens(null);
-      notifySessionExpired();
-      return null;
-    } catch {
-      return null;
+      throw new ApiError("INVALID_RESPONSE", 502, "INVALID_RESPONSE");
     } finally {
       activeRefreshPromise = null;
     }
@@ -248,6 +283,8 @@ export interface RequestOptions<T = unknown> extends RequestInit {
   retryOnTimeout?: boolean;
   /** Runtime response contract. Successful requests fail closed when omitted. */
   adapter?: ResponseAdapter<T>;
+  /** Read a documented binary response without coercing it to JSON or text. */
+  responseType?: "arrayBuffer";
   /** Treat HTTP 200/204 with empty or JSON `null` body as `null` without failing closed. */
   allowEmpty?: boolean;
   _isRetry?: boolean;
@@ -416,6 +453,7 @@ export async function apiRequest<T>(
     headers = {},
     signal: callerSignal,
     adapter,
+    responseType,
     _timeoutRetriesLeft,
     ...restOptions
   } = options;
@@ -441,7 +479,7 @@ export async function apiRequest<T>(
     typeof FormData !== "undefined" && restOptions.body instanceof FormData;
   const requestHeaders: Record<string, string> = {
     ...(isFormDataBody ? {} : { "Content-Type": "application/json" }),
-    Accept: "application/json",
+    Accept: responseType === "arrayBuffer" ? "application/pdf" : "application/json",
     ...(headers as Record<string, string>),
   };
 
@@ -535,9 +573,18 @@ export async function apiRequest<T>(
 
     let data: unknown;
     let jsonResponse = false;
+    let binaryResponse = false;
     try {
-      jsonResponse = isJsonResponse(response);
-      if (jsonResponse) {
+      if (responseType === "arrayBuffer" && response.ok) {
+        if (
+          !getContentType(response).includes("application/pdf") ||
+          typeof response.arrayBuffer !== "function"
+        ) {
+          throw invalidResponseError();
+        }
+        data = await response.arrayBuffer();
+        binaryResponse = true;
+      } else if ((jsonResponse = isJsonResponse(response))) {
         if (typeof response.json !== "function") {
           throw invalidResponseError();
         }
@@ -584,6 +631,10 @@ export async function apiRequest<T>(
         throw invalidResponseError();
       }
       return parseApiData(undefined, responseAdapter);
+    }
+
+    if (binaryResponse) {
+      return parseApiData(data, responseAdapter);
     }
 
     if (!jsonResponse) {
