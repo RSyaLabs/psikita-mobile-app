@@ -26,6 +26,7 @@ import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
 import { haptics } from "@/utils/haptics";
+import { isConsultationPendingResult } from "@/utils/practitioner-session";
 
 export type WarRoomView =
   | "offers"
@@ -106,12 +107,7 @@ export default function WarRoomScreen() {
     const list = consultationsQuery.data ?? [];
     return list.map((c) => {
       const patientLabel = getPatientName(c.patientId, c.patientName);
-      const rs = c.resultStatus?.trim().toUpperCase();
-      const isPendingResult =
-        c.status === "FINISHED" &&
-        rs !== "SUBMITTED" &&
-        rs !== "RESULT_SUBMITTED" &&
-        (rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice));
+      const isPendingResult = isConsultationPendingResult(c);
       if (c.status === "ACTIVE" || c.status === "WAITING") {
         return {
           id: c.id,

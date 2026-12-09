@@ -96,7 +96,7 @@ export function useFinishConsultation() {
     },
     onSuccess: (_result, context) => {
       const detailKey = queryKeys.consultations.detail(context.consultationId);
-      queryClient.removeQueries({ queryKey: detailKey, exact: true });
+      queryClient.invalidateQueries({ queryKey: detailKey });
       queryClient.invalidateQueries({ queryKey: queryKeys.patient.all });
       queryClient.invalidateQueries({
         queryKey: queryKeys.prescriptions.list(),
@@ -250,19 +250,46 @@ export function useAnswerConsultationAssessment() {
   });
 }
 
+export function useConsultationDiagnosis(
+  consultationId?: string,
+  options?: { enabled?: boolean },
+) {
+  const normalizedId = consultationId?.trim() || "";
+  return useQuery({
+    queryKey: queryKeys.consultations.diagnosis(normalizedId || "none"),
+    queryFn: ({ signal }) =>
+      callWithSignal(consultationService.getDiagnosis, signal, normalizedId),
+    enabled: Boolean(normalizedId) && (options?.enabled ?? true),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}
+
 export function useCreateDiagnosis() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       consultationId,
       dto,
     }: {
       consultationId: string;
       dto: Parameters<typeof consultationService.createDiagnosis>[1];
-    }) => consultationService.createDiagnosis(consultationId, dto),
+    }) => {
+      try {
+        return await consultationService.createDiagnosis(consultationId, dto);
+      } catch (err) {
+        if (err instanceof ApiError && err.statusCode === 409) {
+          return await consultationService.updateDiagnosis(consultationId, dto);
+        }
+        throw err;
+      }
+    },
     onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.consultations.detail(vars.consultationId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.diagnosis(vars.consultationId),
       });
     },
   });
@@ -283,6 +310,13 @@ export function useSubmitConsultationResult() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.consultations.detail(updated.id),
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.consultations.diagnosis(updated.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.carePlan.byConsultation(updated.id),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.patient.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.practitioner.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.payout.all });
       queryClient.invalidateQueries({ queryKey: ["careEpisodes"] });

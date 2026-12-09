@@ -526,6 +526,55 @@ export const consultationService = {
     );
   },
 
+  /** Retrieve formal clinical diagnosis for consultation (returns null if not recorded yet). */
+  async getDiagnosis(
+    consultationId: string,
+    signal?: AbortSignal,
+  ): Promise<{
+    id?: string;
+    consultationId: string;
+    code?: string | null;
+    system: string;
+    label: string;
+    isManual: boolean;
+    clinicalNotes?: string | null;
+    needsPrescription: boolean;
+    needsReferral: boolean;
+  } | null> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    try {
+      return await apiRequest(
+        `/consultations/${encodeURIComponent(normalizedId)}/diagnosis`,
+        {
+          signal,
+          adapter: (v) => {
+            if (!isRecord(v)) return null;
+            return {
+              id: typeof v.id === "string" ? v.id : undefined,
+              consultationId:
+                typeof v.consultationId === "string"
+                  ? v.consultationId
+                  : normalizedId,
+              code: typeof v.code === "string" ? v.code : null,
+              system: typeof v.system === "string" ? v.system : "MANUAL",
+              label: typeof v.label === "string" ? v.label : "",
+              isManual: Boolean(v.isManual),
+              clinicalNotes:
+                typeof v.clinicalNotes === "string" ? v.clinicalNotes : null,
+              needsPrescription: Boolean(v.needsPrescription),
+              needsReferral: Boolean(v.needsReferral),
+            };
+          },
+        },
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.statusCode === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
   /** Record formal diagnosis (ICD10/DSM5/MANUAL) for consultation. */
   async createDiagnosis(
     consultationId: string,
@@ -544,6 +593,30 @@ export const consultationService = {
       `/consultations/${encodeURIComponent(normalizedId)}/diagnosis`,
       {
         method: "POST",
+        body: JSON.stringify(dto),
+        adapter: (v) => (isRecord(v) ? v : {}),
+      },
+    );
+  },
+
+  /** Update existing formal clinical diagnosis for consultation. */
+  async updateDiagnosis(
+    consultationId: string,
+    dto: {
+      code?: string;
+      system: "ICD10" | "DSM5" | "MANUAL";
+      label: string;
+      isManual: boolean;
+      clinicalNotes?: string;
+      needsPrescription: boolean;
+      needsReferral: boolean;
+    },
+  ): Promise<Record<string, unknown>> {
+    const normalizedId = requireServerId(consultationId, "consultationId");
+    return apiRequest<Record<string, unknown>>(
+      `/consultations/${encodeURIComponent(normalizedId)}/diagnosis`,
+      {
+        method: "PUT",
         body: JSON.stringify(dto),
         adapter: (v) => (isRecord(v) ? v : {}),
       },

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import {
   Box,
   Button,
@@ -41,6 +42,7 @@ export function ClinicalDecisionView({
   const [diagnosis, setDiagnosis] = useState(initialDiagnosis);
   const [prescriptionOption, setPrescriptionOption] =
     useState<PrescriptionOption>(initialPrescriptionOption);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const codeOptions =
     suggestedCodes && suggestedCodes.length > 0
@@ -54,12 +56,27 @@ export function ClinicalDecisionView({
     const matched = codeOptions.find((item) => item.code === code);
     const desc = matched?.label || getIcd10Description(code);
     if (desc) {
-      setDiagnosis(desc.startsWith(code) ? desc : `${code} ${desc}`);
+      setDiagnosis(desc.startsWith(code) ? desc : `${code} — ${desc}`);
+      setValidationError(null);
     }
   };
 
+  const handleSave = () => {
+    if (!diagnosis.trim()) {
+      setValidationError(
+        "Pilih kode ICD-10 atau tulis asesmen klinis terlebih dahulu.",
+      );
+      return;
+    }
+    setValidationError(null);
+    onSave({ diagnosis: diagnosis.trim(), prescriptionOption });
+  };
+
   return (
-    <Box className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-background"
+    >
       {/* Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
@@ -79,6 +96,7 @@ export function ClinicalDecisionView({
         className="flex-1 px-5 py-4"
         contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Notice */}
         <Box className="border border-border rounded-xl p-3.5 bg-muted/40">
@@ -98,29 +116,53 @@ export function ClinicalDecisionView({
 
           {/* Quick ICD-10 Chips */}
           <HStack space="xs" className="flex-wrap gap-1.5 my-1">
-            {codeOptions.map((item) => (
-              <Pressable
-                key={item.code}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-                onPress={() => handleSelectIcd(item.code)}
-                className="px-2.5 py-1 rounded-full border border-border bg-muted/50 active:bg-muted"
-              >
-                <Text size="sm" bold className="text-foreground">
-                  {item.code}
-                </Text>
-              </Pressable>
-            ))}
+            {codeOptions.map((item) => {
+              const isChipActive = diagnosis
+                .trim()
+                .toUpperCase()
+                .startsWith(item.code.toUpperCase());
+              return (
+                <Pressable
+                  key={item.code}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  onPress={() => handleSelectIcd(item.code)}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    isChipActive
+                      ? "border-2 border-foreground bg-muted"
+                      : "border-border bg-card active:bg-muted"
+                  }`}
+                >
+                  <Text size="sm" bold className="text-foreground">
+                    {item.code}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </HStack>
 
-          <Textarea className="rounded-xl border border-border bg-card p-3 min-h-[110px]">
+          <Textarea
+            className={`rounded-xl border bg-card p-3 min-h-[110px] ${
+              validationError ? "border-red-500" : "border-border"
+            }`}
+          >
             <TextareaInput
               placeholder="Tulis asesmen klinis dan temuan sesi"
               value={diagnosis}
-              onChangeText={setDiagnosis}
+              onChangeText={(text) => {
+                setDiagnosis(text);
+                if (validationError && text.trim()) {
+                  setValidationError(null);
+                }
+              }}
               className="text-foreground text-sm leading-relaxed"
             />
           </Textarea>
+          {validationError && (
+            <Text size="sm" className="text-red-600">
+              {validationError}
+            </Text>
+          )}
         </VStack>
 
         {/* Resep / Rujukan */}
@@ -171,7 +213,7 @@ export function ClinicalDecisionView({
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSave({ diagnosis, prescriptionOption })}
+          onPress={handleSave}
         >
           <ButtonText className="text-background font-semibold">
             Simpan
@@ -187,6 +229,6 @@ export function ClinicalDecisionView({
           </ButtonText>
         </Button>
       </VStack>
-    </Box>
+    </KeyboardAvoidingView>
   );
 }

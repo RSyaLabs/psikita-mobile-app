@@ -20,6 +20,7 @@ import { ApiError } from "@/api/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
+import { isConsultationPendingResult } from "@/utils/practitioner-session";
 
 export default function PractitionerDashboardScreen() {
   const router = useRouter();
@@ -78,17 +79,13 @@ export default function PractitionerDashboardScreen() {
   const { getPatientName } = usePatientsMap(
     consultationList.map((c) => c.patientId),
   );
-  const isConsultationPendingResult = (c: (typeof consultationList)[number]) => {
-    if (c.status !== "FINISHED") return false;
-    const rs = c.resultStatus?.trim().toUpperCase();
-    if (rs === "SUBMITTED" || rs === "RESULT_SUBMITTED") return false;
-    if (rs === "PENDING_RESULT" || rs === "PENDING") return true;
-    return !c.note && !c.patientFacingAdvice;
-  };
   const pendingResultSession = consultationList.find(isConsultationPendingResult);
-  const nextActiveOrWaiting = consultationList.find(
+  const activeOrWaitingSessions = consultationList.filter(
     (c) => c.status === "ACTIVE" || c.status === "WAITING",
   );
+  const nextActiveOrWaiting =
+    activeOrWaitingSessions.find((c) => c.status === "ACTIVE") ??
+    activeOrWaitingSessions[0];
   const completedCount = consultationList.filter(
     (c) => c.status === "FINISHED",
   ).length;
@@ -183,6 +180,8 @@ export default function PractitionerDashboardScreen() {
               pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
               params: { consultationId: pendingResultSession.id },
             } as any);
+          } else if (activeOrWaitingSessions.length > 1) {
+            router.push(ROUTES.PRACTITIONER.CHAT as any);
           } else if (nextActiveOrWaiting?.id) {
             router.push({
               pathname: ROUTES.PRACTITIONER.CHAT,

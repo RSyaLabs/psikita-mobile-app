@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import {
   Box,
   Button,
@@ -27,6 +28,35 @@ export interface CarePlanEditorViewProps {
   onCancel: () => void;
 }
 
+const VALID_UNTIL_PRESETS = ["7 hari ke depan", "14 hari ke depan", "30 hari ke depan"];
+
+/**
+ * Combines saved tasks with any unsubmitted task text currently typed in the add form
+ * so pressing "Simpan Rencana" never drops a task the practitioner forgot to add first.
+ */
+export function buildCarePlanSavePayload(params: {
+  tasks: CarePlanTask[];
+  pendingTitle: string;
+  pendingFrequency: string;
+  validUntil: string;
+}): { tasks: CarePlanTask[]; validUntil: string } {
+  const trimmedTitle = params.pendingTitle.trim();
+  const nextTasks = trimmedTitle
+    ? [
+        ...params.tasks,
+        {
+          id: `${Date.now()}`,
+          title: trimmedTitle,
+          frequency: params.pendingFrequency.trim() || "Setiap hari",
+        },
+      ]
+    : params.tasks;
+  return {
+    tasks: nextTasks,
+    validUntil: params.validUntil.trim(),
+  };
+}
+
 export function CarePlanEditorView({
   initialTasks = [],
   initialValidUntil = "",
@@ -35,7 +65,7 @@ export function CarePlanEditorView({
 }: CarePlanEditorViewProps) {
   const [tasks, setTasks] = useState<CarePlanTask[]>(initialTasks);
   const [validUntil, setValidUntil] = useState(initialValidUntil);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(initialTasks.length === 0);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskFrequency, setNewTaskFrequency] = useState("");
 
@@ -58,8 +88,22 @@ export function CarePlanEditorView({
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const handleSavePlan = () => {
+    onSavePlan(
+      buildCarePlanSavePayload({
+        tasks,
+        pendingTitle: newTaskTitle,
+        pendingFrequency: newTaskFrequency,
+        validUntil,
+      }),
+    );
+  };
+
   return (
-    <Box className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-background"
+    >
       {/* Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
@@ -79,6 +123,7 @@ export function CarePlanEditorView({
         className="flex-1 px-5 py-4"
         contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <Text size="sm" className="text-muted-foreground leading-relaxed">
           Opsional. Pasien melihatnya sebagai daftar tugas.
@@ -145,22 +190,31 @@ export function CarePlanEditorView({
               </Input>
               <HStack space="xs" className="gap-2 pt-1">
                 <Button
-                  className="flex-1 h-11 bg-foreground rounded-xl"
+                  isDisabled={!newTaskTitle.trim()}
+                  className={`flex-1 h-11 rounded-xl ${
+                    newTaskTitle.trim() ? "bg-foreground" : "bg-muted opacity-60"
+                  }`}
                   onPress={handleAddTask}
                 >
-                  <ButtonText className="text-background font-semibold">
-                    Simpan Tugas
+                  <ButtonText
+                    className={`font-semibold ${
+                      newTaskTitle.trim() ? "text-background" : "text-muted-foreground"
+                    }`}
+                  >
+                    Tambahkan Tugas
                   </ButtonText>
                 </Button>
-                <Button
-                  variant="outline"
-                  className="h-11 border-border rounded-xl px-4"
-                  onPress={() => setShowAddForm(false)}
-                >
-                  <ButtonText className="text-foreground font-semibold">
-                    Batal
-                  </ButtonText>
-                </Button>
+                {tasks.length > 0 && (
+                  <Button
+                    variant="outline"
+                    className="h-11 border-border rounded-xl px-4"
+                    onPress={() => setShowAddForm(false)}
+                  >
+                    <ButtonText className="text-foreground font-semibold">
+                      Tutup
+                    </ButtonText>
+                  </Button>
+                )}
               </HStack>
             </VStack>
           ) : (
@@ -178,10 +232,31 @@ export function CarePlanEditorView({
         </VStack>
 
         {/* Berlaku Sampai */}
-        <VStack space="xs" className="gap-1.5">
+        <VStack space="xs" className="gap-2">
           <Text size="sm" bold className="text-foreground">
             Berlaku sampai
           </Text>
+          <HStack space="xs" className="flex-wrap gap-2">
+            {VALID_UNTIL_PRESETS.map((preset) => {
+              const selected = validUntil.trim() === preset;
+              return (
+                <Pressable
+                  key={preset}
+                  accessibilityRole="button"
+                  onPress={() => setValidUntil(preset)}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    selected
+                      ? "border-2 border-foreground bg-muted"
+                      : "border-border bg-card active:bg-muted"
+                  }`}
+                >
+                  <Text size="sm" bold={selected} className="text-foreground">
+                    {preset}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </HStack>
           <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
             <InputField
               placeholder="Contoh: 2026-12-15 atau 30 hari ke depan"
@@ -197,7 +272,7 @@ export function CarePlanEditorView({
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSavePlan({ tasks, validUntil })}
+          onPress={handleSavePlan}
         >
           <ButtonText className="text-background font-semibold">
             Simpan Rencana
@@ -213,6 +288,6 @@ export function CarePlanEditorView({
           </ButtonText>
         </Button>
       </VStack>
-    </Box>
+    </KeyboardAvoidingView>
   );
 }

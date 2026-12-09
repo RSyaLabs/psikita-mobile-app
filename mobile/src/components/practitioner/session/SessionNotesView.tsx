@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import {
   Box,
   Button,
@@ -6,6 +7,7 @@ import {
   HStack,
   Heading,
   Pressable,
+  ScrollView,
   Text,
   Textarea,
   TextareaInput,
@@ -15,12 +17,14 @@ import { ArrowLeft } from "lucide-react-native";
 
 export interface SessionNotesViewProps {
   initialNotes?: string;
+  isReadOnly?: boolean;
   onSaveAndClose: (notes: string) => void;
   onBack?: () => void;
 }
 
 export function SessionNotesView({
   initialNotes = "",
+  isReadOnly = false,
   onSaveAndClose,
   onBack,
 }: SessionNotesViewProps) {
@@ -31,7 +35,10 @@ export function SessionNotesView({
   }, [initialNotes]);
 
   return (
-    <Box className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-background"
+    >
       {/* Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
@@ -47,7 +54,12 @@ export function SessionNotesView({
         </Heading>
       </HStack>
 
-      <VStack className="flex-1 px-5 py-4 gap-3">
+      <ScrollView
+        className="flex-1 px-5 py-4"
+        contentContainerStyle={{ gap: 12, paddingBottom: 24, flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Privacy notice */}
         <Box className="border border-border rounded-xl p-3.5 bg-muted/40">
           <Text size="sm" className="text-foreground leading-relaxed">
@@ -55,32 +67,44 @@ export function SessionNotesView({
           </Text>
         </Box>
 
-        {/* Notes Textarea */}
-        <Textarea className="flex-1 rounded-xl border border-border bg-card p-3 min-h-[220px]">
-          <TextareaInput
-            placeholder="Tulis catatan klinis..."
-            value={notes}
-            onChangeText={setNotes}
-            className="text-foreground text-sm leading-relaxed"
-          />
-        </Textarea>
+        {/* Notes Textarea / Read-Only Summary */}
+        {isReadOnly ? (
+          <Box className="flex-1 rounded-xl border border-border bg-card p-3.5 min-h-[220px]">
+            <Text size="sm" className="text-foreground leading-relaxed">
+              {notes.trim() || "Tidak ada catatan klinis tertulis untuk sesi ini."}
+            </Text>
+          </Box>
+        ) : (
+          <>
+            <Textarea className="flex-1 rounded-xl border border-border bg-card p-3 min-h-[220px]">
+              <TextareaInput
+                placeholder="Tulis catatan klinis..."
+                value={notes}
+                onChangeText={setNotes}
+                className="text-foreground text-sm leading-relaxed"
+              />
+            </Textarea>
 
-        <Text size="sm" className="text-muted-foreground">
-          Tersimpan otomatis ke catatan klinis saat Selesai ditekan.
-        </Text>
-      </VStack>
+            <Text size="sm" className="text-muted-foreground">
+              Tersimpan otomatis ke catatan klinis saat Selesai ditekan.
+            </Text>
+          </>
+        )}
+      </ScrollView>
 
-      {/* Selesai Button */}
+      {/* Selesai / Kembali Button */}
       <Box className="p-4 border-t border-border bg-card">
         <Button
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSaveAndClose(notes)}
+          onPress={() =>
+            isReadOnly ? (onBack ? onBack() : onSaveAndClose(notes)) : onSaveAndClose(notes)
+          }
         >
           <ButtonText className="text-background font-semibold">
-            Selesai
+            {isReadOnly ? "Kembali" : "Selesai"}
           </ButtonText>
         </Button>
       </Box>
-    </Box>
+    </KeyboardAvoidingView>
   );
 }

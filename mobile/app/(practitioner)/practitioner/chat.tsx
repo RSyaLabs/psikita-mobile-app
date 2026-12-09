@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Alert } from "react-native";
+import React, { useState, useEffect, useCallback } from "react";
+import { Alert, BackHandler } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
@@ -34,7 +34,14 @@ import {
 import { normalizePsychometricCode } from "@/api/psychometrics.service";
 import { ApiError } from "@/api/client";
 import { ROUTES } from "@/constants/routes";
-import { haptics } from "@/utils";
+import { haptics, safeNavigateBack } from "@/utils";
+import {
+  buildPractitionerLobbySessions,
+  computePractitionerSessionTiming,
+  isConsultationPendingResult,
+  isConsultationResultSubmitted,
+  type LobbySessionFilter,
+} from "@/utils/practitioner-session";
 
 type SessionView =
   | "lobby"
@@ -52,14 +59,17 @@ export default function PractitionerChatScreen() {
     view?: SessionView;
     consultationId?: string;
     id?: string;
+    returnTo?: string;
     guest?: string;
   }>();
 
   const isGuest = params.guest === "true";
+  const isReturningToDiagnosis = params.returnTo === "diagnosis";
   const paramId = params.consultationId || params.id;
   const initialView: SessionView =
     params.view || (paramId ? "room" : "lobby");
   const [activeView, setActiveView] = useState<SessionView>(initialView);
+  const [lobbyFilter, setLobbyFilter] = useState<LobbySessionFilter>("today");
   const [consultationId, setConsultationId] = useState<string>(
     paramId || (isGuest ? "active-consultation-siti" : ""),
   );
@@ -132,6 +142,9 @@ export default function PractitionerChatScreen() {
   const assignAssessmentMutation = useAssignConsultationAssessment();
   const [assessmentSent, setAssessmentSent] = useState(false);
   const [notesDraft, setNotesDraft] = useState<string>("");
+  const [roomDraftByConsultation, setRoomDraftByConsultation] = useState<
+    Record<string, string>
+  >({});
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [guestMessages, setGuestMessages] = useState<
     Array<{ id: string; sender: "practitioner" | "patient"; text: string }>
@@ -143,10 +156,19 @@ export default function PractitionerChatScreen() {
   const effectiveStatus = activeContext?.status || activeConsultation.data?.status || activeListItem?.status;
   const isRoomReadOnly =
     !isGuest && (effectiveStatus === "FINISHED" || effectiveStatus === "CANCELLED");
+  const isResultSubmitted =
+    !isGuest &&
+    isConsultationResultSubmitted(activeConsultation.data ?? activeListItem);
+  const currentRoomDraftKey = activeConsultationId || "default";
+  const currentRoomInputText = roomDraftByConsultation[currentRoomDraftKey] ?? "";
   const latestAssessment =
     assessmentsQuery.data?.find((a) => a.status === "COMPLETED") ??
     assessmentsQuery.data?.[0];
   const latestNote = notesQuery.data?.[notesQuery.data.length - 1];
+
+  useEffect(() => {
+    setAssessmentSent(false);
+  }, [activeConsultationId]);
 
   useEffect(() => {
     setNotesDraft(latestNote?.soap?.subjective || "");
@@ -188,50 +210,17 @@ export default function PractitionerChatScreen() {
     return parts.length > 0 ? parts.join(" · ") : undefined;
   }, [currentPatient]);
 
-  const sessionTiming = React.useMemo(() => {
-    const c = activeConsultation.data ?? activeListItem;
-    if (!c) {
-      return { statusLabel: "Sesi konsultasi", elapsed: "-", remaining: "-" };
-    }
-    if (c.status === "FINISHED") {
-      return { statusLabel: "Sesi selesai", elapsed: "Selesai", remaining: "00:00" };
-    }
-    if (c.status === "CANCELLED") {
-      return { statusLabel: "Dibatalkan", elapsed: "-", remaining: "-" };
-    }
-    const durationMin = c.durationMinutes ?? 60;
-    if (c.startedAt) {
-      const startMs = new Date(c.startedAt).getTime();
-      if (!Number.isNaN(startMs)) {
-        const totalSec = durationMin * 60;
-        const elapsedSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
-        const remSec = Math.max(0, totalSec - elapsedSec);
-        const fmt = (sec: number) => {
-          const m = Math.floor(sec / 60);
-          const s = sec % 60;
-          return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-        };
-        return {
-          statusLabel: remSec > 0 ? `Sisa ${fmt(remSec)}` : "Waktu habis",
-          elapsed: fmt(elapsedSec),
-          remaining: fmt(remSec),
-        };
-      }
-    }
-    return {
-      statusLabel: c.status === "WAITING" ? "Menunggu mulai" : `${durationMin} menit`,
-      elapsed: "-",
-      remaining: `${durationMin}:00`,
-    };
-  }, [activeConsultation.data, activeListItem, nowMs]);
+  const sessionTiming = React.useMemo(
+    () =>
+      computePractitionerSessionTiming(
+        activeConsultation.data ?? activeListItem,
+        nowMs,
+      ),
+    [activeConsultation.data, activeListItem, nowMs],
+  );
 
   const pendingResultSummary = React.useMemo(() => {
-    const item = (consultationsQuery.data ?? []).find((c) => {
-      if (c.status !== "FINISHED") return false;
-      const rs = c.resultStatus?.trim().toUpperCase();
-      if (rs === "SUBMITTED" || rs === "RESULT_SUBMITTED") return false;
-      return rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice);
-    });
+    const item = (consultationsQuery.data ?? []).find(isConsultationPendingResult);
     if (!item) return null;
     const rawTime = item.finishedAt || item.updatedAt || item.createdAt;
     const d = rawTime ? new Date(rawTime) : null;
@@ -245,62 +234,47 @@ export default function PractitionerChatScreen() {
     };
   }, [consultationsQuery.data, getPatientName]);
 
-  const lobbySessions: LobbySessionItem[] = React.useMemo(() => {
-    const todayKey = new Date().toISOString().slice(0, 10);
-    return (consultationsQuery.data ?? []).map((c) => {
-      const rawDate = c.startedAt || c.createdAt;
-      const d = rawDate ? new Date(rawDate) : null;
-      const validDate = d && !Number.isNaN(d.getTime()) ? d : null;
-      const timeLabel = validDate
-        ? validDate.toLocaleString("id-ID", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        : "Jadwal fleksibel";
-      if (c.status === "ACTIVE") {
-        return {
-          id: c.id,
-          patientName: getPatientName(c.patientId, c.patientName),
-          timeLabel,
-          statusLabel: "Aktif",
-          filter: "today",
-          actionType: "session",
-        };
+  const lobbySessions: LobbySessionItem[] = React.useMemo(
+    () =>
+      buildPractitionerLobbySessions(
+        consultationsQuery.data ?? [],
+        getPatientName,
+      ),
+    [consultationsQuery.data, getPatientName],
+  );
+
+  const exitNotesView = useCallback(() => {
+    if (isReturningToDiagnosis || params.view === "notes") {
+      safeNavigateBack(router, ROUTES.PRACTITIONER.DIAGNOSIS);
+      return;
+    }
+    setActiveView("room");
+  }, [isReturningToDiagnosis, params.view, router]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (activeView === "notes") {
+        exitNotesView();
+        return true;
       }
-      if (c.status === "WAITING") {
-        const isToday = validDate?.toISOString().slice(0, 10) === todayKey;
-        return {
-          id: c.id,
-          patientName: getPatientName(c.patientId, c.patientName),
-          timeLabel,
-          statusLabel: "Menunggu",
-          filter: isToday ? "today" : "upcoming",
-          actionType: "session",
-        };
+      if (
+        activeView === "context" ||
+        activeView === "request-assessment" ||
+        activeView === "assessment-answers" ||
+        activeView === "end-session"
+      ) {
+        setActiveView("room");
+        return true;
       }
-      const rs = c.resultStatus?.trim().toUpperCase();
-      const needsResult =
-        c.status === "FINISHED" &&
-        rs !== "SUBMITTED" &&
-        rs !== "RESULT_SUBMITTED" &&
-        (rs === "PENDING_RESULT" || rs === "PENDING" || (!c.note && !c.patientFacingAdvice));
-      return {
-        id: c.id,
-        patientName: getPatientName(c.patientId, c.patientName),
-        timeLabel,
-        statusLabel:
-          c.status === "CANCELLED"
-            ? "Dibatalkan"
-            : needsResult
-              ? "Perlu isi hasil"
-              : "Selesai",
-        filter: needsResult ? "today" : "completed",
-        actionType: needsResult ? "result" : "session",
-      };
+      if (activeView === "room" && !paramId) {
+        setActiveView("lobby");
+        if (!isGuest) setConsultationId("");
+        return true;
+      }
+      return false;
     });
-  }, [consultationsQuery.data, getPatientName]);
+    return () => subscription.remove();
+  }, [activeView, exitNotesView, isGuest, paramId]);
 
   const handleEnterSession = (id: string) => {
     haptics.light();
@@ -318,15 +292,15 @@ export default function PractitionerChatScreen() {
 
   const handleSaveNotes = async (notesText: string) => {
     setNotesDraft(notesText);
-    if (isGuest) {
+    if (isGuest || isRoomReadOnly) {
       haptics.light();
-      setActiveView("room");
+      exitNotesView();
       return;
     }
 
     const trimmed = notesText.trim();
     if (!trimmed) {
-      setActiveView("room");
+      exitNotesView();
       return;
     }
 
@@ -348,7 +322,7 @@ export default function PractitionerChatScreen() {
         },
       });
       haptics.success();
-      setActiveView("room");
+      exitNotesView();
     } catch (err: unknown) {
       haptics.error();
       Alert.alert(
@@ -367,6 +341,8 @@ export default function PractitionerChatScreen() {
           <PractitionerSessionLobbyView
             pendingResult={pendingResultSummary}
             sessions={lobbySessions}
+            filter={lobbyFilter}
+            onChangeFilter={setLobbyFilter}
             onEnterSession={handleEnterSession}
             onCompleteResult={handleCompleteResult}
             onViewPendingPayment={handleEnterSession}
@@ -379,6 +355,14 @@ export default function PractitionerChatScreen() {
             sessionStatusLabel={sessionTiming.statusLabel}
             hasAssessmentSent={assessmentSent || Boolean(assessmentsQuery.data?.length)}
             isReadOnly={isRoomReadOnly}
+            isResultSubmitted={isResultSubmitted}
+            inputText={currentRoomInputText}
+            onChangeInputText={(text) =>
+              setRoomDraftByConsultation((prev) => ({
+                ...prev,
+                [currentRoomDraftKey]: text,
+              }))
+            }
             messages={
               isGuest
                 ? guestMessages
@@ -624,7 +608,8 @@ export default function PractitionerChatScreen() {
         {activeView === "notes" && (
           <SessionNotesView
             initialNotes={notesDraft || latestNote?.soap?.subjective || ""}
-            onBack={() => setActiveView("room")}
+            isReadOnly={isRoomReadOnly}
+            onBack={exitNotesView}
             onSaveAndClose={(notesText) => {
               void handleSaveNotes(notesText);
             }}
@@ -645,6 +630,7 @@ export default function PractitionerChatScreen() {
             remainingDuration={sessionTiming.remaining}
             onConfirmEndAndFillResults={() => {
               haptics.success();
+              setActiveView("room");
               router.push({
                 pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
                 params: {

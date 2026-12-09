@@ -29,6 +29,9 @@ export interface PractitionerLiveRoomViewProps {
   sessionStatusLabel?: string;
   hasAssessmentSent?: boolean;
   isReadOnly?: boolean;
+  isResultSubmitted?: boolean;
+  inputText?: string;
+  onChangeInputText?: (text: string) => void;
   messages?: PractitionerLiveRoomMessage[];
   onSendMessage?: (text: string) => boolean | void | Promise<boolean | void>;
   onBack: () => void;
@@ -47,6 +50,9 @@ export function PractitionerLiveRoomView({
   sessionStatusLabel,
   hasAssessmentSent = false,
   isReadOnly = false,
+  isResultSubmitted = false,
+  inputText: controlledInputText,
+  onChangeInputText,
   messages: propMessages,
   onSendMessage,
   onBack,
@@ -58,7 +64,13 @@ export function PractitionerLiveRoomView({
   onOpenResult,
   onStartVideoCall,
 }: PractitionerLiveRoomViewProps) {
-  const [inputText, setInputText] = useState("");
+  const [localInputText, setLocalInputText] = useState("");
+  const inputText =
+    controlledInputText !== undefined ? controlledInputText : localInputText;
+  const setInputText = (next: string) => {
+    setLocalInputText(next);
+    onChangeInputText?.(next);
+  };
   const [isSending, setIsSending] = useState(false);
   const [localMessages, setLocalMessages] = useState<PractitionerLiveRoomMessage[]>([]);
   const scrollRef = useRef<any>(null);
@@ -224,7 +236,9 @@ export function PractitionerLiveRoomView({
               onPress={onOpenResult}
             >
               <ButtonText className="text-foreground font-semibold">
-                Lihat / Isi Hasil Konsultasi
+                {isResultSubmitted
+                  ? "Lihat Ringkasan Hasil"
+                  : "Isi & Kirim Hasil Konsultasi"}
               </ButtonText>
             </Button>
           )}

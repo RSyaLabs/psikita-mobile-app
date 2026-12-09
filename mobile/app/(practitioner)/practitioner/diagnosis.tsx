@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Alert } from "react-native";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Alert, BackHandler } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
@@ -14,6 +14,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import {
   useActiveConsultation,
+  useConsultationDiagnosis,
   useConsultationNotes,
   useCreateSoapNote,
   useFinalizeNote,
@@ -23,29 +24,34 @@ import {
   useCloseCareEpisode,
   useCdssPatientAlerts,
   useDiagnosisCodes,
+  useCarePlan,
   useCreateCarePlan,
   usePatient,
 } from "@/hooks/useApiQueries";
 import { ApiError } from "@/api/client";
 import { careEpisodeService } from "@/api/care-episode.service";
 import { haptics, safeNavigateBack } from "@/utils";
+import {
+  clearDiagnosisDraft,
+  diagnosisDraftStore,
+  EMPTY_DIAGNOSIS_DRAFT,
+  hasNonEmptyDiagnosisDraft,
+  loadPersistedDiagnosisDraft,
+  persistDiagnosisDraft,
+  saveDiagnosisDraftSync,
+} from "@/utils/diagnosis-draft";
+import {
+  formatConsultationDiagnosisLabel,
+  isConsultationResultSubmitted,
+  resolvePrescriptionOptionFromDiagnosis,
+  resolveTargetReviewDateIso,
+} from "@/utils/practitioner-session";
 
 type DiagnosisView =
   | "complete-result"
   | "clinical-decision"
   | "care-plan"
   | "follow-up";
-
-type DiagnosisDraft = {
-  diagnosis: string;
-  advice: string;
-  needFollowUp: boolean;
-  prescriptionOption: PrescriptionOption;
-  carePlanTasks: CarePlanTask[];
-  carePlanValidUntil: string;
-};
-
-const diagnosisDraftStore = new Map<string, DiagnosisDraft>();
 
 export default function DiagnosisScreen() {
   const router = useRouter();
@@ -77,11 +83,18 @@ export default function DiagnosisScreen() {
   const finishMutation = useFinishConsultation();
   const submitResultMutation = useSubmitConsultationResult();
   const carePlanMutation = useCreateCarePlan();
-  const notesQuery = useConsultationNotes(routeConsultationId);
+  const notesQuery = useConsultationNotes(routeConsultationId || "");
+  const diagnosisQuery = useConsultationDiagnosis(routeConsultationId, {
+    enabled: !isGuest && Boolean(routeConsultationId),
+  });
+  const carePlanQuery = useCarePlan(routeConsultationId, {
+    enabled: !isGuest && Boolean(routeConsultationId),
+  });
   const savedStepsRef = useRef<{
     consultationId?: string;
     noteId?: string;
     diagnosisCreated?: boolean;
+    carePlanCreated?: boolean;
     finished?: boolean;
   }>({});
   useCloseCareEpisode();
@@ -93,46 +106,147 @@ export default function DiagnosisScreen() {
     context?.patientId || consultation.data?.patientId,
   );
 
-  const draftKey = routeConsultationId?.trim() || (isGuest ? "guest" : "default");
-  const initialDraft = diagnosisDraftStore.get(draftKey);
+  const isResultSubmitted =
+    !isGuest && isConsultationResultSubmitted(consultation.data);
 
-  // State for clinical decisions (preserved across page switches)
-  const [diagnosis, setDiagnosis] = useState(initialDraft?.diagnosis ?? "");
-  const [advice, setAdvice] = useState(initialDraft?.advice ?? "");
-  const [needFollowUp, setNeedFollowUp] = useState(
-    initialDraft?.needFollowUp ?? true,
-  );
+  const draftKey = routeConsultationId?.trim() || (isGuest ? "guest" : "default");
+  const initialDraft = diagnosisDraftStore.get(draftKey) ?? EMPTY_DIAGNOSIS_DRAFT;
+  const userEditedRef = useRef(hasNonEmptyDiagnosisDraft(initialDraft));
+
+  // State for clinical decisions (hoisted & preserved across all sub-views)
+  const [diagnosis, setDiagnosis] = useState(initialDraft.diagnosis);
+  const [advice, setAdvice] = useState(initialDraft.advice);
+  const [needFollowUp, setNeedFollowUp] = useState(initialDraft.needFollowUp);
   const [prescriptionOption, setPrescriptionOption] =
-    useState<PrescriptionOption>(initialDraft?.prescriptionOption ?? "none");
+    useState<PrescriptionOption>(initialDraft.prescriptionOption);
   const [carePlanTasks, setCarePlanTasks] = useState<CarePlanTask[]>(
-    initialDraft?.carePlanTasks ?? [],
+    initialDraft.carePlanTasks,
   );
   const [carePlanValidUntil, setCarePlanValidUntil] = useState(
-    initialDraft?.carePlanValidUntil ?? "",
+    initialDraft.carePlanValidUntil,
   );
 
+  // Hydrate draft from device storage if user has not started editing yet
   useEffect(() => {
-    const saved = diagnosisDraftStore.get(draftKey);
-    if (saved) {
-      setDiagnosis(saved.diagnosis);
-      setAdvice(saved.advice);
-      setNeedFollowUp(saved.needFollowUp);
-      setPrescriptionOption(saved.prescriptionOption);
-      setCarePlanTasks(saved.carePlanTasks);
-      setCarePlanValidUntil(saved.carePlanValidUntil);
+    let active = true;
+    userEditedRef.current = hasNonEmptyDiagnosisDraft(
+      diagnosisDraftStore.get(draftKey) ?? EMPTY_DIAGNOSIS_DRAFT,
+    );
+    const cached = diagnosisDraftStore.get(draftKey);
+    if (cached) {
+      setDiagnosis(cached.diagnosis);
+      setAdvice(cached.advice);
+      setNeedFollowUp(cached.needFollowUp);
+      setPrescriptionOption(cached.prescriptionOption);
+      setCarePlanTasks(cached.carePlanTasks);
+      setCarePlanValidUntil(cached.carePlanValidUntil);
+    } else {
+      void loadPersistedDiagnosisDraft(draftKey).then((persisted) => {
+        if (!active || !persisted || userEditedRef.current) return;
+        setDiagnosis(persisted.diagnosis);
+        setAdvice(persisted.advice);
+        setNeedFollowUp(persisted.needFollowUp);
+        setPrescriptionOption(persisted.prescriptionOption);
+        setCarePlanTasks(persisted.carePlanTasks);
+        setCarePlanValidUntil(persisted.carePlanValidUntil);
+      });
     }
+    return () => {
+      active = false;
+    };
   }, [draftKey]);
 
+  // Hydrate server-recorded diagnosis, advice, and care plan for submitted sessions
+  // or when resuming a session that already has partial clinical records on the backend.
   useEffect(() => {
-    diagnosisDraftStore.set(draftKey, {
+    if (isGuest) return;
+    const latestNote = notesQuery.data?.[notesQuery.data.length - 1];
+    const serverDiagLabel = formatConsultationDiagnosisLabel(diagnosisQuery.data);
+    const fallbackDiagLabel =
+      serverDiagLabel ||
+      consultation.data?.icdCode?.trim() ||
+      (isResultSubmitted ? latestNote?.soap?.assessment?.trim() || "" : "");
+    const serverPrescription = resolvePrescriptionOptionFromDiagnosis(
+      diagnosisQuery.data,
+    );
+    const serverAdvice =
+      consultation.data?.patientFacingAdvice?.trim() ||
+      consultation.data?.note?.trim() ||
+      (isResultSubmitted ? latestNote?.soap?.plan?.trim() || "" : "");
+    const serverTasks: CarePlanTask[] =
+      carePlanQuery.data?.interventions?.map((item, idx) => ({
+        id: `srv-${idx}-${item.title}`,
+        title: item.title,
+        frequency: item.frequency || item.description || "Sesuai rencana",
+      })) ?? [];
+    const serverValidUntil = carePlanQuery.data?.targetReviewDate
+      ? (() => {
+          const d = new Date(carePlanQuery.data.targetReviewDate);
+          return Number.isNaN(d.getTime())
+            ? carePlanQuery.data.targetReviewDate
+            : d.toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
+        })()
+      : "";
+
+    if (isResultSubmitted) {
+      if (fallbackDiagLabel) setDiagnosis(fallbackDiagLabel);
+      setPrescriptionOption(serverPrescription);
+      if (serverAdvice) setAdvice(serverAdvice);
+      if (serverTasks.length > 0) setCarePlanTasks(serverTasks);
+      if (serverValidUntil) setCarePlanValidUntil(serverValidUntil);
+      return;
+    }
+
+    if (!userEditedRef.current) {
+      if (!diagnosis && fallbackDiagLabel) {
+        setDiagnosis(fallbackDiagLabel);
+        setPrescriptionOption(serverPrescription);
+      }
+      if (!advice && serverAdvice) {
+        setAdvice(serverAdvice);
+      }
+      if (carePlanTasks.length === 0 && serverTasks.length > 0) {
+        setCarePlanTasks(serverTasks);
+        if (!carePlanValidUntil && serverValidUntil) {
+          setCarePlanValidUntil(serverValidUntil);
+        }
+      }
+    }
+  }, [
+    isGuest,
+    isResultSubmitted,
+    diagnosisQuery.data,
+    consultation.data,
+    carePlanQuery.data,
+    notesQuery.data,
+    diagnosis,
+    advice,
+    carePlanTasks.length,
+    carePlanValidUntil,
+  ]);
+
+  // Synchronize draft on every change (for editable sessions only)
+  useEffect(() => {
+    if (isResultSubmitted) return;
+    const snapshot = {
       diagnosis,
       advice,
       needFollowUp,
       prescriptionOption,
       carePlanTasks,
       carePlanValidUntil,
-    });
+    };
+    saveDiagnosisDraftSync(draftKey, snapshot);
+    if (hasNonEmptyDiagnosisDraft(snapshot)) {
+      userEditedRef.current = true;
+      void persistDiagnosisDraft(draftKey, snapshot);
+    }
   }, [
+    isResultSubmitted,
     draftKey,
     diagnosis,
     advice,
@@ -142,10 +256,60 @@ export default function DiagnosisScreen() {
     carePlanValidUntil,
   ]);
 
+  // Intercept Android hardware back button when inside nested sub-views
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (activeView === "clinical-decision" || activeView === "care-plan") {
+        setActiveView("complete-result");
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [activeView]);
+
+  const handleAdviceChange = useCallback((nextAdvice: string) => {
+    userEditedRef.current = true;
+    setAdvice(nextAdvice);
+  }, []);
+
+  const handleNeedFollowUpChange = useCallback((nextValue: boolean) => {
+    userEditedRef.current = true;
+    setNeedFollowUp(nextValue);
+  }, []);
+
+  const handleSaveDraftAndExit = async (latest?: {
+    advice: string;
+    needFollowUp: boolean;
+  }) => {
+    const nextAdvice = latest?.advice ?? advice;
+    const nextNeedFollowUp = latest?.needFollowUp ?? needFollowUp;
+    setAdvice(nextAdvice);
+    setNeedFollowUp(nextNeedFollowUp);
+
+    if (!isResultSubmitted) {
+      await persistDiagnosisDraft(draftKey, {
+        diagnosis,
+        advice: nextAdvice,
+        needFollowUp: nextNeedFollowUp,
+        prescriptionOption,
+        carePlanTasks,
+        carePlanValidUntil,
+      });
+    }
+    haptics.light();
+    safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD);
+  };
+
   const handleSubmitResult = async (data: {
     advice: string;
     needFollowUp: boolean;
   }) => {
+    if (isResultSubmitted) {
+      safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD);
+      return;
+    }
+
     setAdvice(data.advice);
     setNeedFollowUp(data.needFollowUp);
     if (isGuest) {
@@ -209,6 +373,26 @@ export default function DiagnosisScreen() {
       }
 
       if (
+        !savedStepsRef.current.carePlanCreated &&
+        carePlanTasks.length > 0 &&
+        !carePlanQuery.data?.id
+      ) {
+        await carePlanMutation.mutateAsync({
+          consultationId: context.consultationId,
+          payload: {
+            goals: ["Pemantauan progres dan kepatuhan intervensi pasien"],
+            interventions: carePlanTasks.map((t) => ({
+              title: t.title,
+              description: t.frequency,
+              frequency: t.frequency,
+            })),
+            targetReviewDate: resolveTargetReviewDateIso(carePlanValidUntil),
+          },
+        });
+        savedStepsRef.current.carePlanCreated = true;
+      }
+
+      if (
         !savedStepsRef.current.finished &&
         (context.status === "ACTIVE" || context.status === "WAITING")
       ) {
@@ -258,7 +442,7 @@ export default function DiagnosisScreen() {
         }
       }
 
-      diagnosisDraftStore.delete(draftKey);
+      await clearDiagnosisDraft(draftKey);
       haptics.success();
       router.replace({
         pathname: ROUTES.PRACTITIONER.HISTORY,
@@ -275,43 +459,14 @@ export default function DiagnosisScreen() {
     }
   };
 
-  const handleSaveCarePlan = async (data: {
+  const handleSaveCarePlan = (data: {
     tasks: CarePlanTask[];
     validUntil: string;
   }) => {
     haptics.light();
+    userEditedRef.current = true;
     setCarePlanTasks(data.tasks);
     setCarePlanValidUntil(data.validUntil);
-    if (!isGuest && context && data.tasks.length > 0) {
-      try {
-        const parsedTarget = data.validUntil ? new Date(data.validUntil) : null;
-        const targetReviewIso =
-          parsedTarget && !Number.isNaN(parsedTarget.getTime())
-            ? parsedTarget.toISOString()
-            : new Date(Date.now() + 30 * 86400000).toISOString();
-        await carePlanMutation.mutateAsync({
-          consultationId: context.consultationId,
-          payload: {
-            goals: ["Pemantauan progres dan kepatuhan intervensi pasien"],
-            interventions: data.tasks.map((t) => ({
-              title: t.title,
-              description: t.frequency,
-              frequency: t.frequency,
-            })),
-            targetReviewDate: targetReviewIso,
-          },
-        });
-      } catch (err: unknown) {
-        haptics.error();
-        Alert.alert(
-          "Gagal Menyimpan Care Plan",
-          err instanceof ApiError
-            ? err.message
-            : "Rencana perawatan gagal disimpan. Silakan coba lagi.",
-        );
-        return;
-      }
-    }
     setActiveView("complete-result");
   };
 
@@ -328,29 +483,45 @@ export default function DiagnosisScreen() {
             initialDiagnosis={diagnosis}
             initialAdvice={advice}
             initialNeedFollowUp={needFollowUp}
+            advice={advice}
+            onChangeAdvice={handleAdviceChange}
+            needFollowUp={needFollowUp}
+            onChangeNeedFollowUp={handleNeedFollowUpChange}
             prescriptionOption={prescriptionOption}
             cdssAlerts={cdssAlerts}
             hasCarePlan={carePlanTasks.length > 0}
+            carePlanTasks={carePlanTasks}
+            carePlanValidUntil={carePlanValidUntil}
+            isReadOnly={isResultSubmitted}
             isSubmitting={
               soapMutation.isPending ||
               finalizeNoteMutation.isPending ||
               createDiagnosisMutation.isPending ||
+              carePlanMutation.isPending ||
               finishMutation.isPending ||
               submitResultMutation.isPending
             }
-            onOpenClinicalDecision={() => setActiveView("clinical-decision")}
-            onOpenCarePlan={() => setActiveView("care-plan")}
+            onOpenClinicalDecision={() => {
+              if (!isResultSubmitted) setActiveView("clinical-decision");
+            }}
+            onOpenCarePlan={() => {
+              if (!isResultSubmitted) setActiveView("care-plan");
+            }}
             onViewNotes={() => {
               haptics.light();
               router.push({
                 pathname: ROUTES.PRACTITIONER.CHAT,
-                params: { view: "notes", consultationId: routeConsultationId },
+                params: {
+                  view: "notes",
+                  consultationId: routeConsultationId,
+                  returnTo: "diagnosis",
+                },
               } as never);
             }}
             onSubmitResult={handleSubmitResult}
-            onSaveDraftAndExit={() =>
-              safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)
-            }
+            onSaveDraftAndExit={(latest) => {
+              void handleSaveDraftAndExit(latest);
+            }}
             onBack={() =>
               safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD)
             }
@@ -364,6 +535,7 @@ export default function DiagnosisScreen() {
             suggestedCodes={serverIcdCodes}
             onSave={(data) => {
               haptics.light();
+              userEditedRef.current = true;
               setDiagnosis(data.diagnosis);
               setPrescriptionOption(data.prescriptionOption);
               setActiveView("complete-result");

@@ -207,6 +207,12 @@ export const queryKeys = {
         "assessments",
         privacyToken(consultationId),
       ] as const,
+    diagnosis: (consultationId: string) =>
+      [
+        ...queryKeys.consultations.all,
+        "diagnosis",
+        privacyToken(consultationId),
+      ] as const,
   },
   community: {
     all: ["community"] as const,

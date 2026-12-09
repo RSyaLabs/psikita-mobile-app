@@ -11,13 +11,14 @@ import {
   Text,
   VStack,
 } from "@/components/ui";
+import type { LobbySessionFilter } from "@/utils/practitioner-session";
 
 export interface LobbySessionItem {
   id: string;
   patientName: string;
   timeLabel: string;
   statusLabel: string;
-  filter: "today" | "upcoming" | "completed";
+  filter: LobbySessionFilter;
   actionType: "session" | "result";
 }
 
@@ -28,21 +29,34 @@ export interface PractitionerSessionLobbyViewProps {
     finishedTime: string;
   } | null;
   sessions?: LobbySessionItem[];
+  filter?: LobbySessionFilter;
+  onChangeFilter?: (filter: LobbySessionFilter) => void;
   onEnterSession: (consultationId: string) => void;
   onCompleteResult: (consultationId: string) => void;
   onViewPendingPayment?: (consultationId: string) => void;
 }
 
-type SessionFilter = "today" | "upcoming" | "completed";
+type SessionFilter = LobbySessionFilter;
 
 export function PractitionerSessionLobbyView({
   pendingResult = null,
   sessions = [],
+  filter: controlledFilter,
+  onChangeFilter,
   onEnterSession,
   onCompleteResult,
   onViewPendingPayment,
 }: PractitionerSessionLobbyViewProps) {
-  const [filter, setFilter] = useState<SessionFilter>("today");
+  const [localFilter, setLocalFilter] = useState<SessionFilter>("today");
+  const filter = controlledFilter ?? localFilter;
+  const setFilter = (next: SessionFilter) => {
+    setLocalFilter(next);
+    onChangeFilter?.(next);
+  };
+
+  const todayCount = sessions.filter((item) => item.filter === "today").length;
+  const upcomingCount = sessions.filter((item) => item.filter === "upcoming").length;
+  const completedCount = sessions.filter((item) => item.filter === "completed").length;
   const filteredSessions = sessions.filter((item) => item.filter === filter);
 
   return (
@@ -63,10 +77,10 @@ export function PractitionerSessionLobbyView({
           accessibilityRole="button"
           accessibilityLabel="Filter Hari ini"
           onPress={() => setFilter("today")}
-          className={`flex-1 min-h-[44px] items-center justify-center rounded-full border-2 ${
+          className={`flex-1 min-h-[44px] items-center justify-center rounded-full ${
             filter === "today"
-              ? "border-foreground bg-muted"
-              : "border-border bg-card"
+              ? "border-2 border-foreground bg-muted"
+              : "border border-border bg-card"
           }`}
         >
           <Text
@@ -74,17 +88,17 @@ export function PractitionerSessionLobbyView({
             bold={filter === "today"}
             className="text-foreground"
           >
-            Hari ini
+            {todayCount > 0 ? `Hari ini (${todayCount})` : "Hari ini"}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Filter Mendatang"
           onPress={() => setFilter("upcoming")}
-          className={`flex-1 min-h-[44px] items-center justify-center rounded-full border ${
+          className={`flex-1 min-h-[44px] items-center justify-center rounded-full ${
             filter === "upcoming"
-              ? "border-foreground bg-muted font-bold"
-              : "border-border bg-card"
+              ? "border-2 border-foreground bg-muted"
+              : "border border-border bg-card"
           }`}
         >
           <Text
@@ -92,17 +106,17 @@ export function PractitionerSessionLobbyView({
             bold={filter === "upcoming"}
             className="text-foreground"
           >
-            Mendatang
+            {upcomingCount > 0 ? `Mendatang (${upcomingCount})` : "Mendatang"}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Filter Selesai"
           onPress={() => setFilter("completed")}
-          className={`flex-1 min-h-[44px] items-center justify-center rounded-full border ${
+          className={`flex-1 min-h-[44px] items-center justify-center rounded-full ${
             filter === "completed"
-              ? "border-foreground bg-muted font-bold"
-              : "border-border bg-card"
+              ? "border-2 border-foreground bg-muted"
+              : "border border-border bg-card"
           }`}
         >
           <Text
@@ -110,7 +124,7 @@ export function PractitionerSessionLobbyView({
             bold={filter === "completed"}
             className="text-foreground"
           >
-            Selesai
+            {completedCount > 0 ? `Selesai (${completedCount})` : "Selesai"}
           </Text>
         </Pressable>
       </HStack>
