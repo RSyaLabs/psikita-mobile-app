@@ -25,7 +25,7 @@ export interface SessionDisconnectedViewProps {
 
 export function SessionDisconnectedView({
   patientName = "Pasien Sesi",
-  remainingTime = "28:40",
+  remainingTime = "—",
   onReconnect,
   onHelp,
   onBack,

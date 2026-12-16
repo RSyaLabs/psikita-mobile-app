@@ -4,7 +4,6 @@ export * from "./PaymentPromoCodeInput";
 export * from "./PaymentMethodSelector";
 export * from "./PaymentInstructionVA";
 export * from "./PaymentInstructionQRIS";
-export * from "./PaymentInstructionEwalletSelect";
 export * from "./PaymentInstructionEwallet";
 export * from "./PaymentStatusChecking";
 export * from "./PaymentInvoiceView";

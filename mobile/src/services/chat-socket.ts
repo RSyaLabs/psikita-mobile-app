@@ -7,6 +7,7 @@
 
 import { io, type Socket } from "socket.io-client";
 import { ApiError, getAuthToken } from "@/api/client";
+import { requestChatAck } from "./chat-ack";
 import { requireServerId } from "@/api/response";
 import { resolveSocketTarget } from "@/services/socket-url";
 
@@ -17,40 +18,28 @@ interface SocketSendMessageInput {
   metadata?: Record<string, unknown>;
 }
 
-export type WebRtcSignalType =
-  | "webrtc_offer"
-  | "webrtc_answer"
-  | "webrtc_ice_candidate";
-
-export interface WebRtcSignalEvent {
-  type: WebRtcSignalType;
-  roomId: string;
-  signal: unknown;
-}
-
-function extractWsExceptionMessage(payload: unknown, fallback: string): string {
-  if (typeof payload === "string" && payload.trim()) return payload;
-  if (payload && typeof payload === "object") {
-    const msg = (payload as { message?: unknown }).message;
-    if (typeof msg === "string" && msg.trim()) return msg;
-    if (Array.isArray(msg) && msg.length > 0 && typeof msg[0] === "string") {
-      return msg[0];
-    }
-  }
-  return fallback;
-}
-
 class ChatSocketClient {
   private socket: Socket | null = null;
   private activeToken: string | null = null;
   private joinedRooms = new Set<string>();
-  private desiredRooms = new Set<string>();
+  private desiredRooms = new Map<string, number>();
+  private joining = new Map<string, Promise<void>>();
+  private connecting?: Promise<Socket>;
+  private generation = 0;
   private messageListeners = new Set<(message: unknown) => void>();
-  private webRtcListeners = new Set<(event: WebRtcSignalEvent) => void>();
 
-  private async ensureConnected(): Promise<Socket> {
+  private ensureConnected(): Promise<Socket> {
+    if (this.connecting) return this.connecting;
+    const pending = this.connect(this.generation).finally(() => {
+      if (this.connecting === pending) this.connecting = undefined;
+    });
+    this.connecting = pending;
+    return pending;
+  }
+
+  private async connect(generation: number): Promise<Socket> {
     const token = await getAuthToken();
-    if (!token) {
+    if (!token || generation !== this.generation) {
       throw new ApiError("Sesi login diperlukan untuk mengirim pesan.", 401, "UNAUTHORIZED");
     }
 
@@ -59,8 +48,9 @@ class ChatSocketClient {
     }
 
     if (this.socket && (this.activeToken !== token || !this.socket.connected)) {
-      this.socket.removeAllListeners();
+      this.joining.clear();
       this.socket.disconnect();
+      this.socket.removeAllListeners();
       this.socket = null;
       this.joinedRooms.clear();
     }
@@ -83,45 +73,17 @@ class ChatSocketClient {
       this.messageListeners.forEach((listener) => listener(payload));
     });
 
-    for (const signalType of [
-      "webrtc_offer",
-      "webrtc_answer",
-      "webrtc_ice_candidate",
-    ] as const) {
-      socket.on(
-        signalType,
-        (payload: { roomId?: unknown; signal?: unknown } | unknown) => {
-          const roomId =
-            payload &&
-            typeof payload === "object" &&
-            typeof (payload as { roomId?: unknown }).roomId === "string"
-              ? (payload as { roomId: string }).roomId
-              : "";
-          const signal =
-            payload && typeof payload === "object" && "signal" in payload
-              ? (payload as { signal: unknown }).signal
-              : payload;
-          this.webRtcListeners.forEach((listener) =>
-            listener({ type: signalType, roomId, signal }),
-          );
-        },
-      );
-    }
-
     socket.on("disconnect", () => {
       this.joinedRooms.clear();
+      this.joining.clear();
     });
 
     socket.on("connect", () => {
-      this.desiredRooms.forEach((roomId) => {
-        if (!this.joinedRooms.has(roomId)) {
-          socket.emit("join_room", { roomId }, (ack?: { status?: string }) => {
-            if (ack?.status === "JOINED") {
-              this.joinedRooms.add(roomId);
-            }
-          });
-        }
-      });
+      for (const roomId of this.desiredRooms.keys()) {
+        void this.enter(socket, roomId).catch(() => {
+          // HTTP polling stays active if the room cannot be restored.
+        });
+      }
     });
 
     this.socket = socket;
@@ -179,59 +141,46 @@ class ChatSocketClient {
 
   async joinRoom(roomId: string): Promise<void> {
     const normalizedRoomId = requireServerId(roomId, "roomId");
-    this.desiredRooms.add(normalizedRoomId);
+    this.desiredRooms.set(normalizedRoomId, (this.desiredRooms.get(normalizedRoomId) ?? 0) + 1);
     const socket = await this.ensureConnected();
+    return this.enter(socket, normalizedRoomId);
+  }
 
-    await new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const cleanup = () => {
-        clearTimeout(timer);
-        socket.off("exception", onException);
-      };
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(new ApiError("Gagal bergabung ke ruang konsultasi.", 504, "JOIN_ROOM_TIMEOUT"));
-      }, 8000);
-
-      const onException = (errPayload: unknown) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(
-          new ApiError(
-            extractWsExceptionMessage(errPayload, "Akses ruang konsultasi ditolak server."),
-            403,
-            "JOIN_ROOM_FAILED",
-          ),
-        );
-      };
-
-      socket.once("exception", onException);
-      socket.emit("join_room", { roomId: normalizedRoomId }, (ack?: { status?: string; message?: string }) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        if (ack?.status === "JOINED") {
-          this.joinedRooms.add(normalizedRoomId);
-          resolve();
-          return;
-        }
-        reject(
-          new ApiError(
-            ack?.message || "Akses ruang konsultasi ditolak server.",
-            403,
-            "JOIN_ROOM_FAILED",
-          ),
-        );
-      });
+  private async enter(socket: Socket, normalizedRoomId: string): Promise<void> {
+    if (socket !== this.socket || !socket.connected || !this.desiredRooms.has(normalizedRoomId)) {
+      throw new ApiError("Ruang percakapan tidak aktif.", 409, "ROOM_INACTIVE");
+    }
+    if (this.joinedRooms.has(normalizedRoomId)) return;
+    const pending = this.joining.get(normalizedRoomId);
+    if (pending) return pending;
+    const request = requestChatAck(socket, "join_room", { roomId: normalizedRoomId }).then(ack => {
+      if (!ack || typeof ack !== "object" || !("roomId" in ack) || ack.roomId !== normalizedRoomId ||
+          !("status" in ack) || ack.status !== "JOINED" || socket !== this.socket ||
+          !socket.connected || !this.desiredRooms.has(normalizedRoomId) ||
+          this.joining.get(normalizedRoomId) !== request) {
+        throw new ApiError("Ruang belum tersambung. Coba lagi.", 409, "JOIN_ROOM_FAILED");
+      }
+      this.joinedRooms.add(normalizedRoomId);
     });
+    this.joining.set(normalizedRoomId, request);
+    try {
+      await request;
+      this.messageListeners.forEach(listener => listener({ roomId: normalizedRoomId }));
+    } finally {
+      if (this.joining.get(normalizedRoomId) === request) this.joining.delete(normalizedRoomId);
+    }
   }
 
   async leaveRoom(roomId: string): Promise<void> {
     const normalizedRoomId = roomId.trim();
+    const users = this.desiredRooms.get(normalizedRoomId) ?? 0;
+    if (!users) return;
+    if (users > 1) {
+      this.desiredRooms.set(normalizedRoomId, users - 1);
+      return;
+    }
     this.desiredRooms.delete(normalizedRoomId);
+    this.joining.delete(normalizedRoomId);
     if (!normalizedRoomId || !this.socket?.connected) {
       this.joinedRooms.delete(normalizedRoomId);
       return;
@@ -251,68 +200,18 @@ class ChatSocketClient {
     const normalizedRoomId = requireServerId(input.roomId, "roomId");
     const socket = await this.ensureConnected();
 
-    if (!this.joinedRooms.has(normalizedRoomId)) {
-      await this.joinRoom(normalizedRoomId);
+    await this.enter(socket, normalizedRoomId);
+    if (socket !== this.socket || !socket.connected || !this.joinedRooms.has(normalizedRoomId)) {
+      throw new ApiError("Ruang percakapan tidak aktif.", 409, "ROOM_INACTIVE");
     }
 
-    return await new Promise<unknown>((resolve, reject) => {
-      let settled = false;
-      const cleanup = () => {
-        clearTimeout(timer);
-        socket.off("exception", onException);
-      };
-
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(
-          new ApiError(
-            "Pengiriman pesan melebihi batas waktu. Coba kirim ulang.",
-            504,
-            "SEND_MESSAGE_TIMEOUT",
-          ),
-        );
-      }, 10000);
-
-      const onException = (errPayload: unknown) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(
-          new ApiError(
-            extractWsExceptionMessage(errPayload, "Pesan ditolak oleh server."),
-            403,
-            "CHAT_SEND_FAILED",
-          ),
-        );
-      };
-
-      socket.once("exception", onException);
-      socket.emit(
-        "send_message",
-        {
-          roomId: normalizedRoomId,
-          clientMessageId: input.clientMessageId,
-          ciphertext: input.ciphertext,
-          metadata: input.metadata ?? {},
-        },
-        (ack: unknown) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          if (ack && typeof ack === "object" && "id" in ack) {
-            resolve(ack);
-            return;
-          }
-          const msg =
-            ack && typeof ack === "object" && "message" in ack && typeof (ack as { message?: unknown }).message === "string"
-              ? (ack as { message: string }).message
-              : "Pesan tidak dikonfirmasi oleh server.";
-          reject(new ApiError(msg, 409, "CHAT_SEND_FAILED"));
-        },
-      );
+    const ack = await requestChatAck(socket, "send_message", {
+      ...input, roomId: normalizedRoomId, metadata: input.metadata ?? {},
     });
+    if (socket !== this.socket || !ack || typeof ack !== "object" || !("id" in ack)) {
+      throw new ApiError("Pesan belum terkonfirmasi. Coba lagi.", 409, "CHAT_SEND_FAILED");
+    }
+    return ack;
   }
 
   subscribeMessages(listener: (message: unknown) => void): () => void {
@@ -322,46 +221,16 @@ class ChatSocketClient {
     };
   }
 
-  async emitWebRtcSignal(
-    roomId: string,
-    type: WebRtcSignalType,
-    signal: unknown,
-  ): Promise<void> {
-    const normalizedRoomId = requireServerId(roomId, "roomId");
-    const socket = await this.ensureConnected();
-    if (!this.joinedRooms.has(normalizedRoomId)) {
-      await this.joinRoom(normalizedRoomId);
-    }
-    socket.emit(type, { roomId: normalizedRoomId, signal });
-  }
-
-  async sendWebRtcOffer(roomId: string, signal: unknown): Promise<void> {
-    return this.emitWebRtcSignal(roomId, "webrtc_offer", signal);
-  }
-
-  async sendWebRtcAnswer(roomId: string, signal: unknown): Promise<void> {
-    return this.emitWebRtcSignal(roomId, "webrtc_answer", signal);
-  }
-
-  async sendWebRtcIceCandidate(roomId: string, signal: unknown): Promise<void> {
-    return this.emitWebRtcSignal(roomId, "webrtc_ice_candidate", signal);
-  }
-
-  subscribeWebRtcSignals(
-    listener: (event: WebRtcSignalEvent) => void,
-  ): () => void {
-    this.webRtcListeners.add(listener);
-    return () => {
-      this.webRtcListeners.delete(listener);
-    };
-  }
-
   disconnect(): void {
+    this.generation++;
+    this.connecting = undefined;
+    this.joining.clear();
+    this.messageListeners.clear();
     this.joinedRooms.clear();
     this.desiredRooms.clear();
     if (this.socket) {
-      this.socket.removeAllListeners();
       this.socket.disconnect();
+      this.socket.removeAllListeners();
       this.socket = null;
     }
     this.activeToken = null;

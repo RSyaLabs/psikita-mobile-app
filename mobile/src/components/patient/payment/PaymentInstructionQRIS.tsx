@@ -1,14 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Share } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
 import Svg, { Path, Rect } from "react-native-svg";
-import { ArrowLeft, Download, Maximize2, Check, QrCode } from "lucide-react-native";
+import { ArrowLeft, Maximize2, QrCode } from "lucide-react-native";
 import {
   Box,
   Text,
   Heading,
   Image,
   VStack,
-  HStack,
   Pressable,
   Button,
   ButtonText,
@@ -19,11 +17,11 @@ import { haptics } from "@/utils/haptics";
 import { buildQrCodeMatrixPath, isQrImageUri } from "@/utils/qr-code";
 
 export interface PaymentInstructionQRISProps {
-  amount?: number;
+  amount: number;
   qrCodeUrl?: string;
   qrString?: string;
   deadlineText?: string;
-  initialSeconds?: number;
+  deadlineMs?: number;
   onExpire?: () => void;
   isReady?: boolean;
   onPaid: () => void;
@@ -32,31 +30,22 @@ export interface PaymentInstructionQRISProps {
 }
 
 export function PaymentInstructionQRIS({
-  amount = 151050,
+  amount,
   qrCodeUrl,
   qrString,
   deadlineText = "-",
-  initialSeconds,
+  deadlineMs,
   onExpire,
-  isReady = true,
+  isReady = false,
   onPaid,
   onChangeMethod,
   onBack,
 }: PaymentInstructionQRISProps) {
-  const [saved, setSaved] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     setImageLoadFailed(false);
   }, [qrCodeUrl]);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
 
   const qrMatrix = useMemo(
     () => buildQrCodeMatrixPath(qrString) || buildQrCodeMatrixPath(qrCodeUrl),
@@ -65,20 +54,6 @@ export function PaymentInstructionQRIS({
   const hasImageUri = !imageLoadFailed && isQrImageUri(qrCodeUrl);
   const hasQrPayload = Boolean(qrMatrix || hasImageUri);
   const qrSize = zoomed ? 236 : 176;
-
-  const handleSaveQR = () => {
-    const shareTarget = qrString || qrCodeUrl;
-    if (!shareTarget) return;
-    haptics.success();
-    void Share.share(
-      hasImageUri && qrCodeUrl
-        ? { message: qrCodeUrl, url: qrCodeUrl }
-        : { message: shareTarget },
-    ).catch(() => {});
-    setSaved(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setSaved(false), 2500);
-  };
 
   const handleZoom = () => {
     haptics.selection();
@@ -110,7 +85,7 @@ export function PaymentInstructionQRIS({
           {/* Countdown Timer */}
           <PaymentCountdownTimer
             deadlineText={deadlineText}
-            initialSeconds={initialSeconds}
+            deadlineMs={deadlineMs}
             onExpire={onExpire}
           />
 
@@ -174,44 +149,19 @@ export function PaymentInstructionQRIS({
               </Text>
             ) : null}
 
-            {/* QR Actions */}
-            <HStack space="xs" className="w-full">
-              <Pressable
-                disabled={!hasQrPayload}
-                onPress={handleSaveQR}
-                accessibilityRole="button"
-                accessibilityLabel="Simpan gambar QR"
-                className={`flex-1 h-[44px] border border-border rounded-xl bg-card items-center justify-center flex-row gap-1.5 active:opacity-80 ${!hasQrPayload ? "opacity-50" : ""}`}
-              >
-                {saved ? (
-                  <>
-                    <Check size={16} color="#4A3B6B" />
-                    <Text size="sm" bold className="text-primary font-semibold">
-                      Tersimpan
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Download size={16} color="#262130" />
-                    <Text size="sm" bold className="text-foreground font-semibold">
-                      Simpan gambar QR
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-
+            {hasQrPayload && (
               <Pressable
                 onPress={handleZoom}
                 accessibilityRole="button"
                 accessibilityLabel="Perbesar gambar QR"
-                className="flex-1 h-[44px] border border-border rounded-xl bg-card items-center justify-center flex-row gap-1.5 active:opacity-80"
+                className="w-full h-[44px] border border-border rounded-xl bg-card items-center justify-center flex-row gap-1.5 active:opacity-80"
               >
                 <Maximize2 size={16} color="#262130" />
                 <Text size="sm" bold className="text-foreground font-semibold">
                   {zoomed ? "Perkecil" : "Perbesar"}
                 </Text>
               </Pressable>
-            </HStack>
+            )}
 
             {/* Amount Row */}
             <Box className="w-full border-t border-dashed border-border pt-3">

@@ -1,73 +1,40 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Share } from "react-native";
-import { ArrowLeft, Copy, Check, ChevronDown, ChevronUp } from "lucide-react-native";
-import {
-  Box,
-  Text,
-  Heading,
-  VStack,
-  HStack,
-  Pressable,
-  Button,
-  ButtonText,
-  ScrollView,
-} from "@/components/ui";
+import { sharePaymentDetail } from "./sharePaymentDetail";
+import { ArrowLeft, Share2 } from "lucide-react-native";
+import { Box, Text, Heading, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { PaymentCountdownTimer } from "./PaymentCountdownTimer";
 import { haptics } from "@/utils/haptics";
+import { TransferInstructions } from "./TransferInstructions";
 
 export interface PaymentInstructionVAProps {
   bankName?: string;
   vaNumber?: string;
-  amount?: number;
+  amount: number;
   deadlineText?: string;
-  initialSeconds?: number;
+  deadlineMs?: number;
   onExpire?: () => void;
   isReady?: boolean;
   onPaid: () => void;
   onChangeMethod: () => void;
   onBack?: () => void;
+  onOpenHostedCheckout?: () => void;
+  instructionError?: string;
 }
 
 export function PaymentInstructionVA({
-  bankName = "BANK BCA",
+  bankName = "Bank",
   vaNumber = "-",
-  amount = 0,
+  amount,
   deadlineText = "-",
-  initialSeconds,
+  deadlineMs,
   onExpire,
-  isReady = true,
+  isReady = false,
   onPaid,
   onChangeMethod,
   onBack,
+  onOpenHostedCheckout,
+  instructionError,
 }: PaymentInstructionVAProps) {
-  const [copiedVa, setCopiedVa] = useState(false);
-  const [copiedAmount, setCopiedAmount] = useState(false);
-  const [atmOpen, setAtmOpen] = useState(true);
-  const [mBankingOpen, setMBankingOpen] = useState(false);
-  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
-  const hasRealVa = Boolean(vaNumber && vaNumber !== "-" && !vaNumber.startsWith("Memuat") && !vaNumber.includes("tidak tersedia"));
-
-  useEffect(() => {
-    return () => {
-      timersRef.current.forEach(clearTimeout);
-    };
-  }, []);
-
-  const handleCopyVa = () => {
-    if (!hasRealVa) return;
-    haptics.success();
-    void Share.share({ message: vaNumber }).catch(() => {});
-    setCopiedVa(true);
-    timersRef.current.push(setTimeout(() => setCopiedVa(false), 2500));
-  };
-
-  const handleCopyAmount = () => {
-    if (!amount || amount <= 0) return;
-    haptics.success();
-    void Share.share({ message: String(amount) }).catch(() => {});
-    setCopiedAmount(true);
-    timersRef.current.push(setTimeout(() => setCopiedAmount(false), 2500));
-  };
+  const hasRealVa = Boolean(vaNumber && vaNumber !== "-" && !vaNumber.startsWith("Memuat") && !/(?:belum|tidak) tersedia/i.test(vaNumber));
 
   return (
     <Box className="flex-1 bg-background">
@@ -94,7 +61,7 @@ export function PaymentInstructionVA({
           {/* Countdown Timer */}
           <PaymentCountdownTimer
             deadlineText={deadlineText}
-            initialSeconds={initialSeconds}
+            deadlineMs={deadlineMs}
             onExpire={onExpire}
           />
 
@@ -109,33 +76,20 @@ export function PaymentInstructionVA({
             </Text>
 
             {/* VA Number Row */}
-            <HStack className="justify-between items-center py-1">
+            {(hasRealVa || !onOpenHostedCheckout) && <HStack className="justify-between items-center py-1">
               <Text size="lg" bold className="text-foreground tracking-wider font-bold text-xl">
                 {vaNumber}
               </Text>
-              <Pressable
-                onPress={handleCopyVa}
+              {hasRealVa && <Pressable
+                onPress={() => void sharePaymentDetail(vaNumber)}
                 accessibilityRole="button"
-                accessibilityLabel="Salin nomor virtual account"
+                accessibilityLabel="Bagikan nomor virtual account"
                 className="h-[44px] px-4 border border-border rounded-xl bg-card flex-row items-center gap-1.5 active:opacity-80"
               >
-                {copiedVa ? (
-                  <>
-                    <Check size={16} color="#4A3B6B" />
-                    <Text size="sm" bold className="text-primary font-semibold">
-                      Tersalin
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={16} color="#262130" />
-                    <Text size="sm" bold className="text-foreground font-semibold">
-                      Salin
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-            </HStack>
+                <Share2 size={16} color="#262130" />
+                <Text size="sm" bold className="text-foreground font-semibold">Bagikan</Text>
+              </Pressable>}
+            </HStack>}
 
             {/* Amount Row */}
             <Box className="border-t border-dashed border-border pt-3">
@@ -149,113 +103,38 @@ export function PaymentInstructionVA({
                   </Text>
                 </VStack>
                 <Pressable
-                  onPress={handleCopyAmount}
+                  onPress={() => void sharePaymentDetail(String(amount))}
                   accessibilityRole="button"
-                  accessibilityLabel="Salin jumlah pembayaran"
+                  accessibilityLabel="Bagikan jumlah pembayaran"
                   className="h-[44px] px-4 border border-border rounded-xl bg-card flex-row items-center gap-1.5 active:opacity-80"
                 >
-                  {copiedAmount ? (
-                    <>
-                      <Check size={16} color="#4A3B6B" />
-                      <Text size="sm" bold className="text-primary font-semibold">
-                        Tersalin
-                      </Text>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={16} color="#262130" />
-                      <Text size="sm" bold className="text-foreground font-semibold">
-                        Salin
-                      </Text>
-                    </>
-                  )}
+                  <Share2 size={16} color="#262130" />
+                  <Text size="sm" bold className="text-foreground font-semibold">Bagikan</Text>
                 </Pressable>
               </HStack>
             </Box>
           </Box>
 
-          {/* Section CARA MEMBAYAR */}
-          <VStack space="xs">
-            <Text
-              size="sm"
-              bold
-              className="text-muted-foreground uppercase tracking-wider ml-1 mb-1 font-semibold"
-            >
-              CARA MEMBAYAR
+          {onOpenHostedCheckout && (
+            <VStack space="sm">
+              <Text size="sm">Buka halaman pembayaran untuk melihat petunjuk pembayaran.</Text>
+              <Button onPress={onOpenHostedCheckout}>
+                <ButtonText>Buka halaman pembayaran</ButtonText>
+              </Button>
+            </VStack>
+          )}
+          {hasRealVa && (
+            <TransferInstructions
+              vaNumber={vaNumber}
+              amount={amount}
+            />
+          )}
+
+          {instructionError && (
+            <Text accessibilityRole="alert" size="sm" className="text-destructive">
+              {instructionError}
             </Text>
-
-            <Box className="border border-border bg-card rounded-2xl overflow-hidden">
-              {/* Accordion ATM */}
-              <Pressable
-                onPress={() => {
-                  haptics.selection();
-                  setAtmOpen(!atmOpen);
-                }}
-                className="p-4 flex-row items-center justify-between active:opacity-90"
-              >
-                <Text size="sm" bold className="text-foreground font-semibold text-base">
-                  Lewat ATM
-                </Text>
-                {atmOpen ? (
-                  <ChevronUp size={18} color="#262130" />
-                ) : (
-                  <ChevronDown size={18} color="#262130" />
-                )}
-              </Pressable>
-
-              {atmOpen && (
-                <VStack space="xs" className="px-4 pb-4 pt-1 border-t border-dashed border-border">
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    1. Masukkan kartu ATM dan PIN kamu.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    2. Pilih menu Bayar/Beli &gt; Pembayaran Lainnya &gt; Virtual Account.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    3. Masukkan nomor VA: {vaNumber}.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    4. Periksa nominal Rp {amount.toLocaleString("id-ID")} lalu konfirmasi pembayaran.
-                  </Text>
-                </VStack>
-              )}
-
-              {/* Accordion m-Banking */}
-              <Pressable
-                onPress={() => {
-                  haptics.selection();
-                  setMBankingOpen(!mBankingOpen);
-                }}
-                className="p-4 flex-row items-center justify-between border-t border-border active:opacity-90"
-              >
-                <Text size="sm" bold className="text-foreground font-semibold text-base">
-                  Lewat m-Banking
-                </Text>
-                {mBankingOpen ? (
-                  <ChevronUp size={18} color="#262130" />
-                ) : (
-                  <ChevronDown size={18} color="#262130" />
-                )}
-              </Pressable>
-
-              {mBankingOpen && (
-                <VStack space="xs" className="px-4 pb-4 pt-1 border-t border-dashed border-border">
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    1. Buka aplikasi m-Banking dan lakukan login.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    2. Pilih menu Transfer &gt; Virtual Account.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    3. Masukkan nomor VA: {vaNumber}.
-                  </Text>
-                  <Text size="sm" className="text-foreground leading-relaxed">
-                    4. Pastikan jumlah tagihan sesuai dan konfirmasi dengan PIN m-Banking.
-                  </Text>
-                </VStack>
-              )}
-            </Box>
-          </VStack>
+          )}
 
           {/* Warning Banner */}
           <Box className="border border-dashed border-border rounded-xl p-3.5 bg-card">

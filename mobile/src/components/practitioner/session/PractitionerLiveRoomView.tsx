@@ -15,11 +15,12 @@ import {
   Text,
   VStack,
 } from "@/components/ui";
-import { ArrowLeft, Send, Video } from "lucide-react-native";
+import { ArrowLeft, Send } from "lucide-react-native";
 
 interface PractitionerLiveRoomMessage {
   id: string;
-  sender: "practitioner" | "patient";
+  sender: "practitioner" | "patient" | "other";
+  status?: string;
   text: string;
 }
 
@@ -29,11 +30,13 @@ export interface PractitionerLiveRoomViewProps {
   sessionStatusLabel?: string;
   hasAssessmentSent?: boolean;
   isReadOnly?: boolean;
+  canInteract: boolean;
   isResultSubmitted?: boolean;
+  isResultPending?: boolean;
   inputText?: string;
   onChangeInputText?: (text: string) => void;
-  messages?: PractitionerLiveRoomMessage[];
-  onSendMessage?: (text: string) => boolean | void | Promise<boolean | void>;
+  messages: PractitionerLiveRoomMessage[];
+  onSendMessage: (text: string) => boolean | void | Promise<boolean | void>;
   onBack: () => void;
   onOpenContext: () => void;
   onOpenRequestAssessment: () => void;
@@ -41,7 +44,6 @@ export interface PractitionerLiveRoomViewProps {
   onViewAssessmentAnswers: () => void;
   onEndSession: () => void;
   onOpenResult?: () => void;
-  onStartVideoCall?: () => void;
 }
 
 export function PractitionerLiveRoomView({
@@ -50,10 +52,12 @@ export function PractitionerLiveRoomView({
   sessionStatusLabel,
   hasAssessmentSent = false,
   isReadOnly = false,
+  canInteract,
   isResultSubmitted = false,
+  isResultPending = false,
   inputText: controlledInputText,
   onChangeInputText,
-  messages: propMessages,
+  messages,
   onSendMessage,
   onBack,
   onOpenContext,
@@ -62,7 +66,6 @@ export function PractitionerLiveRoomView({
   onViewAssessmentAnswers,
   onEndSession,
   onOpenResult,
-  onStartVideoCall,
 }: PractitionerLiveRoomViewProps) {
   const [localInputText, setLocalInputText] = useState("");
   const inputText =
@@ -72,31 +75,19 @@ export function PractitionerLiveRoomView({
     onChangeInputText?.(next);
   };
   const [isSending, setIsSending] = useState(false);
-  const [localMessages, setLocalMessages] = useState<PractitionerLiveRoomMessage[]>([]);
-  const scrollRef = useRef<any>(null);
-  const messages = propMessages ?? localMessages;
+  const sending = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
 
   const handleSendMessage = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed || isReadOnly || isSending) return;
-    if (onSendMessage) {
-      setIsSending(true);
-      try {
-        const res = await onSendMessage(trimmed);
-        if (res !== false) {
-          setInputText("");
-        }
-      } catch {
-        // Keep unsent message text on error
-      } finally {
-        setIsSending(false);
-      }
-    } else {
-      setLocalMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString(), sender: "practitioner", text: trimmed },
-      ]);
-      setInputText("");
+    if (!canInteract || !trimmed || isReadOnly || sending.current) return;
+    sending.current = true;
+    setIsSending(true);
+    try {
+      if (await onSendMessage(trimmed) !== false) setInputText("");
+    } finally {
+      sending.current = false;
+      setIsSending(false);
     }
   };
 
@@ -131,20 +122,10 @@ export function PractitionerLiveRoomView({
           </Text>
         </VStack>
 
-        {!isReadOnly && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Panggilan video"
-            onPress={onStartVideoCall}
-            className="w-11 h-11 border border-border rounded-xl items-center justify-center active:bg-muted"
-          >
-            <Video size={20} color="#262130" />
-          </Pressable>
-        )}
       </HStack>
 
       {/* Quick Action Chips */}
-      <HStack className="px-4 py-2.5 gap-2 bg-card border-b border-border/50">
+      <HStack className="flex-wrap px-4 py-2.5 gap-2 bg-card border-b border-border/50">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Konteks pasien"
@@ -156,7 +137,7 @@ export function PractitionerLiveRoomView({
           </Text>
         </Pressable>
 
-        {!isReadOnly && (
+        {canInteract && !isReadOnly && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Minta asesmen"
@@ -188,6 +169,7 @@ export function PractitionerLiveRoomView({
         className="flex-1 px-4 py-3"
         contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <Text size="sm" className="text-muted-foreground text-center self-center py-1">
           Sesi dimulai. Percakapan ini privat.
@@ -199,12 +181,13 @@ export function PractitionerLiveRoomView({
             className={`max-w-[80%] p-3.5 rounded-2xl border ${
               item.sender === "practitioner"
                 ? "self-end bg-muted border-border rounded-br-sm"
-                : "self-start bg-card border-border rounded-bl-sm"
+                : item.sender === "patient" ? "self-start bg-card border-border rounded-bl-sm" : "self-center bg-muted border-border"
             }`}
           >
             <Text size="sm" className="text-foreground leading-relaxed">
               {item.text}
             </Text>
+            {item.status && <Text size="sm" className="text-muted-foreground">{item.status}</Text>}
           </Box>
         ))}
 
@@ -238,16 +221,21 @@ export function PractitionerLiveRoomView({
               <ButtonText className="text-foreground font-semibold">
                 {isResultSubmitted
                   ? "Lihat Ringkasan Hasil"
-                  : "Isi & Kirim Hasil Konsultasi"}
+                  : isResultPending ? "Isi & Kirim Hasil Konsultasi" : "Periksa status hasil"}
               </ButtonText>
             </Button>
           )}
         </VStack>
+      ) : !canInteract ? (
+        <Text className="p-4 text-muted-foreground text-center">
+          Pesan dapat dikirim setelah kedua peserta bergabung.
+        </Text>
       ) : (
         <VStack className="p-4 border-t border-border bg-card gap-2.5">
           <HStack className="items-center gap-2">
             <Input className="flex-1 h-[52px] rounded-full border border-border bg-background px-4">
               <InputField
+                editable={!isSending}
                 placeholder="Tulis pesan..."
                 value={inputText}
                 onChangeText={setInputText}

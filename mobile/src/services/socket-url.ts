@@ -12,17 +12,10 @@ export function resolveSocketTarget(
   namespace: "messaging" | "war-room" | "practitioner-presence",
 ): SocketTarget {
   const normalizedBase = API_BASE_URL.replace(/\/+$/, "");
-  try {
-    const parsed = new URL(normalizedBase);
-    const prefix = parsed.pathname.replace(/\/+$/, "");
-    return {
-      namespaceUrl: `${parsed.origin}/${namespace}`,
-      path: `${prefix}/socket.io`,
-    };
-  } catch {
-    return {
-      namespaceUrl: `https://api.staging.seraphany.id/${namespace}`,
-      path: "/core/socket.io",
-    };
-  }
+  const parsed = new URL(normalizedBase);
+  const prefix = parsed.pathname.replace(/\/+$/, "");
+  return {
+    namespaceUrl: `${parsed.origin}/${namespace}`,
+    path: `${prefix}/socket.io`,
+  };
 }

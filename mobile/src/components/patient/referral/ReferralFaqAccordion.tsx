@@ -29,7 +29,7 @@ export function ReferralFaqAccordion() {
           <AccordionHeader>
             <AccordionTrigger>
               <HStack space="sm" className="items-center flex-1">
-                <MapPin size={18} className="text-secondary" />
+                <MapPin size={18} color="#75618E" />
                 <AccordionTitleText>
                   1. Datang ke Faskes Tujuan
                 </AccordionTitleText>
@@ -49,7 +49,7 @@ export function ReferralFaqAccordion() {
           <AccordionHeader>
             <AccordionTrigger>
               <HStack space="sm" className="items-center flex-1">
-                <CreditCard size={18} className="text-secondary" />
+                <CreditCard size={18} color="#75618E" />
                 <AccordionTitleText>
                   2. Bawa KTP & Kartu BPJS
                 </AccordionTitleText>
@@ -70,7 +70,7 @@ export function ReferralFaqAccordion() {
           <AccordionHeader>
             <AccordionTrigger>
               <HStack space="sm" className="items-center flex-1">
-                <Headphones size={18} className="text-secondary" />
+                <Headphones size={18} color="#75618E" />
                 <AccordionTitleText>
                   3. Pendampingan Antrean CS
                 </AccordionTitleText>

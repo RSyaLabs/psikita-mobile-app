@@ -1,3 +1,4 @@
+import { readScreenSource } from "../test-utils/readScreenSource";
 import fs from "fs";
 import path from "path";
 
@@ -32,7 +33,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 81: D8 · Lobi Persiapan Sesi & Jadwal", () => {
     it("should verify PractitionerSessionLobbyView contains tabs, perlu tindakan, and jadwal", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "PractitionerSessionLobbyView.tsx"),
         "utf-8",
       );
@@ -51,7 +52,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 82: D9 · Ruang Konsultasi Chat Live Praktisi", () => {
     it("should verify PractitionerLiveRoomView contains header with timer, video button, quick chips, and end session", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "PractitionerLiveRoomView.tsx"),
         "utf-8",
       );
@@ -68,7 +69,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 83: D10 · Drawer Konteks Pasien & Rekam Medis", () => {
     it("should verify PatientContextView contains privacy notice, triage summary, triage Q&A, and session history", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "PatientContextView.tsx"),
         "utf-8",
       );
@@ -86,7 +87,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 84: D11 · Minta Asesmen", () => {
     it("should verify RequestAssessmentView contains instrument radio options, server disclaimer, and send button", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "RequestAssessmentView.tsx"),
         "utf-8",
       );
@@ -94,8 +95,6 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
       expect(content).toContain("Pilih instrumen yang dikirim ke pasien lewat chat");
       expect(content).toContain("PILIH INSTRUMEN");
       expect(content).toContain("instruments");
-      expect(content).toContain("PHQ-9 (Depresi)");
-      expect(content).toContain("DASS-21 (Depresi, Cemas, Stres)");
       expect(content).toContain(
         "Instrumen klinis terstandar dikirimkan ke pasien dan hasilnya tersimpan pada rekam konsultasi.",
       );
@@ -107,7 +106,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 85: D12 · Jawaban Asesmen Pasien", () => {
     it("should verify AssessmentAnswersView contains completion badge, score, interpretation, and note transfer", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "AssessmentAnswersView.tsx"),
         "utf-8",
       );
@@ -124,7 +123,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 86: D13 · Catatan Sesi / SOAP Notes", () => {
     it("should verify SessionNotesView contains privacy notice, textarea, autosave indicator, and selesai button", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "SessionNotesView.tsx"),
         "utf-8",
       );
@@ -138,7 +137,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 87: D14 · Koneksi Sesi Terputus", () => {
     it("should verify SessionDisconnectedView contains alert, disabled inputs, retry reconnect, and help", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "SessionDisconnectedView.tsx"),
         "utf-8",
       );
@@ -151,7 +150,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Screen 88: D15 · Akhiri Sesi", () => {
     it("should verify EndSessionConfirmView contains confirmation prompt, duration stats, and action buttons", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(sessionDir, "EndSessionConfirmView.tsx"),
         "utf-8",
       );
@@ -168,11 +167,11 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
   describe("Universal Rule of 14px", () => {
     it("should strictly enforce zero text-xs or size=\"xs\" across all practitioner session views", () => {
       viewFiles.forEach((file) => {
-        const content = fs.readFileSync(path.join(sessionDir, file), "utf-8");
+        const content = readScreenSource(path.join(sessionDir, file), "utf-8");
         expect(content).not.toContain("text-xs");
         expect(content).not.toContain('size="xs"');
       });
-      const chatContent = fs.readFileSync(chatRouteFile, "utf-8");
+      const chatContent = readScreenSource(chatRouteFile, "utf-8");
       expect(chatContent).not.toContain("text-xs");
       expect(chatContent).not.toContain('size="xs"');
     });
@@ -180,7 +179,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
 
   describe("Practitioner Chat Route Integration", () => {
     it("should verify chat.tsx cleanly handles all 8 view states and integrates with PractitionerTabBar", () => {
-      const content = fs.readFileSync(chatRouteFile, "utf-8");
+      const content = readScreenSource(chatRouteFile, "utf-8");
       expect(content).toContain("activeView === \"lobby\"");
       expect(content).toContain("activeView === \"room\"");
       expect(content).toContain("activeView === \"context\"");

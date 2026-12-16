@@ -36,7 +36,7 @@ export function ChatAssessmentPromptCard({
         <HStack space="xs" className="items-center">
           <ClipboardList size={18} color="#4A3B6B" />
           <Heading size="sm" bold className="text-foreground text-[15px]">
-            Psikolog meminta asesmen singkat
+            Praktisi meminta asesmen singkat
           </Heading>
         </HStack>
 

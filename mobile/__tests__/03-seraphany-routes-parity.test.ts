@@ -21,9 +21,13 @@ describe("03. SeraPhany Route Parity & File Existence Suite", () => {
 
   const allRoutes = extractRoutes(ROUTES);
 
-  it("should have exactly 40 canonical routes defined in ROUTES contract", () => {
-    // 1 index + 4 auth + 28 patient (includes self-screening, notifications, help, security) + 7 practitioner = 40 total
-    expect(allRoutes).toHaveLength(40);
+  it("registers all screens and excludes manual booking", () => {
+    const screens = fs.readdirSync(appRoot, { recursive: true, encoding: "utf8" })
+      .filter(name => name.endsWith(".tsx") && !name.endsWith("_layout.tsx"))
+      .map(name => "/" + name.replaceAll("\\", "/").replace(/^\([^)]+\)\//, "").replace(/\.tsx$/, "").replace(/^index$/, ""));
+    expect(allRoutes.slice().sort()).toEqual(screens.sort());
+    expect(allRoutes).not.toContain("/patient/doctors");
+    expect(allRoutes).not.toContain("/patient/doctor-detail");
   });
 
   it("should have zero duplicate routes in the contract", () => {
@@ -47,19 +51,19 @@ describe("03. SeraPhany Route Parity & File Existence Suite", () => {
     };
 
     // Patient routes map to (patient)/patient/{screen}.tsx
-    for (const [key, val] of Object.entries(ROUTES.PATIENT)) {
+    for (const [, val] of Object.entries(ROUTES.PATIENT)) {
       const screenName = val.replace("/patient/", "");
       routeToFileMap[val] = `(patient)/patient/${screenName}.tsx`;
     }
 
     // Practitioner routes map to (practitioner)/practitioner/{screen}.tsx
-    for (const [key, val] of Object.entries(ROUTES.PRACTITIONER)) {
+    for (const [, val] of Object.entries(ROUTES.PRACTITIONER)) {
       const screenName = val.replace("/practitioner/", "");
       routeToFileMap[val] = `(practitioner)/practitioner/${screenName}.tsx`;
     }
 
-    // Verify all 40 mappings exist on disk
-    expect(Object.keys(routeToFileMap)).toHaveLength(40);
+    // Verify all mappings exist on disk
+    expect(Object.keys(routeToFileMap)).toHaveLength(allRoutes.length);
 
     for (const [routePath, relativeFilePath] of Object.entries(routeToFileMap)) {
       const fullPath = path.join(appRoot, relativeFilePath);

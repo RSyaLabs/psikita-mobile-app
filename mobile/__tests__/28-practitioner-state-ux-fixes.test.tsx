@@ -3,12 +3,15 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import {
   CompleteSessionResultView,
   ClinicalDecisionView,
+  CarePlanEditorView,
   buildCarePlanSavePayload,
 } from "../src/components/practitioner/diagnosis";
 import { PractitionerSessionLobbyView } from "../src/components/practitioner/session";
+import { SessionDetailView } from "../src/components/patient/history";
 import {
   clearDiagnosisDraft,
   diagnosisDraftStore,
+  EMPTY_DIAGNOSIS_DRAFT,
   loadPersistedDiagnosisDraft,
   persistDiagnosisDraft,
 } from "../src/utils/diagnosis-draft";
@@ -26,6 +29,18 @@ import {
 } from "../src/utils/practitioner-session";
 import type { ConsultationResponseDto } from "../src/types/api";
 
+import { actionErrorMessage } from "../src/utils/action-error-message";
+import { ApiError } from "../src/api/response";
+
+
+it("replaces diagnostic errors with actionable messages", () => {
+  const fallback = "Hasil sesi belum terkirim. Silakan coba lagi.";
+  expect(actionErrorMessage(new ApiError("HTTP 500 /consultation/note", 500), fallback)).toBe(fallback);
+  expect(actionErrorMessage(new ApiError("Gateway timeout", 408), fallback))
+    .toBe("Periksa koneksi internet Anda, lalu coba lagi.");
+  expect(actionErrorMessage(new Error("Record ID 123"), fallback)).toBe(fallback);
+});
+
 function makeConsultation(
   overrides: Partial<ConsultationResponseDto>,
 ): ConsultationResponseDto {
@@ -42,17 +57,44 @@ function makeConsultation(
   };
 }
 
+it("distinguishes a finished patient session from a published result", () => {
+  const session = {
+    id: "session-1",
+    practitionerName: "Praktisi QA",
+    date: "13/12/2026",
+    status: "FINISHED" as const,
+    resultAvailable: false,
+  };
+  const callbacks = {
+    onBack: jest.fn(),
+    onViewResults: jest.fn(),
+    onScheduleFollowUp: jest.fn(),
+    onRequestRefund: jest.fn(),
+  };
+  const { rerender } = render(<SessionDetailView session={session} {...callbacks} />);
+  expect(screen.getByText("Hasil sedang disiapkan")).toBeTruthy();
+  expect(screen.getByText("Lihat status hasil")).toBeTruthy();
+  expect(screen.queryByText("Hasil tersedia")).toBeNull();
+
+  rerender(<SessionDetailView session={{ ...session, resultAvailable: true }} {...callbacks} />);
+  expect(screen.getByText("Hasil tersedia")).toBeTruthy();
+  expect(screen.getByText("Lihat hasil konsultasi")).toBeTruthy();
+  expect(screen.queryByText("Total dibayar")).toBeNull();
+  expect(screen.queryByText("Format")).toBeNull();
+  rerender(<SessionDetailView session={{ ...session, format: "Chat", followUpAvailable: true }} {...callbacks} />);
+  expect(screen.getByText("Chat")).toBeTruthy();
+  expect(screen.getByText("Sesi lanjutan dijadwalkan dengan praktisi yang sama.")).toBeTruthy();
+});
+
 describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () => {
   describe("CompleteSessionResultView controlled draft survival & read-only detail mode", () => {
     it("preserves typed advice and needFollowUp selection when unmounting to another sub-view and returning", () => {
       function DiagnosisFlowHarness() {
         const [view, setView] = useState<"complete" | "other">("complete");
         const [advice, setAdvice] = useState("");
-        const [needFollowUp, setNeedFollowUp] = useState(true);
-        const [savedDraft, setSavedDraft] = useState<{
-          advice: string;
-          needFollowUp: boolean;
-        } | null>(null);
+        const [followUp, setFollowUp] = useState({
+          ...EMPTY_DIAGNOSIS_DRAFT.followUp, required: true,
+        } as typeof EMPTY_DIAGNOSIS_DRAFT.followUp);
 
         if (view === "other") {
           return (
@@ -70,14 +112,14 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
             initialDiagnosis="F41.1 — Gangguan kecemasan menyeluruh"
             advice={advice}
             onChangeAdvice={setAdvice}
-            needFollowUp={needFollowUp}
-            onChangeNeedFollowUp={setNeedFollowUp}
+            followUp={followUp}
+            onChangeFollowUp={setFollowUp}
+            reasonRequired={false}
+            alertsReady documentReady alertPanel={null} documentPanel={null}
             onOpenClinicalDecision={() => setView("other")}
             onOpenCarePlan={() => setView("other")}
             onSubmitResult={() => {}}
-            onSaveDraftAndExit={(latest) => {
-              if (latest) setSavedDraft(latest);
-            }}
+            onSaveDraftAndExit={jest.fn()}
             onBack={() => {}}
           />
         );
@@ -104,7 +146,7 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
       expect(remountedInput.props.value).toBe(
         "Latihan pernapasan 5 menit setiap pagi.",
       );
-      expect(screen.getByLabelText("Tidak perlu").props.accessibilityState).toEqual({
+      expect(screen.getByLabelText("Tidak perlu").props.accessibilityState).toMatchObject({
         selected: true,
       });
     });
@@ -115,7 +157,11 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
           patientName="Raka Pratama"
           initialDiagnosis="F41.1 — Gangguan kecemasan menyeluruh"
           advice="Lanjutkan jurnal harian dan kontrol 2 minggu lagi."
-          needFollowUp={true}
+          followUp={{ required: true, days: "14", durationMinutes: 30, reason: "" }}
+          onChangeAdvice={jest.fn()}
+          onChangeFollowUp={jest.fn()}
+          reasonRequired={false}
+          alertsReady documentReady alertPanel={null} documentPanel={null}
           prescriptionOption="referral"
           carePlanTasks={[
             { id: "t1", title: "Latihan grounding", frequency: "2x sehari" },
@@ -152,6 +198,24 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
   });
 
   describe("ClinicalDecisionView validation & CarePlanEditorView auto-commit", () => {
+    it("keeps manual input uncoded when the server returns no suggestions", () => {
+      const onSave = jest.fn();
+      render(<ClinicalDecisionView initialDiagnosis="" suggestedCodes={[]} onSave={onSave} onCancel={jest.fn()} />);
+      expect(screen.queryByText(/F41\.1/)).toBeNull();
+      fireEvent.changeText(screen.getByPlaceholderText("Tulis asesmen klinis dan temuan sesi"), "F99 catatan manual");
+      fireEvent.press(screen.getByText("Simpan"));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ diagnosis: "F99 catatan manual", coding: undefined }));
+    });
+
+    it("uses the code selected from the server catalogue", () => {
+      const onSave = jest.fn();
+      render(<ClinicalDecisionView initialDiagnosis="" suggestedCodes={[{ code: "F99", label: "Kode QA" }]}
+        onSave={onSave} onCancel={jest.fn()} />);
+      fireEvent.press(screen.getByLabelText("Kode QA"));
+      fireEvent.press(screen.getByText("Simpan"));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ coding: { system: "ICD10", code: "F99" } }));
+    });
+
     it("shows inline validation error and blocks saving when diagnosis is empty", () => {
       const onSave = jest.fn();
       render(
@@ -181,6 +245,21 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
       expect(payload.tasks).toHaveLength(2);
       expect(payload.tasks[1].title).toBe("Latihan napas");
       expect(payload.tasks[1].frequency).toBe("2x sehari");
+    });
+
+    it("requires a task name before saving a typed frequency", () => {
+      const onSavePlan = jest.fn();
+      render(<CarePlanEditorView onSavePlan={onSavePlan} onCancel={jest.fn()} />);
+      fireEvent.changeText(screen.getByLabelText("Frekuensi tugas"), "2x sehari");
+      expect(screen.getByText("Isi nama tugas untuk menyimpan frekuensinya.")).toBeTruthy();
+      fireEvent.press(screen.getByRole("button", { name: "Simpan Rencana" }));
+      expect(onSavePlan).not.toHaveBeenCalled();
+      fireEvent.changeText(screen.getByLabelText("Nama tugas"), "Latihan napas");
+      fireEvent.press(screen.getByRole("button", { name: "Simpan Rencana" }));
+      expect(onSavePlan).toHaveBeenCalledWith({
+        tasks: [expect.objectContaining({ title: "Latihan napas", frequency: "2x sehari" })],
+        validUntil: "",
+      });
     });
   });
 
@@ -250,6 +329,18 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
       expect(items.find((i) => i.id === "w-future")?.filter).toBe("upcoming");
       expect(items.find((i) => i.id === "f-done")?.filter).toBe("completed");
       expect(toLocalDateKey(now)).toBe("2026-12-09");
+    });
+
+    it("keeps completed timing independent of missing publication status", () => {
+      const session = makeConsultation({ status: "FINISHED", resultStatus: undefined, note: "Internal" });
+      expect(computePractitionerSessionTiming(session, Date.now())).toEqual({
+        statusLabel: "Sesi selesai", elapsed: "Selesai", remaining: "00:00",
+      });
+      expect(isConsultationPendingResult(session)).toBe(false);
+      expect(isConsultationResultSubmitted(session)).toBe(false);
+      const [item] = buildPractitionerLobbySessions([session], () => "Pasien QA", new Date());
+      expect(item.statusLabel).toBe("Periksa status hasil");
+      expect(item.actionType).toBe("session");
     });
 
     it("formats long overtime durations in hours and minutes instead of 1308:17", () => {
@@ -334,7 +425,7 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
       await persistDiagnosisDraft(key, {
         diagnosis: "F32.0 — Episode depresif ringan",
         advice: "Jaga pola tidur teratur.",
-        needFollowUp: false,
+        followUp: { required: false, reason: "", days: "" },
         prescriptionOption: "none",
         carePlanTasks: [{ id: "1", title: "Jalan pagi", frequency: "Setiap hari" }],
         carePlanValidUntil: "14 hari ke depan",
@@ -344,12 +435,71 @@ describe("28. Practitioner State Management & UX Fixes (Post-Video Audit)", () =
       diagnosisDraftStore.delete(key);
       const reloaded = await loadPersistedDiagnosisDraft(key);
       expect(reloaded?.advice).toBe("Jaga pola tidur teratur.");
-      expect(reloaded?.needFollowUp).toBe(false);
+      expect(reloaded?.followUp.required).toBe(false);
       expect(reloaded?.carePlanTasks[0].title).toBe("Jalan pagi");
 
       await clearDiagnosisDraft(key);
       expect(diagnosisDraftStore.get(key)).toBeUndefined();
       expect(store.size).toBe(0);
+    });
+
+    it("orders draft writes and cleanup when a storage write is still pending", async () => {
+      const SecureStore = jest.requireMock("expo-secure-store");
+      const key = "ordered-draft";
+      let finishFirstWrite!: () => void;
+      const firstWrite = new Promise<void>((resolve) => {
+        finishFirstWrite = resolve;
+      });
+      SecureStore.setItemAsync.mockClear();
+      SecureStore.deleteItemAsync.mockClear();
+      SecureStore.setItemAsync.mockImplementationOnce(() => firstWrite);
+
+      const saveText = persistDiagnosisDraft(key, {
+        ...EMPTY_DIAGNOSIS_DRAFT,
+        advice: "Saran sebelumnya",
+      });
+      const saveEmpty = persistDiagnosisDraft(key, EMPTY_DIAGNOSIS_DRAFT);
+      const clear = clearDiagnosisDraft(key);
+      await Promise.resolve();
+      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
+      expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+
+      finishFirstWrite();
+      await Promise.all([saveText, saveEmpty, clear]);
+      expect(JSON.parse(SecureStore.setItemAsync.mock.calls[1][1]).advice).toBe("");
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+      expect(diagnosisDraftStore.has(key)).toBe(false);
+    });
+
+    it("skips obsolete autosaves but persists the latest explicit draft", async () => {
+      const SecureStore = jest.requireMock("expo-secure-store");
+      SecureStore.setItemAsync.mockClear();
+      const key = "coalesced-draft";
+      const writes = [
+        persistDiagnosisDraft(key, { ...EMPTY_DIAGNOSIS_DRAFT, advice: "One" }, "autosave"),
+        persistDiagnosisDraft(key, { ...EMPTY_DIAGNOSIS_DRAFT, advice: "Two" }, "autosave"),
+        persistDiagnosisDraft(key, { ...EMPTY_DIAGNOSIS_DRAFT, advice: "Final" }),
+      ];
+      await expect(Promise.all(writes)).resolves.toEqual([true, true, true]);
+      expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(SecureStore.setItemAsync.mock.calls[0][1]).advice).toBe("Final");
+      await clearDiagnosisDraft(key);
+    });
+
+    it("reports a failed device write while preserving the draft in memory", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const SecureStore = jest.requireMock("expo-secure-store");
+      const key = "failed-draft";
+      const draft = { ...EMPTY_DIAGNOSIS_DRAFT, advice: "Masih bisa disalin" };
+      SecureStore.setItemAsync.mockRejectedValueOnce(new Error("Storage unavailable"));
+
+      try {
+        await expect(persistDiagnosisDraft(key, draft)).resolves.toBe(false);
+        expect(diagnosisDraftStore.get(key)?.advice).toBe(draft.advice);
+        await clearDiagnosisDraft(key);
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 });

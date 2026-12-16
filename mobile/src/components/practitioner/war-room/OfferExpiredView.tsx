@@ -27,7 +27,7 @@ export function OfferExpiredView({
         </View>
         <Text className="text-[26px] font-bold text-[#222222] mt-1.5">Waktu penawaran habis</Text>
         <Text className="text-[15px] leading-relaxed text-[#555555] text-center">
-          Kasus ini diteruskan ke psikolog lain. Kamu tidak perlu melakukan apa pun.
+          Kasus ini diteruskan ke praktisi lain. Kamu tidak perlu melakukan apa pun.
         </Text>
       </View>
 

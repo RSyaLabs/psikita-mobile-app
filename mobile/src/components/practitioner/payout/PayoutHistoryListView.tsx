@@ -21,6 +21,8 @@ export interface PayoutHistoryItem {
 }
 
 export interface PayoutHistoryListViewProps {
+  loading?: boolean;
+  onRetry?: () => void;
   items?: PayoutHistoryItem[];
   onSelectPayout: (item: PayoutHistoryItem) => void;
   onOpenBankSettings?: () => void;
@@ -29,6 +31,8 @@ export interface PayoutHistoryListViewProps {
 }
 
 export function PayoutHistoryListView({
+  loading,
+  onRetry,
   items = [],
   onSelectPayout,
   onOpenBankSettings,
@@ -58,7 +62,13 @@ export function PayoutHistoryListView({
         showsVerticalScrollIndicator={false}
       >
         {/* Payout History List */}
-        {items.length === 0 ? (
+        {loading ? (
+          <Text>Memuat riwayat pencairan…</Text>
+        ) : onRetry ? (
+          <Pressable accessibilityRole="button" className="p-4" onPress={onRetry}>
+            <Text>Riwayat belum bisa dimuat. Ketuk untuk mencoba lagi.</Text>
+          </Pressable>
+        ) : items.length === 0 ? (
           <EmptyState
             label="Belum ada riwayat pencairan"
             description="Pencairan akan muncul di sini setelah diproses oleh sistem keuangan."

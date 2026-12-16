@@ -1,25 +1,14 @@
 import React from "react";
-import { ArrowLeft, Check, HelpCircle } from "lucide-react-native";
-import {
-  Box,
-  Text,
-  Heading,
-  Card,
-  Badge,
-  BadgeText,
-  VStack,
-  HStack,
-  Pressable,
-  Button,
-  ButtonText,
-  ScrollView,
-} from "@/components/ui";
+import { ArrowLeft } from "lucide-react-native";
+import { Box, Text, Card, Badge, BadgeText, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 
 export interface RefundStatusViewProps {
   onBack: () => void;
   onContactSupport: () => void;
   onReturnToSessions: () => void;
+  statusLabel: string;
+  onRefresh?: () => void;
   referenceNumber?: string;
   submissionDate?: string;
   requestedAmount?: string;
@@ -29,6 +18,8 @@ export function RefundStatusView({
   onBack,
   onContactSupport,
   onReturnToSessions,
+  statusLabel,
+  onRefresh,
   referenceNumber = "-",
   submissionDate = "-",
   requestedAmount = "-",
@@ -71,7 +62,7 @@ export function RefundStatusView({
             className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
           >
             <BadgeText className="text-foreground text-sm font-bold">
-              Sedang ditinjau
+              {statusLabel}
             </BadgeText>
           </Badge>
         </Box>
@@ -80,66 +71,13 @@ export function RefundStatusView({
         </Text>
       </Card>
 
-      {/* Progress Timeline Ordered List (Wireframe RW5) */}
-      <Card className="border-[1.5px] border-border rounded-xl bg-card overflow-hidden">
-        {/* Step 1: Pengajuan diterima (Done) */}
-        <HStack space="md" className="items-start p-4">
-          <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center mt-0.5">
-            <AppIcon icon={Check} size={14} tone="white" strokeWidth={3} />
-          </Box>
-          <VStack space="xs" className="flex-1">
-            <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-              Pengajuan diterima
-            </Text>
-            <Text size="sm" className="text-muted-foreground text-sm">
-              {submissionDate}
-            </Text>
-          </VStack>
-        </HStack>
+      {onRefresh && (
+        <Button variant="outline" onPress={onRefresh}>
+          <ButtonText>Perbarui status</ButtonText>
+        </Button>
+      )}
 
-        {/* Step 2: Sedang ditinjau (In Progress) */}
-        <HStack space="md" className="items-start p-4 border-t border-dashed border-border">
-          <Box className="w-6 h-6 rounded-full border-[2.5px] border-foreground bg-card items-center justify-center mt-0.5">
-            <Box className="w-2 h-2 rounded-full bg-foreground" />
-          </Box>
-          <VStack space="xs" className="flex-1">
-            <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-              Sedang ditinjau
-            </Text>
-            <Text size="sm" className="text-muted-foreground text-sm">
-              Biasanya 1x24 jam kerja
-            </Text>
-          </VStack>
-        </HStack>
-
-        {/* Step 3: Keputusan (Pending) */}
-        <HStack space="md" className="items-start p-4 border-t border-dashed border-border opacity-70">
-          <Box className="w-6 h-6 rounded-full border-[1.5px] border-dashed border-muted-foreground items-center justify-center mt-0.5" />
-          <VStack space="xs" className="flex-1">
-            <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-              Keputusan
-            </Text>
-            <Text size="sm" className="text-muted-foreground text-sm">
-              Kami kabari lewat notifikasi
-            </Text>
-          </VStack>
-        </HStack>
-
-        {/* Step 4: Dana dikembalikan (Pending) */}
-        <HStack space="md" className="items-start p-4 border-t border-dashed border-border opacity-70">
-          <Box className="w-6 h-6 rounded-full border-[1.5px] border-dashed border-muted-foreground items-center justify-center mt-0.5" />
-          <VStack space="xs" className="flex-1">
-            <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-              Dana dikembalikan
-            </Text>
-            <Text size="sm" className="text-muted-foreground text-sm">
-              Jika disetujui
-            </Text>
-          </VStack>
-        </HStack>
-      </Card>
-
-      {/* DL Card: Nilai yang diajukan */}
+      {/* DL Card: Estimasi dana bersih */}
       <Card className="border-[1.5px] border-border rounded-xl bg-card overflow-hidden">
         <HStack space="sm" className="items-center justify-between p-4">
           <Text size="sm" className="text-muted-foreground text-sm">

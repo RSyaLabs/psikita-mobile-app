@@ -1,13 +1,13 @@
-import React, { useState } from "react";
-import { Alert, Share } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
+import { Alert, BackHandler, Linking } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 import {
   ArrowLeft,
   Download,
   Headphones,
   ChevronRight,
-  MapPin,
 } from "lucide-react-native";
 import {
   Box,
@@ -30,37 +30,103 @@ import {
   CareTeamModal,
 } from "@/components/patient/referral";
 import { haptics } from "@/utils/haptics";
-import { useReferral, useNearestFacilities } from "@/hooks/useApiQueries";
+import { useReferral } from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants";
 import { safeNavigateBack } from "@/utils/navigation";
+
+function verifiedHttpsUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === "https:" && !parsed.username && !parsed.password) {
+      return parsed.href;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 export default function ReferralScreen() {
   const router = useRouter();
   const [showCareTeamModal, setShowCareTeamModal] = useState(false);
-  const { consultationId: consultationIdParam } = useLocalSearchParams<{
-    consultationId?: string | string[];
-  }>();
-  // Route value only. No invented consultation id: useReferral is disabled
-  // without one, so a missing id means no request and the placeholders below
-  // stand for a referral the server never issued.
+  const { consultationId: consultationIdParam, referralId: referralIdParam } =
+    useLocalSearchParams<{
+      consultationId?: string | string[];
+      referralId?: string | string[];
+    }>();
   const consultationId = Array.isArray(consultationIdParam)
     ? consultationIdParam[0]
     : consultationIdParam;
-  const { data: referral } = useReferral(consultationId);
-  const { data: nearestFacilities } = useNearestFacilities();
+  const referralId = Array.isArray(referralIdParam)
+    ? referralIdParam[0]
+    : referralIdParam;
+  const goBack = useCallback(
+    () => safeNavigateBack(router, ROUTES.PATIENT.PROFILE),
+    [router],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        goBack();
+        return true;
+      });
+      return () => sub.remove();
+    }, [goBack]),
+  );
+
+  const {
+    data: rawReferral,
+    isLoading,
+    isError,
+    refetch,
+  } = useReferral(consultationId, referralId);
+  const referral =
+    rawReferral && consultationId && rawReferral.consultationId === consultationId &&
+    (referralId === undefined || rawReferral.id === referralId) &&
+    ["SENT", "ACCEPTED", "COMPLETED"].includes(rawReferral.currentStatus ?? "")
+      ? rawReferral
+      : null;
+
+  if (consultationId && isLoading) {
+    return (
+      <LoadingState
+        label="Memuat detail rujukan"
+        fullScreen
+        onBack={goBack}
+      />
+    );
+  }
+
+  if (consultationId && isError) {
+    return (
+      <ErrorState
+        label="Detail rujukan gagal dimuat"
+        retryLabel="Coba lagi"
+        onRetry={() => void refetch()}
+        fullScreen
+        onBack={goBack}
+      />
+    );
+  }
 
   const hospitalName =
     referral?.targetHospital ||
-    referral?.destinationInstitutionId ||
     "Rujukan rumah sakit belum tersedia";
   const department =
     referral?.targetDepartment || "Poliklinik belum tersedia";
+  const reasonText =
+    referral?.reasonName && referral?.reasonDescription
+      ? `${referral.reasonName} — ${referral.reasonDescription}`
+      : referral?.reasonName ||
+        referral?.reasonDescription ||
+        "Alasan rujukan belum tersedia";
   const diagnosisIcd =
     referral?.icd10Code && referral?.icd10Description
       ? `${referral.icd10Code} (${referral.icd10Description})`
-      : referral?.icd10Code || "Kode diagnosis belum tersedia";
-  const referralNumber =
-    referral?.referralNumber || referral?.id || "Nomor rujukan belum tersedia";
+      : referral?.icd10Code || undefined;
+  const verifiedLetterUrl = verifiedHttpsUrl(referral?.letterUrl);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -68,7 +134,7 @@ export default function ReferralScreen() {
       <Box className="bg-primary px-5 py-4 rounded-b-3xl">
         <HStack space="md" className="items-center">
           <Pressable
-            onPress={() => safeNavigateBack(router, ROUTES.PATIENT.PROFILE)}
+            onPress={goBack}
             className="p-1 -ml-1 active:opacity-70"
             accessibilityRole="button"
             accessibilityLabel="Kembali"
@@ -89,99 +155,80 @@ export default function ReferralScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <ReferralBannerAlert />
+        {Boolean(referral) && <ReferralBannerAlert />}
 
-        {!consultationId && (
-          <Card className="bg-card rounded-2xl p-4 border border-border gap-1">
+        {(!consultationId || !referral) && (
+          <Card className="bg-card rounded-2xl p-4 border border-border gap-1 mb-3.5">
             <Text size="sm" bold className="text-foreground">
               Surat rujukan belum tersedia
             </Text>
             <Text size="sm" className="text-muted-foreground">
-              Layar ini butuh consultationId dari navigasi. Tanpa ID itu tidak
-              ada permintaan ke server dan isi surat di bawah adalah status
-              sebenarnya, bukan data. Buka dari daftar konsultasi agar ID
-              diteruskan.
+              Buka riwayat konsultasi dan pilih sesi yang menerbitkan surat rujukan.
             </Text>
           </Card>
         )}
 
-        <ReferralHospitalCard
-          hospitalName={hospitalName}
-          department={department}
-          diagnosisIcd={diagnosisIcd}
-          referralNumber={referralNumber}
-        />
+        {Boolean(referral) && (
+          <>
+            <ReferralHospitalCard
+              hospitalName={hospitalName}
+              department={department}
+              reasonText={reasonText}
+              diagnosisIcd={diagnosisIcd}
+              referralNumber={referral?.referralNumber}
+              statusLabel={referral?.currentStatus === "COMPLETED" ? "Selesai"
+                : referral?.currentStatus === "ACCEPTED" ? "Diterima" : "Terkirim"}
+            />
 
-        {/* Fasilitas Jiwa & Rumah Sakit Terdekat */}
-        {nearestFacilities && nearestFacilities.length > 0 && (
-          <Card className="bg-card rounded-3xl p-4 mb-3.5 border border-border gap-2">
-            <HStack space="xs" className="items-center mb-1">
-              <MapPin size={16} className="text-secondary" />
-              <Heading size="sm" bold className="text-foreground">
-                Fasilitas Kesehatan Jiwa Terdekat
-              </Heading>
-            </HStack>
-            {nearestFacilities.slice(0, 3).map((f) => (
-              <Box
-                key={f.id}
-                className="p-3 rounded-xl bg-muted/60 border border-border"
-              >
-                <Text size="sm" bold className="text-foreground">
-                  {f.name}
-                </Text>
-                <Text size="sm" className="text-muted-foreground font-medium mt-0.5">
-                  {f.address} •{" "}
-                  {f.distanceKm
-                    ? `${f.distanceKm.toFixed(1)} km`
-                    : "Dalam kota"}
-                </Text>
-              </Box>
-            ))}
-          </Card>
+            <ReferralSatuSehatCard
+              bpjsBridgeStatus={
+                referral?.bpjsCovered
+                  ? "Ditanggung BPJS"
+                  : "Belum terkonfirmasi dari server"
+              }
+              satuSehatId={
+                referral?.qrCodeUrl
+                  ? "Tersedia dari server"
+                  : "Belum tersedia"
+              }
+            />
+          </>
         )}
-
-        <ReferralSatuSehatCard />
 
         <ReferralFaqAccordion />
 
-        {/* Save CTA */}
-        <Button
-          size="lg"
-          onPress={async () => {
-            haptics.medium();
-            if (!referral) {
-              Alert.alert(
-                "Surat Rujukan Belum Tersedia",
-                "Belum ada surat rujukan yang diterbitkan oleh praktisi untuk konsultasi ini.",
-              );
-              return;
-            }
-            try {
-              await Share.share({
-                title: `Surat Rujukan ${referralNumber}`,
-                message: [
-                  "SURAT RUJUKAN MEDIS SERAPHANY",
-                  `Nomor Rujukan: ${referralNumber}`,
-                  `Rumah Sakit Tujuan: ${hospitalName}`,
-                  `Poliklinik: ${department}`,
-                  `Diagnosis ICD-10: ${diagnosisIcd}`,
-                ].join("\n"),
-              });
-            } catch {
-              Alert.alert(
-                "Gagal Membagikan",
-                "Tidak dapat membuka menu simpan atau bagikan dokumen.",
-              );
-            }
-          }}
-          accessibilityLabel="Unduh surat rujukan digital"
-          className="w-full h-[50px] bg-primary rounded-xl flex-row items-center justify-center gap-2 mb-3.5 active:opacity-90"
-        >
-          <ButtonIcon as={Download} color="#FFFFFF" />
-          <ButtonText className="text-white font-semibold text-sm">
-            Simpan / Bagikan Surat Rujukan
-          </ButtonText>
-        </Button>
+        {/* Official Letter CTA (only when server provides a verified HTTPS letterUrl) */}
+        {Boolean(referral) && (
+          verifiedLetterUrl ? (
+            <Button
+              size="lg"
+              onPress={async () => {
+                haptics.medium();
+                try {
+                  await Linking.openURL(verifiedLetterUrl);
+                } catch {
+                  Alert.alert(
+                    "Surat belum bisa dibuka",
+                    "Tidak dapat membuka tautan surat rujukan resmi saat ini.",
+                  );
+                }
+              }}
+              accessibilityLabel="Buka surat rujukan resmi"
+              className="w-full h-[50px] bg-primary rounded-xl flex-row items-center justify-center gap-2 mb-3.5 active:opacity-90"
+            >
+              <ButtonIcon as={Download} color="#FFFFFF" />
+              <ButtonText className="text-white font-semibold text-sm">
+                Buka surat rujukan resmi
+              </ButtonText>
+            </Button>
+          ) : (
+            <Card className="bg-muted rounded-2xl p-3.5 border border-border mb-3.5">
+              <Text size="sm" className="text-muted-foreground font-medium">
+                Surat rujukan PDF resmi belum diterbitkan oleh server.
+              </Text>
+            </Card>
+          )
+        )}
 
         {/* CS Card */}
         <Card className="bg-card rounded-2xl p-4 border border-border">

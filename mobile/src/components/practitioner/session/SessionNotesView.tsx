@@ -1,23 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
-import {
-  Box,
-  Button,
-  ButtonText,
-  HStack,
-  Heading,
-  Pressable,
-  ScrollView,
-  Text,
-  Textarea,
-  TextareaInput,
-  VStack,
-} from "@/components/ui";
+import { Box, Button, ButtonText, HStack, Heading, Pressable, ScrollView, Text, Textarea, TextareaInput } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
 export interface SessionNotesViewProps {
   initialNotes?: string;
   isReadOnly?: boolean;
+  isSaving?: boolean;
+  onChangeNotes?: (notes: string) => void;
   onSaveAndClose: (notes: string) => void;
   onBack?: () => void;
 }
@@ -25,6 +15,8 @@ export interface SessionNotesViewProps {
 export function SessionNotesView({
   initialNotes = "",
   isReadOnly = false,
+  isSaving = false,
+  onChangeNotes,
   onSaveAndClose,
   onBack,
 }: SessionNotesViewProps) {
@@ -36,7 +28,7 @@ export function SessionNotesView({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
       {/* Header */}
@@ -78,9 +70,13 @@ export function SessionNotesView({
           <>
             <Textarea className="flex-1 rounded-xl border border-border bg-card p-3 min-h-[220px]">
               <TextareaInput
+                editable={!isSaving}
                 placeholder="Tulis catatan klinis..."
                 value={notes}
-                onChangeText={setNotes}
+                onChangeText={(text) => {
+                  setNotes(text);
+                  onChangeNotes?.(text);
+                }}
                 className="text-foreground text-sm leading-relaxed"
               />
             </Textarea>
@@ -95,13 +91,20 @@ export function SessionNotesView({
       {/* Selesai / Kembali Button */}
       <Box className="p-4 border-t border-border bg-card">
         <Button
+          isDisabled={isSaving}
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() =>
-            isReadOnly ? (onBack ? onBack() : onSaveAndClose(notes)) : onSaveAndClose(notes)
-          }
+          onPress={() => {
+            if (isSaving) return;
+            if (isReadOnly) {
+              if (onBack) onBack();
+              else onSaveAndClose(notes);
+            } else {
+              onSaveAndClose(notes);
+            }
+          }}
         >
           <ButtonText className="text-background font-semibold">
-            {isReadOnly ? "Kembali" : "Selesai"}
+            {isReadOnly ? "Kembali" : isSaving ? "Menyimpan..." : "Selesai"}
           </ButtonText>
         </Button>
       </Box>

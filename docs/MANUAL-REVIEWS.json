@@ -1,0 +1,2165 @@
+{
+  "mobile/app/index.tsx": {
+    "sha256": "4a2c699798a6bf69848dc9f81f0e7d9480e2575f9df8fa510bfe63529fc4c1e2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/_layout.tsx": {
+    "sha256": "a23567d047c08bce5c4ff84eb9b1f279e8e2522f9266eab07d3b24b1b2031dd9",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(auth)/_layout.tsx": {
+    "sha256": "b8c7a22019130ad024585c01bdede265f1cace0599a2fb758b5cc4e48faceac5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(patient)/_layout.tsx": {
+    "sha256": "8d21f7cdadaa2b257a6cca6e359d55798dfb8d0a68e155e88a6305607cc0a84a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(practitioner)/_layout.tsx": {
+    "sha256": "b0df7d026ea486fd0a7d0732b04d4bd60b6c8ecd7164433a767bb0d4791e910d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(auth)/login.tsx": {
+    "sha256": "ac05935726babba26a88a9f3ddd06d90a9de63de04f6c3927dc01d1b54696a8b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(patient)/patient/overtime-modal.tsx": {
+    "sha256": "5113769735b8a0d0aca069ff46c4fe50e402e5c03a49272ba822857aa9a31423",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(patient)/patient/rating.tsx": {
+    "sha256": "70446e07e2edfc7329b00a991dff690fae86a6ece60a21d3d65e84326906d324",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(patient)/patient/refunds.tsx": {
+    "sha256": "a61322a304c81c33f26bd5a947facf18471cfbae20b2c279fa533323bc88ca32",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(patient)/patient/session-summary.tsx": {
+    "sha256": "1f669eb63da78e8902706979189fa3a81969a762d341c086f7d13b1a899f1620",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-ENTRY.md"
+  },
+  "mobile/app/(auth)/forgot-password.tsx": {
+    "sha256": "1cf1152b784a271a47063906b42157a2a240a3a51cffc6f6a36ddd0aad5e1a4d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-AUTH.md"
+  },
+  "mobile/app/(auth)/register.tsx": {
+    "sha256": "922aa4762345649b3586fba6213f5c4a55f81f673dcefde35abe96ff6308c909",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-AUTH.md"
+  },
+  "mobile/app/(auth)/reset-password.tsx": {
+    "sha256": "15b5399efe7e36e7e4706deeaa1ce3d763b34443fb61093cb86f1bf9453dc418",
+    "decision": "Perbaiki dan pecah",
+    "evidence": "AUDIT-AUTH.md"
+  },
+  "mobile/app/(patient)/patient/assessment-result.tsx": {
+    "sha256": "749293084c5271b6906ac381e8adcd4f0c24d9e8c7c42e4ceee03d764dc14654",
+    "decision": "Perbaiki dan gabungkan alur verifikasi",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/chat-room.tsx": {
+    "sha256": "1f64282dacda91533740eeedf92fb9a95c2a5ce95a9e30f1317aad63226bd849",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/checkout.tsx": {
+    "sha256": "67152ba9ee2fdc5544146d811cf5b049b2b05585971b87bceae0764aedbe3c1c",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/community-detail.tsx": {
+    "sha256": "1f1b79a54fe0ba4db39596d466ae0e63a11981a931664e18fc4989630b5c31d2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/community.tsx": {
+    "sha256": "8803140aaaef46a356b468a1f2bdc84b37b41ac43d3b06ea9f921da411cea577",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/dashboard.tsx": {
+    "sha256": "a6fb42a7fce62f075ca965cda38d18160c7374ab8accfaf5c01721e1b126a2e2",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/edit-profile.tsx": {
+    "sha256": "cdaa4750dc3b98ff40cbe9eec7ef63a836e33212caa1b7fed552f8cbdf9ca59b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/follow-ups.tsx": {
+    "sha256": "a5c56ca7e4c97f8ca4c9ba62fc4c53edf4b7b702ae8ea4fd25f190cefbd24c49",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/help.tsx": {
+    "sha256": "0103b2e2644f3e010c4775ef836fdf16e90e03e5c2cc4367eb9dbcac26e115c2",
+    "decision": "Pertahankan dan bersihkan parameter",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/history.tsx": {
+    "sha256": "9db96857368bad69f627434479c2e6dfb301b682584738d1f161a6d3c5917fb8",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/matching.tsx": {
+    "sha256": "a1d3550f10e001f1c35263cc02e9f293cb6b811ff3db1d376b7f8119318d87ba",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/notifications.tsx": {
+    "sha256": "fcd72ae057551138613c3023c93e7804942c4504e9f5319daabc2e1d1fdb7ec0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/onboarding.tsx": {
+    "sha256": "d88b64b7d384563ca31756945605f347b2d57ff955ed0aa0aa70b2ec21b40ba2",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-PATIENT-A.md"
+  },
+  "mobile/app/(patient)/patient/self-screening.tsx": {
+    "sha256": "e9c56ee69c3300d703441bd5abf2b199b199c147bb880d42c37d240e56291be0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-SCREENING.md"
+  },
+  "mobile/app/(patient)/patient/triage.tsx": {
+    "sha256": "8208855a4262c442a26960c905fbe384e61be27a0247c2144564f8233e474735",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-PATIENT-SCREENING.md"
+  },
+  "mobile/app/(patient)/patient/video-call.tsx": {
+    "sha256": "f061fbc5f1d43e5cedaeb77448472c70927391f9d42420d7e02c83764e1bb019",
+    "decision": "Hapus dari alur pengguna saat implementasi SES-19",
+    "evidence": "AUDIT-PATIENT-SCREENING.md"
+  },
+  "mobile/app/(practitioner)/practitioner/dashboard.tsx": {
+    "sha256": "f5f89e2119694287f82b40c55589aab615a8c3273b7138230be6b818ae59a78c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/war-room.tsx": {
+    "sha256": "a8c09856e3051e44a35831711e3dd4914b06d0e59c6a31776fe7cb6fc4ff5ae9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/chat.tsx": {
+    "sha256": "746dfe514e7ac17790d919db3aab5ffcb999ae0c588fe7d1abee9e6b728d9caf",
+    "decision": "Perbaiki lalu pecah",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/diagnosis.tsx": {
+    "sha256": "8cdef822d42cb717c0da28703a93337eb45aa766c8839143a9b24b8927004260",
+    "decision": "Perbaiki lalu pecah",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/history.tsx": {
+    "sha256": "c33dbd4d5292e062cc7a05b2b727c0f508a20636d76d308e9c0218ece5130f78",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/profile.tsx": {
+    "sha256": "0f92952eac7c966464c368910a35d27f14958b6656739accf6edc5f526e4807d",
+    "decision": "Perbaiki lalu pecah",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(practitioner)/practitioner/register.tsx": {
+    "sha256": "a82785ca832c7a9f32df90632e1f9c6bdac9911ac1fec4455597a8d19aaf71f6",
+    "decision": "Perbaiki lalu pecah",
+    "evidence": "AUDIT-PRACTITIONER.md"
+  },
+  "mobile/app/(patient)/patient/payment-regular.tsx": {
+    "sha256": "d11453a68c476b00d6d7ba67e641e22e7ee870b5984e51b04b311a10f29fd661",
+    "decision": "Perbaiki dan pecah",
+    "evidence": "AUDIT-PATIENT-PAYMENT.md"
+  },
+  "mobile/app/(patient)/patient/payment-bpjs.tsx": {
+    "sha256": "1b51a44d57c079ed27d9331dadf967cc4e5f681ac13cf058f88915a57d19faaf",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-PAYMENT.md"
+  },
+  "mobile/app/(patient)/patient/prescription.tsx": {
+    "sha256": "5a8a02721ca4123be6ed13e08251b2ea8cc76468655d6374f88c409c3c5f08e0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-PAYMENT.md"
+  },
+  "mobile/app/(patient)/patient/referral.tsx": {
+    "sha256": "20a29e9a2fe10879a898d192f576bf6c4f52bf47c23ef34b2a5abe9b2946e38c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-PAYMENT.md"
+  },
+  "mobile/app/(patient)/patient/profile.tsx": {
+    "sha256": "2e714b7272b54e4d6b7e57b970eb7d9a53a4433446799974ecd7d5cf3cac12dd",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-PROFILE.md"
+  },
+  "mobile/app/(patient)/patient/security.tsx": {
+    "sha256": "9b5df5ef4a32bbe799b87053d0b43d408146993b2755c69e298d8ce1d72bc78d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PATIENT-PROFILE.md"
+  },
+  "mobile/src/components/patient/chat/ChatAssessmentPromptCard.tsx": {
+    "sha256": "4f27423c6aa535a40164e8fa040c51ea83edd08c446181928c4d370596aeb5d8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Undangan asesmen dan status pengisian"
+  },
+  "mobile/src/components/patient/chat/ChatHeaderBar.tsx": {
+    "sha256": "f358d19fb14e8c837e426b3bd199c82009350994b3254304033d1967a9638110",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Identitas praktisi dan kontrol panggilan"
+  },
+  "mobile/src/components/patient/chat/ChatInputBar.tsx": {
+    "sha256": "a58219202943b9e38cc91f55e7c67dc7265874d3e842ebb62934591c44e507c1",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Draf pesan dan tindakan kirim"
+  },
+  "mobile/src/components/patient/chat/ChatMessageBubble.tsx": {
+    "sha256": "32bfdb73480017cdc038d2949545129161ecd031376b85c6f048444f84e5a41b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Isi pesan, pengirim dan status kirim"
+  },
+  "mobile/src/components/patient/chat/ConsultationResultView.tsx": {
+    "sha256": "cff18fb250c26b7f5f5aa242de050e0f11475f323bb98fbc40c13864bcbfa983",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Saran hasil konsultasi dan akses tindak lanjut"
+  },
+  "mobile/src/components/patient/chat/InSessionAssessmentModal.tsx": {
+    "sha256": "7610018c2eb483e0beb915436ab82eb6f234087ee12555198fefe96a4c233a3b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pertanyaan, jawaban dan pengiriman asesmen"
+  },
+  "mobile/src/components/patient/chat/SessionCompletedView.tsx": {
+    "sha256": "b327f4be899c6a9fdf89c045715228df3d32429bed3118636ed6eb755a5691cb",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Transisi dari akhir sesi ke hasil"
+  },
+  "mobile/src/components/patient/chat/SessionOvertimeSheet.tsx": {
+    "sha256": "af9ffcdd97950ac8d679cbf5279770b5ff295daade84810de82a222d5c13fb66",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Perpanjangan sesi dan pilihan keluar"
+  },
+  "mobile/src/components/patient/chat/index.ts": {
+    "sha256": "7a0c027af9a17098e095cd7cab991f5607fbf19672d925a814bd771dc1a57dcd",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ekspor komponen chat"
+  },
+  "mobile/src/components/patient/follow-ups/FollowUpConfirmedView.tsx": {
+    "sha256": "baafdf0c2499c712e7f9a897950fc38188497f2d86c9394b6c4b3f8a63f1947f",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ringkasan jadwal terkonfirmasi dan bagikan"
+  },
+  "mobile/src/components/patient/follow-ups/FollowUpRecommendationView.tsx": {
+    "sha256": "15483a04cc25b46dfcf25a4726a04fc34154fdb7e4568b85f4e4bb115c43aa0a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Rekomendasi sesi lanjutan"
+  },
+  "mobile/src/components/patient/follow-ups/FollowUpSchedulePickerView.tsx": {
+    "sha256": "30abe5979427fd6454e2f10b31531cd824a0ea8950bdf892fae69c07bd64ba51",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pilihan hari dan slot sesi"
+  },
+  "mobile/src/components/patient/follow-ups/index.ts": {
+    "sha256": "1c83148668be2461817133f225ab219579e36f89cf1120098b850fee0ed5aea2",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ekspor komponen follow-ups"
+  },
+  "mobile/src/components/patient/history/RefundRequestView.tsx": {
+    "sha256": "999de3bf36072595a10cf21f9525b7a29923680351ef4853055385beda87a21e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Alasan dan rincian pengajuan refund"
+  },
+  "mobile/src/components/patient/history/RefundStatusView.tsx": {
+    "sha256": "3814a2d2d5776377175df744d53e5e30fb3b7e272d9db1eb0581eb2acdc3e138",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ringkasan dan tahapan refund"
+  },
+  "mobile/src/components/patient/history/SessionDetailView.tsx": {
+    "sha256": "d8b21f7dc6861e21a094eb1010ecda0b2f0f8d5cec2e04f9acac53a5ae50b8a2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Detail, hasil dan tindakan per sesi"
+  },
+  "mobile/src/components/patient/history/SessionListView.tsx": {
+    "sha256": "23256caf42631acce6f84847351424f2973ba7b8d70c41a1ed9fec6a19800cbf",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Daftar dan filter riwayat"
+  },
+  "mobile/src/components/patient/history/UpcomingScheduleView.tsx": {
+    "sha256": "631c2389374ff64f89576b7ca322e1d05bf1f2ced0a78e0c6d793ead9a437cf0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Agenda dan pembayaran tertunda"
+  },
+  "mobile/src/components/patient/history/index.ts": {
+    "sha256": "faec9d174a2790ac2ed20389900a7b824361e56746e838eeaeea5109b7a9ae5f",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ekspor komponen history"
+  },
+  "mobile/src/components/patient/payment/PaymentCountdownTimer.tsx": {
+    "sha256": "48a5428544e563b88d5c033e799ac1f23dd7f421c8266528bf01212b5694dd1c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Hitung mundur pembayaran"
+  },
+  "mobile/src/components/patient/payment/PaymentExpiredView.tsx": {
+    "sha256": "5495cef28153f3a84d3550d7ca47e07049954c71f2be0519b9cf9cc2b5f1b675",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pilihan setelah pembayaran kedaluwarsa"
+  },
+  "mobile/src/components/patient/payment/PaymentFailedView.tsx": {
+    "sha256": "7daef013df456eb870aac9f6b182685104290bad0eac52788b74314bd12a47c5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pilihan setelah pembayaran gagal"
+  },
+  "mobile/src/components/patient/payment/PaymentInstructionEwallet.tsx": {
+    "sha256": "aeee4c41f6a01865c5a5f77557e59f761fb6d8a6a274c58917e086cd996b4029",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Instruksi membuka dompet digital"
+  },
+  "mobile/src/components/patient/payment/PaymentInstructionEwalletSelect.tsx": {
+    "sha256": "31527f93cd9f73a39c8182d2f7bac43f5e3634cb15e27edb2b63bc1265295b7a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pilihan penyedia dompet digital"
+  },
+  "mobile/src/components/patient/payment/PaymentInstructionQRIS.tsx": {
+    "sha256": "e15b23fd627b9f34b9f366ca2f65aa506d3017f39af4ab4b9a8c3267680ddc11",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Tampilan QR dan aksi penyimpanan"
+  },
+  "mobile/src/components/patient/payment/PaymentInstructionVA.tsx": {
+    "sha256": "0a408133c085e15898ab1388f8f5f264c89c1337b0225dc1752ff2b836c5965c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Nomor rekening virtual dan cara transfer"
+  },
+  "mobile/src/components/patient/payment/PaymentInvoiceView.tsx": {
+    "sha256": "3b551d55070cef3cef81b7f8d3cd180bae10bbb138c4300961d2a6cf487b99c8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Bukti transaksi dan akses sesi"
+  },
+  "mobile/src/components/patient/payment/PaymentMethodSelector.tsx": {
+    "sha256": "3ef76f2e624229d12ff33936de930106dc7ee322614e0152fda41934ee6799e7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Katalog metode dan penguncian kanal"
+  },
+  "mobile/src/components/patient/payment/PaymentOrderSummaryCard.tsx": {
+    "sha256": "7940d39598e845185d4be8d3e02b1bfb5c84ad833e8316e485e7cee906e8a133",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Rincian tagihan dan praktisi"
+  },
+  "mobile/src/components/patient/payment/PaymentPromoCodeInput.tsx": {
+    "sha256": "d06f97dd99a79f2772b9821de9048d1b7d198261577b90b35516aea07a1df57e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Penerapan dan penghapusan promo"
+  },
+  "mobile/src/components/patient/payment/PaymentStatusChecking.tsx": {
+    "sha256": "dc24bb39e2c2cb834f54f364484d5865a56eb39e92643e349f2718b7dc47a07d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Progres dan pemeriksaan status"
+  },
+  "mobile/src/components/patient/payment/index.ts": {
+    "sha256": "b996bef4809e11ac807820e5a022e37b88cb193ee101142a1122e0242b2381e5",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ekspor komponen payment"
+  },
+  "mobile/src/components/patient/referral/CareTeamModal.tsx": {
+    "sha256": "b81f73ace5b301de6af3814ad1a05042b947b3776a74cabbd4a29bf97e56b78b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Informasi pendamping administrasi"
+  },
+  "mobile/src/components/patient/referral/ReferralBannerAlert.tsx": {
+    "sha256": "d19d0740ec8d0fa0fcd600dff178c356d7b6683e1b17b3614b1fc7cb029dfdf7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Pemberitahuan rekomendasi rujukan"
+  },
+  "mobile/src/components/patient/referral/ReferralFaqAccordion.tsx": {
+    "sha256": "ab2c977e76d1a4e597341bdd92032bb1faa5cd6b2a799a8c5e3bc7a976d79b5c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Panduan menggunakan rujukan"
+  },
+  "mobile/src/components/patient/referral/ReferralHospitalCard.tsx": {
+    "sha256": "983977b2520c7d0ba98b530f0121528e4b41a43049ec7de890e392e6351591fd",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Tujuan, nomor dan masa berlaku surat"
+  },
+  "mobile/src/components/patient/referral/ReferralSatuSehatCard.tsx": {
+    "sha256": "ebede6c4b6579d57a754d3a704530a93bd0e8c55c86dbb3968731f8ed1697229",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Status integrasi BPJS dan SatuSehat"
+  },
+  "mobile/src/components/patient/referral/index.ts": {
+    "sha256": "adb0a0e423889a5b7039a789fcf220f97f139220c85e648ea52d3336ee7b408e",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-A.md",
+    "purpose": "Ekspor komponen referral"
+  },
+  "mobile/src/components/auth/OtpDigitInput.tsx": {
+    "sha256": "d7c19cb0cb7f1c480b6c2374a5fa942a19a371a163b6e6d37e41108945270399",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Enam kotak OTP, tempel dan perpindahan fokus"
+  },
+  "mobile/src/components/auth/index.ts": {
+    "sha256": "771c9f14111188beef30efffc8c5c2a6f92c62c5b42ac0ce4dba5b2afdbd1c7c",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor input OTP"
+  },
+  "mobile/src/components/common/AppErrorBoundary.tsx": {
+    "sha256": "2e7a9e47c0c0abf7b0f3c5b1bbbcd9f5b4ee65f341f306757d9411e0211b9209",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pemulihan dari kegagalan render"
+  },
+  "mobile/src/components/common/AppHeader.tsx": {
+    "sha256": "dd7ad75481918fa9a340dd5ea44acc65d2f2caeea6ade305b809d471aeae5046",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Judul, subjudul, tombol kembali dan aksi tambahan"
+  },
+  "mobile/src/components/common/AppIcon.tsx": {
+    "sha256": "bcd367836e868651b99e45a2162a0897ab9c56a088438d926aa8b55f0a2ddb32",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ikon Lucide dengan warna eksplisit untuk Android"
+  },
+  "mobile/src/components/common/AsyncState.tsx": {
+    "sha256": "c9a5d344e9763a827d38be6cd74500e27ec2edfc3e2aa99fc02783fbd2fb4abb",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Status memuat, kosong, gagal, ulangi dan belum tersedia"
+  },
+  "mobile/src/components/common/DashboardConnectionState.tsx": {
+    "sha256": "d4f5b53b3a63c13db607c520a9a7855dd6c1861e92b0881ab9904afbb1b5e088",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Koneksi dashboard dan muat ulang"
+  },
+  "mobile/src/components/common/index.ts": {
+    "sha256": "658e33b3d648b5dc3f7df081af364770d8273c5eea8f45684c6d59072eb819ea",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor header, status asinkron dan ikon"
+  },
+  "mobile/src/components/modals/ChangePhotoModal.tsx": {
+    "sha256": "d268fd946f196bf7c5ee47d0560bad6592884e6d212e29714bf44b0eaf1496ea",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pilihan kamera atau galeri foto profil"
+  },
+  "mobile/src/components/modals/CrisisHelpModal.tsx": {
+    "sha256": "e7c1051f0a62f8b6afa6eb3f012bcd2c0724399c503f61e2dc094ca264eb06e9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Bantuan segera, kontak dan navigasi kembali"
+  },
+  "mobile/src/components/modals/index.ts": {
+    "sha256": "c8cdbf3274ec13ff5d1b79e10b87b81bb93f5f87ce6b2688985eadd6a1be4ac3",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor modal umum dan per peran"
+  },
+  "mobile/src/components/modals/patient/PatientPrivacyModal.tsx": {
+    "sha256": "702f107124d2e24f276b0352370a10fe7bfde8a6b2885921d6d77e8000c319a4",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Penjelasan privasi dan rekam medis pasien"
+  },
+  "mobile/src/components/modals/patient/PharmacyPartnerModal.tsx": {
+    "sha256": "31b86e873bce7943b25934785ad1bb8ce5f5185365d07050ac7b294fcca161b5",
+    "decision": "Hapus",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Modal apotek dan stok statis"
+  },
+  "mobile/src/components/modals/practitioner/PractitionerNotifModal.tsx": {
+    "sha256": "93958740c7fc1b22fccaee32faf6ea719599b06b568acd7650ca2e879beca21c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Jumlah antrean praktisi dan pintasan ke War Room"
+  },
+  "mobile/src/components/modals/practitioner/UploadDocsModal.tsx": {
+    "sha256": "a225626c79a7a5df58e02ee267a2c1e1e24b87d7624c3aae914982a478d61960",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pemilihan dokumen legalitas praktisi"
+  },
+  "mobile/src/components/navigation/PatientTabBar.tsx": {
+    "sha256": "a2a95aa0c31977871ede9c99167134c6a7f112ed99246c6a656718b072536074",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Tab pasien ke beranda, riwayat, komunitas dan akun"
+  },
+  "mobile/src/components/navigation/PractitionerTabBar.tsx": {
+    "sha256": "317da11cf6065e6a95547d3fc7cd54efafbd661454863f82c0361c06ff40ca30",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Tab praktisi ke beranda, sesi, kasus, pendapatan dan akun"
+  },
+  "mobile/src/components/navigation/index.ts": {
+    "sha256": "841c9a9a8146637171b0c5bed2c70e6bfcfb9e23dd7818f3beb3d0c4935d5408",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor tab pasien dan praktisi"
+  },
+  "mobile/src/components/patient/account/ChangePasswordView.tsx": {
+    "sha256": "92561bead749e909697d4d1e4cb7024312ecbb9d9d5c453b40d5c1698c10b20e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Formulir perubahan kata sandi"
+  },
+  "mobile/src/components/patient/account/DeleteAccountView.tsx": {
+    "sha256": "df83426685484b92fb2013b12caf8a5b778f66ea206c89c6ac8def58786c2c58",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Formulir konfirmasi penghapusan akun"
+  },
+  "mobile/src/components/patient/account/PersonalDataView.tsx": {
+    "sha256": "781686ce6fa05d24dd47a1fa997f2ef03e8c86bda520f0b1f38481c2680c7e07",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Edit identitas, kontak dan foto"
+  },
+  "mobile/src/components/patient/account/SecuritySettingsView.tsx": {
+    "sha256": "1eb294079962d7589016d762812dc8401f9cb45de552ea8093af44b014c5d904",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Metode masuk, perangkat dan penghapusan akun"
+  },
+  "mobile/src/components/patient/account/index.ts": {
+    "sha256": "6b59d99f12d6db69db25055778813bb05009e6a625e1ada19225c515445a1288",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor formulir akun"
+  },
+  "mobile/src/components/patient/community/CommunityDetailView.tsx": {
+    "sha256": "78ee02282c80c4155137221a2bb30d2aca85094386a42b235b007cd7fab81cc2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Artikel, balasan dan tindakan penulis"
+  },
+  "mobile/src/components/patient/community/CommunityEmptyView.tsx": {
+    "sha256": "971c332aeffdc36d17455cb279373bdb2efb0a1ce64e54148c107d2ce38401ff",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Daftar kosong dan kegagalan pemuatan"
+  },
+  "mobile/src/components/patient/community/CommunityFeedView.tsx": {
+    "sha256": "368c5a2f54b47cebb8b79bc70b631b9a8b0a4a44a3d5cfe7bf6ab1e63337ed0c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Daftar posting, filter dan pilihan topik"
+  },
+  "mobile/src/components/patient/community/CreatePostView.tsx": {
+    "sha256": "696c1f7946a19480aeb3dfb6b281ff931659bcacff46ef6a69e7094e75c2629b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Kategori dan isi posting baru"
+  },
+  "mobile/src/components/patient/community/CrisisHelpView.tsx": {
+    "sha256": "319fb7c72e6d1e38787b6e87c04b26a469afe819ec5e340ae21ab7e76290762f",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Daftar bantuan segera dan jalur konsultasi"
+  },
+  "mobile/src/components/patient/community/EditPostView.tsx": {
+    "sha256": "28aa438208cd74da9f2ce9aab2a07d77805b94cbf4ab245792de85291f4d16b9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Penyuntingan isi posting"
+  },
+  "mobile/src/components/patient/community/MyPostsView.tsx": {
+    "sha256": "68c175f267a7a04cfd452fb6aa3b6c2ea3c27ede3e6ef17ea284441615a83776",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Posting milik pengguna dan konfirmasi penghapusan"
+  },
+  "mobile/src/components/patient/community/index.ts": {
+    "sha256": "a2f8aadf5130f4b6a7239540e8270ef1186b4f00acd6835a47fd23750a918e3a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor tampilan komunitas"
+  },
+  "mobile/src/components/patient/index.ts": {
+    "sha256": "76faa71022735a3d86c8e74f8bf76b9671f9fa4a62d3b1a51c1adced15a77ffa",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor lintas modul pasien"
+  },
+  "mobile/src/components/patient/notifications/HelpCenterView.tsx": {
+    "sha256": "74fd03b4c8edb6c0f3da178e191df4fa7e72c49e99114ebe7ad8a7133620f08f",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pencarian FAQ dan saluran bantuan"
+  },
+  "mobile/src/components/patient/notifications/NotificationListView.tsx": {
+    "sha256": "0d234e9c87471c3537a69c353a30d6e6961c021bbb5f3b459e56f28d047cdc20",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Daftar notifikasi per kelompok dan akses preferensi"
+  },
+  "mobile/src/components/patient/notifications/NotificationSettingsView.tsx": {
+    "sha256": "27e0aee0bb63fd1e4977018706cf0d28cc473f8ef016cdb6df7954d41c63776c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Sakelar pengingat dan pilihan pemberitahuan"
+  },
+  "mobile/src/components/patient/notifications/index.ts": {
+    "sha256": "2ad344f5986ca6b31dffc41f926267ce2aad23271a0067ae93cd605a3e995712",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor bantuan dan notifikasi"
+  },
+  "mobile/src/components/patient/screening/ScreeningCatalogView.tsx": {
+    "sha256": "b44bb299b0559648febffba75bfd4264ddbcc02194bcf5e39f152a963c8c57b0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Daftar instrumen skrining dan riwayat tes"
+  },
+  "mobile/src/components/patient/screening/ScreeningQuestionView.tsx": {
+    "sha256": "65876da479f195c824343c831b2a84f1a20d6dcb04c56686fdd6683b209a6b26",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pertanyaan, jawaban, progres dan pengiriman skrining"
+  },
+  "mobile/src/components/patient/screening/ScreeningResultView.tsx": {
+    "sha256": "3791420854373a6264e78c3cfa584fd96ab472c0aebb29933580cf005e83ff2d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Hasil skrining, diskusi, konsultasi dan bantuan"
+  },
+  "mobile/src/components/patient/screening/index.ts": {
+    "sha256": "d2c1b92492f0b3e5f350567fb8ac6f67ae8e51c2c891d3566953045729b07157",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor komponen skrining"
+  },
+  "mobile/src/components/patient/triage/TriageIntroStep.tsx": {
+    "sha256": "112a346870cfbd70f43d4491f5511e6a1cbc2c02114bb5fe50b5c3e438bec05b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Penjelasan awal konsultasi dan pilihan mulai atau batal"
+  },
+  "mobile/src/components/patient/triage/TriageQuestionStep.tsx": {
+    "sha256": "a9ce0644412e212d6d52c635a5c2d2fb6872bed79480829a01c4d9f01ff94126",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Pertanyaan triase, pilihan dan progres"
+  },
+  "mobile/src/components/patient/triage/TriageReviewStep.tsx": {
+    "sha256": "fc5af795594e2c0a79a939ade89e7d065a24612e2163c71049178684edd82eb7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Tinjauan, koreksi dan pengiriman jawaban"
+  },
+  "mobile/src/components/patient/triage/TriageSuccessStep.tsx": {
+    "sha256": "b454a778c5f684f32b6dc61f40cb79249bc95577ff22c306caff8cf86e152826",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Konfirmasi penerimaan jawaban dan pintasan ke matching"
+  },
+  "mobile/src/components/patient/triage/index.ts": {
+    "sha256": "2fdf87c76db6a1a9b9db94b2a045847d3a40011024037b5bd594a5677d18f79c",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PATIENT-B.md",
+    "purpose": "Ekspor empat tahap triase"
+  },
+  "mobile/src/components/practitioner/dashboard/PractitionerDashboardView.tsx": {
+    "sha256": "19d884f086f0aeb3ed2eeae608153bbaffd45975aa6f85953d85a677412b8165",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Beranda dan ketersediaan"
+  },
+  "mobile/src/components/practitioner/dashboard/index.ts": {
+    "sha256": "ba413514c65cdf0024e38a55d14e8ad87f26265308f5c870beb38e1d76d2280d",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen dashboard"
+  },
+  "mobile/src/components/practitioner/diagnosis/CarePlanEditorView.tsx": {
+    "sha256": "58ddf2262fbd8a83e97c13f8639fb36522ad4775696254812843b8b41da2f984",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Penyunting tugas perawatan"
+  },
+  "mobile/src/components/practitioner/diagnosis/ClinicalDecisionView.tsx": {
+    "sha256": "ee460b97dcf329368e791ccd6c26ecd79bd401355b8248b8fca8717f4382ecb6",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pemilihan diagnosis dan keputusan klinis"
+  },
+  "mobile/src/components/practitioner/diagnosis/CompleteSessionResultView.tsx": {
+    "sha256": "ffd6a43f04b6348edeeaf820eaf490293421e95f2604c516c488798a8c5fce94",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pengisian dan publikasi hasil"
+  },
+  "mobile/src/components/practitioner/diagnosis/FollowUpRecommendationsView.tsx": {
+    "sha256": "2c249dcb9f5f82ab8572064bec97a95632fea3a34cec8ed4648c0053c3c114bc",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Daftar rekomendasi lanjutan"
+  },
+  "mobile/src/components/practitioner/diagnosis/index.ts": {
+    "sha256": "906f2a55349b6c9874b4c8c8e5ca8e65274c4a74a124253e465574aa716052df",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen diagnosis"
+  },
+  "mobile/src/components/practitioner/payout/BankAccountFormView.tsx": {
+    "sha256": "9939c577777d295c1361a9054d4d9344b4609589647b9e631104128e5182d361",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Penyunting rekening pencairan"
+  },
+  "mobile/src/components/practitioner/payout/PayoutDetailView.tsx": {
+    "sha256": "3647d7e6217d44e7b309a7f7646d2e5efd7eda91f31b05c39aea13f0802caf24",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Rincian potongan dan status pencairan"
+  },
+  "mobile/src/components/practitioner/payout/PayoutHistoryListView.tsx": {
+    "sha256": "935d491b7a29f8a5a774c785af8eaa7e6beb9749d0445158aeeb913d8039de5b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Riwayat pencairan"
+  },
+  "mobile/src/components/practitioner/payout/PractitionerEarningsView.tsx": {
+    "sha256": "8bfe13b650925d94ce7727596a2a5d099c29019f08870b6c56eb98b73e34be77",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ringkasan pendapatan praktisi"
+  },
+  "mobile/src/components/practitioner/payout/TaxProfileAgreementView.tsx": {
+    "sha256": "96b8f938dd489e636667268d56bef2d203e94ff68792ae95a95122dbd01a5475",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Identitas pajak dan persetujuan"
+  },
+  "mobile/src/components/practitioner/payout/index.ts": {
+    "sha256": "f80e8049c0bdbea0bdd7dc31d329dc27d06802ba9cd0054a871ccdb793380014",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen payout"
+  },
+  "mobile/src/components/practitioner/profile/DailyAvailabilityView.tsx": {
+    "sha256": "ad93ea64541cf7b676264199dd834f620001bf02e5675eb470d792bcce1c6815",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pengaturan hari dan kanal konsultasi"
+  },
+  "mobile/src/components/practitioner/profile/EditScheduleHoursView.tsx": {
+    "sha256": "e1f15952724f0ab5bdcd41e7b9921ea7b0f97b93f7e1c2db994b0d669006afaa",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pengaturan jam per hari"
+  },
+  "mobile/src/components/practitioner/profile/PractitionerAccountHubView.tsx": {
+    "sha256": "9f2e3d3e55b3d9b2ae8a2ad1d1636f5cf910f7ebae148158b10a6b461d37bf41",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ringkasan akun dan navigasi profil"
+  },
+  "mobile/src/components/practitioner/profile/PractitionerSettingsView.tsx": {
+    "sha256": "3644ef37198e0c67f0cd9b7d418be5c851a1efd479308afe6b5437c654fe4c74",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Preferensi notifikasi dan aplikasi"
+  },
+  "mobile/src/components/practitioner/profile/ProfessionalProfileView.tsx": {
+    "sha256": "03313c4c3da0a914d9ca6fd71ddf8f4a62f05dc51eb2241bcc45d9597506b64a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Perubahan profil profesional"
+  },
+  "mobile/src/components/practitioner/profile/WeeklyScheduleView.tsx": {
+    "sha256": "8b187045ec11f3855d2ccf64fb021480f3427360819cdc3f03d54bad1da3ed7b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Tampilan agenda praktik"
+  },
+  "mobile/src/components/practitioner/profile/index.ts": {
+    "sha256": "5b72af1bb4f53b3e578254a52c3eb90176c410a2df16c4867c15af03d8feff7f",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen profile"
+  },
+  "mobile/src/components/practitioner/register/RegisterStepLegal.tsx": {
+    "sha256": "7a9876c04c116d40ff9a1cbdc95f334c231e60ac273477aac2e02eecfbf9f2c8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pengisian legalitas dan etika"
+  },
+  "mobile/src/components/practitioner/register/RegisterStepRole.tsx": {
+    "sha256": "bc71a932a42e11c0b005edd16d8ca2806528c73b395f6e7891e7b226ce46fec6",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Pemilihan profesi dan identitas"
+  },
+  "mobile/src/components/practitioner/register/index.ts": {
+    "sha256": "c4c19d5ad6c998c2a9ca3b84337091135750865182d31a4af89b2cd5800d10dc",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen register"
+  },
+  "mobile/src/components/practitioner/session/AssessmentAnswersView.tsx": {
+    "sha256": "1945892f185bc8288f81e10100f8d6b61a84ed2309e782da130cf2185002dc6d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Peninjauan jawaban asesmen"
+  },
+  "mobile/src/components/practitioner/session/EndSessionConfirmView.tsx": {
+    "sha256": "e149a7f13fc21a2ae7e6144e5162f6f59c3a25d01644db5b2fdfa636c4763e14",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Konfirmasi akhir konsultasi"
+  },
+  "mobile/src/components/practitioner/session/PatientContextView.tsx": {
+    "sha256": "77613411b7d3c7f9e34809f761fc4919f27e8bb5cb39ee3082045c4c3047ed3a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ringkasan kondisi pasien"
+  },
+  "mobile/src/components/practitioner/session/PractitionerLiveRoomView.tsx": {
+    "sha256": "b8efb440517ed08cf584ef8ec9b342fa96f406148a1a2d0749ddb9b63581b6b0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Percakapan langsung dan navigasi sesi"
+  },
+  "mobile/src/components/practitioner/session/PractitionerSessionLobbyView.tsx": {
+    "sha256": "3a1c8e8c8f57fd676fcf7310e93b924dcbebfedde210b0a4b187cdadcd5a059d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Daftar sesi dan pintu masuk ruang"
+  },
+  "mobile/src/components/practitioner/session/RequestAssessmentView.tsx": {
+    "sha256": "6085928b09c8ad77638734a95a059ec04d7bd7c19039947d0827784eb27eb9ac",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Permintaan instrumen asesmen"
+  },
+  "mobile/src/components/practitioner/session/SessionDisconnectedView.tsx": {
+    "sha256": "93ccffcea332ec9011b616487cd94ad0f407394b417709ad0f796cc10f8e7f09",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Tampilan saat sambungan terputus"
+  },
+  "mobile/src/components/practitioner/session/SessionNotesView.tsx": {
+    "sha256": "6f361c91690804102283e123bdf3830bc1869f82cbb361869e370aebcdcc7639",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Penyunting catatan sesi"
+  },
+  "mobile/src/components/practitioner/session/index.ts": {
+    "sha256": "1680835fa6874ec57c3a433f67fc19968dda8892e47baa8627360e9831c37b22",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen session"
+  },
+  "mobile/src/components/practitioner/war-room/CaseAcceptedView.tsx": {
+    "sha256": "ad65b739950f260b85db6fb00a974f99f5dcb36bfb529d4b7bff996d9f5a0cd0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Status penugasan dan pemeriksaan akses"
+  },
+  "mobile/src/components/practitioner/war-room/CaseSummaryView.tsx": {
+    "sha256": "c4ea1e176e3343ed77a80f7457eaa71ee5ac46b6561ff38c4c2e16a79619b603",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ringkasan penawaran dan klaim"
+  },
+  "mobile/src/components/practitioner/war-room/CaseTakenView.tsx": {
+    "sha256": "8bb4256d2fa86d41db1e0c5b910203644d763fdad8be5058c6fe79e6c64639c2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Informasi kasus sudah diambil"
+  },
+  "mobile/src/components/practitioner/war-room/MyCasesListView.tsx": {
+    "sha256": "3e260c6ecc8e32e47eeba2c4184c09f41c66cac016d2335aae17f7cfc5a1cb2b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Penyaringan dan tindakan kasus praktisi"
+  },
+  "mobile/src/components/practitioner/war-room/NewCaseListView.tsx": {
+    "sha256": "b5b757d9ca99b08945a57066ef41f2d3ca4c7388dbc24b0233d553effcf40a7f",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Daftar penawaran baru"
+  },
+  "mobile/src/components/practitioner/war-room/OfferExpiredView.tsx": {
+    "sha256": "d964aeb28eb639376e510b1ef75d5b1f532d7cd7a7f9b741927dddb0eb6d9492",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Informasi batas waktu penawaran"
+  },
+  "mobile/src/components/practitioner/war-room/index.ts": {
+    "sha256": "41c7bb2ec453d5f200f42c09065fa6d120d8eb641c4ad883c8f9d3f145a6dc48",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-PRACTITIONER.md",
+    "purpose": "Ekspor komponen war-room"
+  },
+  "mobile/src/components/ui/accordion/index.tsx": {
+    "sha256": "fb154c3bc27185ae84771b3ff36e445a7e625f9ad9d9fb4c39a59ff69f89a2bf",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Panel buka tutup"
+  },
+  "mobile/src/components/ui/alert-dialog/index.tsx": {
+    "sha256": "57027be380390188d03cac48366296d89decff45b0401b9da175e92a49c83105",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Konfirmasi tindakan"
+  },
+  "mobile/src/components/ui/avatar/index.tsx": {
+    "sha256": "1c22a645bd013b64179c0c407733336445c38549302f306497c9d57f3b149dc8",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Foto dan inisial"
+  },
+  "mobile/src/components/ui/badge/index.tsx": {
+    "sha256": "bdcf950b7b9e6249bbbb620d536b789c94ad3061fd95dbcf9d3577e4ef3d0283",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Label status"
+  },
+  "mobile/src/components/ui/box/index.tsx": {
+    "sha256": "1029b78efa1f01787bec421245a3bb76a5d89c56a0b6222477445476731aa0b6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Wadah dasar"
+  },
+  "mobile/src/components/ui/box/index.web.tsx": {
+    "sha256": "40ed5a5f3f655ce2fcea017c172ab408d7f8467fa4b72139e6caa83e15867557",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Wadah dasar — web"
+  },
+  "mobile/src/components/ui/box/styles.tsx": {
+    "sha256": "22072c44776826b5eb04ce49e02d43624fe71ccf336d351765ba8fb2fc4c5847",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Wadah dasar — gaya"
+  },
+  "mobile/src/components/ui/button/index.tsx": {
+    "sha256": "cdfb9cd3ca22ab8a5955d1c3d11f399145d9bd01ad3024dcb033ee4576ec7480",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tombol dan indikator tunggu"
+  },
+  "mobile/src/components/ui/card/index.tsx": {
+    "sha256": "acdc8a634e6a6ab69c4552de507eef5768fd137b9730a4f2a6f56ccfb8652ca6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Kartu"
+  },
+  "mobile/src/components/ui/card/index.web.tsx": {
+    "sha256": "62481a2d7ebe6806f3e7e8add801cd10731bacfb28172393743e23bd6f56f9cb",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Kartu — web"
+  },
+  "mobile/src/components/ui/card/styles.tsx": {
+    "sha256": "873f3149a7a379ddd8ec175a73c6f3d21a06627e853a58fb449db4f74fe9a020",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Kartu — gaya"
+  },
+  "mobile/src/components/ui/form-control/index.tsx": {
+    "sha256": "f0d6f1ea57a8a7f3a8e7ead4538cbc08b18d577cac9e38cb6809ec041671d672",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Label dan status isian"
+  },
+  "mobile/src/components/ui/gluestack-ui-provider/config.ts": {
+    "sha256": "b9395575d602834f23bddd125c4f4067c8e3bfbfc90533b151870670710b4c33",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tema dan portal — variabel warna"
+  },
+  "mobile/src/components/ui/gluestack-ui-provider/index.tsx": {
+    "sha256": "8548540a9ea684d3aff4bef0f1c68561fd8b1146efcec4dc906e149724873388",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tema dan portal"
+  },
+  "mobile/src/components/ui/gluestack-ui-provider/index.web.tsx": {
+    "sha256": "29c221369dbac030d929b8b8cd553fd5add33c17133c65847824f23af7485198",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tema dan portal — web"
+  },
+  "mobile/src/components/ui/gluestack-ui-provider/script.ts": {
+    "sha256": "6f13e08d1731313ec1545b78f0762fe7b3d4aead8edf4b03e04475bdf9c9ff97",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tema dan portal — mode dokumen"
+  },
+  "mobile/src/components/ui/heading/index.tsx": {
+    "sha256": "fc1ef99b2e58b4f7e031560ec65e59d28fc6cec19de470684273aca5b0e7d184",
+    "decision": "Gabungkan logika gaya",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tingkat judul"
+  },
+  "mobile/src/components/ui/heading/index.web.tsx": {
+    "sha256": "4f9e516e39b8b8d3ba5e607119b134d8455993aaef74c402107856d140443dc7",
+    "decision": "Gabungkan logika gaya",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tingkat judul — web"
+  },
+  "mobile/src/components/ui/heading/styles.tsx": {
+    "sha256": "f9b787904087c845a794790c4fee19033a437a528d0ac4e60c6c27545a45c8dc",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Tingkat judul — gaya"
+  },
+  "mobile/src/components/ui/hstack/index.tsx": {
+    "sha256": "b6eb94afa137542a6393c8300fd96eb0877ec08b8f4cbcdfb68f97e4d5b78c04",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan horizontal"
+  },
+  "mobile/src/components/ui/hstack/index.web.tsx": {
+    "sha256": "bef1747518f8cbaf7d0234d782eb18e9aa45252305bb49e997cfd52d5904d1e6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan horizontal — web"
+  },
+  "mobile/src/components/ui/hstack/styles.tsx": {
+    "sha256": "ff85d2127dc87fa61896318465f2562295b405620d6fbfa496a98938da6c1cd8",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan horizontal — gaya"
+  },
+  "mobile/src/components/ui/image/index.tsx": {
+    "sha256": "1db513f87905a6a539a4af30d8e8b14225e531abc31e7d435a7a6516de0f37c7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Ukuran gambar"
+  },
+  "mobile/src/components/ui/index.ts": {
+    "sha256": "fba3a9d33990b72e720db3947b670565ce11df9bf150eb6e7eae1c8a970ff0ad",
+    "decision": "Migrasikan pemanggil bertahap",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Ekspor bersama"
+  },
+  "mobile/src/components/ui/input/index.tsx": {
+    "sha256": "4916f175f62e7cdc0a5d82460aba3a501dab549e832a87dc7daa5de18046e527",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Masukan teks dan ikon"
+  },
+  "mobile/src/components/ui/modal/index.tsx": {
+    "sha256": "4fe354e88f60912d64dfd45e8493799ec86f7823fa34f7295e0481116095d6ff",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Dialog umum"
+  },
+  "mobile/src/components/ui/pressable/index.tsx": {
+    "sha256": "736c0bf16f0437a0c98697274edec5a1c32860f5b7052edfaf552c47ada47105",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Kontrol sentuh"
+  },
+  "mobile/src/components/ui/progress/index.tsx": {
+    "sha256": "58a9a9abb2c036379de9ae578383462049869d0cfea0555d742a1697228d6944",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Indikator progres"
+  },
+  "mobile/src/components/ui/radio/index.tsx": {
+    "sha256": "790a9c588d31a02ecc7705dcd4aab6d0d4295718ba108ae704b6274275932025",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Pilihan tunggal"
+  },
+  "mobile/src/components/ui/scroll-view/index.tsx": {
+    "sha256": "34c1a28747922bc7724d6f0af6c4478e3ea08bbc2823a2ff348e60405b3c8694",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Ekspor ScrollView"
+  },
+  "mobile/src/components/ui/spinner/index.tsx": {
+    "sha256": "aa6c582dfad2c31991771b2d7827f4e9027a8e8cfc2d8af6c8d6f8387912a9de",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Indikator memuat"
+  },
+  "mobile/src/components/ui/switch/index.tsx": {
+    "sha256": "03927952330b03abd15495f54466ee0a58a070c9cfbff25abcc328a00348ccc5",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Sakelar"
+  },
+  "mobile/src/components/ui/text/index.tsx": {
+    "sha256": "351f64122f9ea2edf71373cb57f2235134b97a9672b010c0022b7946be70e6da",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Teks isi"
+  },
+  "mobile/src/components/ui/text/index.web.tsx": {
+    "sha256": "0bea1d20f701f62fbb338e11f8a48b16e770480b5723a57dbaf52d75813bfb90",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Teks isi — web"
+  },
+  "mobile/src/components/ui/text/styles.tsx": {
+    "sha256": "444cbcae068a1db1a1b674cc90397f5299057e9bf7181fc0040af5863ee34962",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Teks isi — gaya"
+  },
+  "mobile/src/components/ui/textarea/index.tsx": {
+    "sha256": "1ed9462beeaa771a7febfe3ba7d27c63ec4932a7b689c29983f3c26d434aea37",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Masukan multibaris"
+  },
+  "mobile/src/components/ui/toast/index.tsx": {
+    "sha256": "9f04e78aa1371434625aeaf7b28a470a46001bbc2847333faca246267bc735e4",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Notifikasi singkat"
+  },
+  "mobile/src/components/ui/vstack/index.tsx": {
+    "sha256": "af881ea84448106fead7ccb5c6fe1e3e9f930b373d6744bde756f450fd5bc2c7",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan vertikal"
+  },
+  "mobile/src/components/ui/vstack/index.web.tsx": {
+    "sha256": "7dcb9bb5426c1957a9925a325151c3010727b01af0d876534028002d9149afd1",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan vertikal — web"
+  },
+  "mobile/src/components/ui/vstack/styles.tsx": {
+    "sha256": "7a2426691a8db406d5b404543ecc4cd18da9e44d4e59b7f680f9107059c14b0d",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-COMP-UI.md",
+    "purpose": "Susunan vertikal — gaya"
+  },
+  "mobile/src/types/api.ts": {
+    "sha256": "9a1c302680e4c2086fb66121aab49401e154427b2cd71a56d7b24f280b64c084",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-API-TYPES.md",
+    "purpose": "DTO dan proyeksi lokal berbagai domain"
+  },
+  "mobile/src/types/index.ts": {
+    "sha256": "3d4a455e6634ff96c2c3b57c9f66338104fc43477646d5c2e4f5fd9a47f9bd10",
+    "decision": "Migrasikan impor bertahap",
+    "evidence": "AUDIT-API-TYPES.md",
+    "purpose": "Ekspor tipe API dan navigasi"
+  },
+  "mobile/src/types/navigation.ts": {
+    "sha256": "5609124deb49a64e98a75e471db3ad8b45ffe484b73ebb6d043ba0d2ea2d3c71",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-API-TYPES.md",
+    "purpose": "Nama tab pasien dan praktisi"
+  },
+  "mobile/src/features/consultation/JoiningRoom.tsx": {
+    "sha256": "a2ab9e0d30e5bc7d351555d19dc06f54debdb3462351ab9863730c5d52af9c46",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-API-TYPES.md",
+    "purpose": "Tampilan pemeriksaan akses, ulang dan kembali"
+  },
+  "mobile/src/features/follow-up/HoldCountdown.tsx": {
+    "sha256": "e1fc72922dbfbd59beaeb80a5ebe1eba1b2128da712828545b0418ea98957da9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-TYPES.md",
+    "purpose": "Sisa waktu pemesanan berdasarkan batas absolut"
+  },
+  "mobile/src/api/auth.service.ts": {
+    "sha256": "3d13e2a74223314ed2a39b761311ce2f53be77023bde3bf0c1ef771fc899464e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Login, registrasi, identitas, sesi dan pemulihan akun"
+  },
+  "mobile/src/api/avatar.service.ts": {
+    "sha256": "7769cc42828d6146f02cb1023cf9ced2c832e185dbf2059bec76a00d61c5dd53",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Baca, unggah dan hapus avatar"
+  },
+  "mobile/src/api/identity-verification.service.ts": {
+    "sha256": "f08b23bd41caf255040f5cf39eba49c29e828e55f06f776681fefe7f5cffd089",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Status identitas dan pembuatan sesi Didit"
+  },
+  "mobile/src/api/patient.service.ts": {
+    "sha256": "4d0a923978d89e7761d0f3593200eef2aaa48ec46670043bda99813952a5ab1a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Profil pasien, konteks dan hasil konsultasi"
+  },
+  "mobile/src/api/practitioner.service.ts": {
+    "sha256": "a24d83d11aab5142b05993661426aea99e66170d11b0305260044edc5d1b3150",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Profil praktisi, direktori, kompetensi dan jadwal"
+  },
+  "mobile/src/api/community.service.ts": {
+    "sha256": "0929d676bf6108e6eb6b65e0748b2c8138dc54c73b132c7189fa8dc4b6c41b54",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Daftar, balasan dan perubahan posting"
+  },
+  "mobile/src/api/client.ts": {
+    "sha256": "7b0e7f7017c981060185be3b2ea7aa17b21fa82cdde047d66a7e75bc6356e3ae",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "HTTP, penyimpanan sesi, pembaruan sesi dan kegagalan jaringan"
+  },
+  "mobile/src/api/response.ts": {
+    "sha256": "83fd3272c27504afd7dd128332220d3d88f4d351abab95ee375693075a7c3386",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Validasi respons, koleksi, paginasi dan parameter"
+  },
+  "mobile/src/api/index.ts": {
+    "sha256": "020f372b7bdcee1d2ebd9edfaffeff750178c4bc38f0e3e30b5d0e4895a92818",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-API-ACCOUNT.md",
+    "purpose": "Ekspor modul API"
+  },
+  "mobile/src/api/care-episode.service.ts": {
+    "sha256": "253a7a23f64b46784ea627a6c0bd46648ca757c4c93f49fd62689e79f9162ce4",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Daftar, detail dan penutupan episode"
+  },
+  "mobile/src/api/careplan.service.ts": {
+    "sha256": "be48ef1165db8dee2a5adf314d28ffc55866c5a71c74bafc5541925993e6851d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Pemetaan dan pembuatan rencana perawatan"
+  },
+  "mobile/src/api/cdss.service.ts": {
+    "sha256": "aad08c9cb61c8749f2ffd03fd4601b30771d460b6ddeeea54fe30fd3773b779e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Evaluasi dan penanganan peringatan klinis"
+  },
+  "mobile/src/api/consultation.service.ts": {
+    "sha256": "92f5eccbe20e2506b8dcae63d5f5d00ced7d5b45674d4757c63d2280b1760a64",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Sesi, pesan, asesmen, diagnosis dan hasil"
+  },
+  "mobile/src/api/diagnosis-codes.service.ts": {
+    "sha256": "41819714db1373d232e1e1804d1fb0d702729ba4d0ce5ff6e21840170e711a69",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Pencarian kode diagnosis"
+  },
+  "mobile/src/api/notes.service.ts": {
+    "sha256": "58e3ac7dd02a8c5e38e92cf41ca77302aa1c4883b0894af1b405347c3d4f47b5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Catatan teks dan SOAP serta finalisasi"
+  },
+  "mobile/src/api/prescription.service.ts": {
+    "sha256": "5eee8c79748bac398362b61e26eaee280b1fce895acce21386eb8715ba6bc4e4",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Resep, rujukan, fasilitas dan saran obat"
+  },
+  "mobile/src/features/session-results/clinicalNote.ts": {
+    "sha256": "232ce135ac952dc7d34da362c26c9af7fe8687a7e34f96796e05ace22c1c3e7a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Rekonsiliasi dan finalisasi SOAP"
+  },
+  "mobile/src/features/session-results/diagnosis.ts": {
+    "sha256": "13d6b3c1cdef4bc7845550c40874dc0e136dc0cceef8f5d21547b1448aa8d798",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Pemilihan operasi simpan diagnosis"
+  },
+  "mobile/src/features/session-results/publication.ts": {
+    "sha256": "7f7a848f8720d0a0c54bcf24da429604c67e925c7d04085aaec66dcceec68a33",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-CLINICAL.md",
+    "purpose": "Validasi saran dan verifikasi publikasi"
+  },
+  "mobile/src/api/followup.service.ts": {
+    "sha256": "65fdf5dde38ee1c71437b752337ab2d6c9a9dfbf1904493b8dee8f58000b2ab8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Rekomendasi, slot, pemesanan dan pelepasan"
+  },
+  "mobile/src/api/matching.service.ts": {
+    "sha256": "fdc2229aa26a54cd0a7f411f3b291615358e5531f3844f52096e10dddbfb0c00",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Antrean, penawaran, klaim dan konteks sesi"
+  },
+  "mobile/src/api/payment.service.ts": {
+    "sha256": "c0509aa7c9344d221fb6f0a8dbe85b8d0c34478bfbf80946a586fdb888223133",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Katalog, tagihan, transaksi, BPJS, invoice dan rating"
+  },
+  "mobile/src/api/payout.service.ts": {
+    "sha256": "45f952fcad12568206d33486aa5866e3c016f1c3bcb9d2fd0747c80ce3d0b23d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Rekening, pajak, pendapatan dan laporan praktisi"
+  },
+  "mobile/src/api/psychometrics.service.ts": {
+    "sha256": "3b09b6a5c01429c87703e7d78a95b7637ff1d5df8118f7118d84c8c49428a163",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Instrumen, penilaian dan asesmen personal"
+  },
+  "mobile/src/api/refund.service.ts": {
+    "sha256": "051d7d9040dc6978400edcf0117b3239b4f81d309e97cd8e591c7e42de9440c7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Pengajuan, tujuan dan status refund"
+  },
+  "mobile/src/api/triage.service.ts": {
+    "sha256": "e9aef58adccb32b4e61eee24cc910790912a4836f7a85762f3ba55f548f37ba7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Pengiriman triase, antrean dan riwayat"
+  },
+  "mobile/src/features/follow-up/contracts.ts": {
+    "sha256": "b24648ea0638f01f334bc08f60c0ecd4611f7ec1a5249c3fe6e71db83167aae8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-API-PAYMENT.md",
+    "purpose": "Validasi rekomendasi, booking dan konversi zona waktu"
+  },
+  "mobile/src/clinical/activeConsultation.ts": {
+    "sha256": "e496771de2f03327ef7aed6a38094253a7fcfab38ba347c603a04a6deb9920e9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Validasi konteks sesi dan klasifikasi riwayat"
+  },
+  "mobile/src/clinical/assessment.ts": {
+    "sha256": "de9867f500911920327d57eb20bc23b83d6e1ad6a8ccb2fea484493f34ae71d7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Validasi struktur hasil triase"
+  },
+  "mobile/src/features/payment/hooks/usePaymentPolling.ts": {
+    "sha256": "075b48c02f23f19673a2638bf8b2b34081c50a91709b8c5584525047284c142d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Pemeriksaan status pembayaran dengan jeda bertahap"
+  },
+  "mobile/src/providers/AuthProvider.tsx": {
+    "sha256": "ebf88c36f77a3f4ffda8ce16a0e7015f02e69bc9dcaa299b7f808200ad823937",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Pemulihan sesi dan pembersihan akun"
+  },
+  "mobile/src/providers/QueryProvider.tsx": {
+    "sha256": "d3680729fa63d349eac42e7faf7e68ace4056d5edd9ef1aee36efdc9f7ec7f30",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Koneksi, fokus, cache dan kebijakan percobaan ulang"
+  },
+  "mobile/src/hooks/useAuth.ts": {
+    "sha256": "06f86df07ed268008d62fbc59f9745cdda4d3717ded2f1b7eaa62399227e239e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Pemetaan pengguna dan peran ke beranda"
+  },
+  "mobile/src/hooks/useDebounce.ts": {
+    "sha256": "4db097b9c6ebf0efe7b32c964b70d27bc9fdcbd92f4b82fff1cc220982a625e4",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Menunda penerapan nilai dan membersihkan timer"
+  },
+  "mobile/src/hooks/useApiQueries.ts": {
+    "sha256": "379fceea47e209cb02e1cb1388524d5a873a25b128a2dc909871f0c1fd8612f1",
+    "decision": "Migrasikan impor bertahap",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Ekspor ulang hook domain"
+  },
+  "mobile/src/hooks/index.ts": {
+    "sha256": "ee73670e08dfca7933bb802e49f48a731353ffcc985d0064567608b901bbca16",
+    "decision": "Migrasikan impor bertahap",
+    "evidence": "AUDIT-PROVIDERS.md",
+    "purpose": "Ekspor gabungan query dan debounce"
+  },
+  "mobile/src/services/chat-socket.ts": {
+    "sha256": "ee082d34dc5a19ec7ef4c5a4d2a8155ea92dd07b721709ebbf75b60eb0f58a72",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Koneksi chat, keanggotaan ruang, pesan dan sinyal WebRTC"
+  },
+  "mobile/src/services/didit-kyc.ts": {
+    "sha256": "ad1a0ab884a7ddc734c38749fda9eb0e6712591ccd8d0ddd77e13d9425546752",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Verifikasi Didit native dan pengalihan ke browser"
+  },
+  "mobile/src/services/practitioner-presence-socket.ts": {
+    "sha256": "f17f26b44c94d6f99fbe6a15dd321c4f9bb17b624d9fd367194bdc23d716b832",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Koneksi kehadiran praktisi"
+  },
+  "mobile/src/services/socket-url.ts": {
+    "sha256": "a3b68bc0d6187a4bed8dcb8b6ce76e7d0c57233d9c93d8493cfa6a8e77517e1e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Penentuan alamat dan jalur Socket.IO"
+  },
+  "mobile/src/services/war-room-socket.ts": {
+    "sha256": "17f4e6723ec0b8822d0796dc443c00ca6d56138caec60322f729a0afe58a7450",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Distribusi peristiwa matching"
+  },
+  "mobile/src/config/capabilities.ts": {
+    "sha256": "c47c9e8b8b947820460f11fff5e155c03ca398c76dcd14f305b3e58c9b28d8c0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Status ketersediaan fitur dan pesan kegagalan"
+  },
+  "mobile/src/config/security.ts": {
+    "sha256": "635c04594b821ef35bbae2ae3435fe77b05926de59753343f8a7e9d7e01166a1",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Katalog kebijakan domain dan pesan gangguan jaringan"
+  },
+  "mobile/src/theme/colors.ts": {
+    "sha256": "bcd4a7ec7cfec219b048dd8e2b8adcc5a47657fd43aa6dba4e3e9d7ce9ec9ec7",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Palet merek, status, dan kompatibilitas tema"
+  },
+  "mobile/src/constants/clinical.ts": {
+    "sha256": "d3894567f680a5ffddd66c03faebbcbedb0814e39e1196b181b852d3ad586439",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Pilihan kode diagnosis, tingkat, spesialisasi dan gelar"
+  },
+  "mobile/src/constants/enums.ts": {
+    "sha256": "a1d772c8aa7d8f1a23701643d2c64e3d29e92b4110c4fb08c38720b072bb93f5",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Tipe praktisi, peran dan validasi status sesi"
+  },
+  "mobile/src/constants/index.ts": {
+    "sha256": "04c0e62e88fbacfb65b276835d6b56bbe607b2b215c007d11e54585515876588",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Ekspor rute, konstanta klinis dan enumerasi"
+  },
+  "mobile/src/constants/routes.ts": {
+    "sha256": "360694622fb590594374ddefec432e0c02c524303276fdd074f038a30c3c9b6a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-REALTIME.md",
+    "purpose": "Jalur Expo Router menurut peran"
+  },
+  "mobile/src/utils/action-error-message.ts": {
+    "sha256": "9c45213e2711cfed34cebc0a228e9b496b1b052db2a18f82926b88d43c6d317d",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Pesan kegagalan aksi yang ramah pengguna"
+  },
+  "mobile/src/utils/base64.ts": {
+    "sha256": "1010fc375f0a8ae873c922f03e483aabfac95a6a47252317a2f0e5cef10397a3",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Dekode base64url dan UTF-8 lintas platform"
+  },
+  "mobile/src/utils/diagnosis-draft.ts": {
+    "sha256": "c732a9777c35509c6f3e2573d2cd1608e727939943aa89c20e5ea0dbfcda1ca5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Antrean simpan, pemulihan dan pembersihan draf klinis"
+  },
+  "mobile/src/utils/format.ts": {
+    "sha256": "beb39dfcf379ec77ea489c949683f5999242defddb83bf4d24ddde378fb587c2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Rupiah, inisial dan waktu pesan"
+  },
+  "mobile/src/utils/haptics.ts": {
+    "sha256": "40b75f95458f63a2993568ef9e0dba66adbb7df645daaaba70afacd7bf7dc74f",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Umpan balik getar perangkat"
+  },
+  "mobile/src/utils/index.ts": {
+    "sha256": "a2427d67c6dffa0263c0b8d73cdd1e460215d8078f7eda152b67fb192c6154f6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Ekspor getaran, navigasi dan format"
+  },
+  "mobile/src/utils/jwt.ts": {
+    "sha256": "ead238ebc43b3fd7017b5ece9a7c3283b23d83635c0cb713a4be412648888ec3",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Pembacaan klaim akun dan waktu kedaluwarsa"
+  },
+  "mobile/src/utils/matching-allocation.ts": {
+    "sha256": "69e673e392ebe66667b0f84382c6c4d3cc336da96aa68e34a729aa96e53ac97b",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Resolusi sesi pasien dan praktisi dari tiket"
+  },
+  "mobile/src/utils/money-input.ts": {
+    "sha256": "a51c57494c3ad6c0ea7d4f9d134ca7beb6f05e0dc1adffe3b4d3f21d724ae4da",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Pembacaan input nominal dan batas nilai"
+  },
+  "mobile/src/utils/navigation.ts": {
+    "sha256": "19b783f423a7cb4e634e20d51e32b55a8d670008faa23ce98a779af371d0a6c0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Kembali dari rute langsung atau riwayat"
+  },
+  "mobile/src/utils/payment-errors.ts": {
+    "sha256": "e6e0eff5ba3ec3fa7ec00ef32fbbc6ce4106d073fa4c5988369ae4372001cc09",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Deteksi tagihan kedaluwarsa dari pesan"
+  },
+  "mobile/src/utils/payment-route.ts": {
+    "sha256": "10d2569697aa5b4e19f1c96336d45cd2dda7538ad066e688133e4111c9d16110",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Pemetaan parameter layar pembayaran"
+  },
+  "mobile/src/utils/payment-simulation.ts": {
+    "sha256": "5bef4357c4f3b76a383d12e6448e1a4e7068bac96dfbf11ec2dcc76d6e7e1754",
+    "decision": "Pindahkan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Katalog, instruksi dan hasil transaksi simulasi"
+  },
+  "mobile/src/utils/payment-url.ts": {
+    "sha256": "26423dabb29448bde7aaafc28c36834910212286145330dcb28f31525f1e983a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Penyaringan tautan checkout Duitku"
+  },
+  "mobile/src/utils/platformAlert.ts": {
+    "sha256": "a653a1db548c2b94a418378f637c1ec2dbf248fe770598be954e4a006a78012d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Dialog dan aksi lintas platform"
+  },
+  "mobile/src/utils/practitioner-session.ts": {
+    "sha256": "5d5f1092ecded816fa80e258977dbe53e0e47818c3f4fb2fdfa801a27499eca9",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Status hasil, durasi, daftar sesi dan keputusan klinis"
+  },
+  "mobile/src/utils/profile-name.ts": {
+    "sha256": "8d2e9008aafd8a83b2770d878a6f0cb4233a2d467b38844204fbadcbb7c99f28",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Nama profil sementara dan status verifikasi"
+  },
+  "mobile/src/utils/qr-code.ts": {
+    "sha256": "be641b9c59e1575b6fc81abd249b00532eaefff6506a737bee988a042c67ab2c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Deteksi URI dan matriks SVG QR"
+  },
+  "mobile/src/utils/server-value.ts": {
+    "sha256": "f61fb978d102f6e19883cd361ce10c838201a405db19e41517a6dd2d89841dc3",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Representasi nilai kosong dari server"
+  },
+  "mobile/src/utils/storage.native.ts": {
+    "sha256": "807fa47efa3aa58c51cd42a53aa3bb82f5a462a142d6cc0f882a44cdd3a44b52",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Penyimpanan native melalui Expo SecureStore"
+  },
+  "mobile/src/utils/storage.ts": {
+    "sha256": "f6d92c438ab23778d435b6ae2d5110dd64a000cf8dd8d348e279d82951f41dda",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Penyimpanan sementara web dan pengujian"
+  },
+  "mobile/src/utils/validation.ts": {
+    "sha256": "9dbbb571672850b79899b5f9cae36d7a19ce4fefc3e0725a55414c68deb32ba5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-UTILS.md",
+    "purpose": "Validasi formulir akun dan registrasi praktisi"
+  },
+  "mobile/src/hooks/queries/auth.ts": {
+    "sha256": "a36c6e9becf2cdc1f768212ba3b860c1c5ebf60ec12c70bfa7316e3cfd313074",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Masuk, pendaftaran, OTP dan pemulihan akun"
+  },
+  "mobile/src/hooks/queries/avatar.ts": {
+    "sha256": "56aa0d788d21889fb0dcdfb334b7d972e4d9096a290054f464a7c0c21668ea1e",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Avatar akun aktif"
+  },
+  "mobile/src/hooks/queries/careplan.ts": {
+    "sha256": "705cfa9d7d317dbcc34aa00ef21444e3679c20d5d9307dd58390477245d3de0a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Baca dan buat rencana perawatan"
+  },
+  "mobile/src/hooks/queries/cdss.ts": {
+    "sha256": "1354aae47e6e2a99b9abc2b94ce53eb6c85b8f2caecb6caaf2fa2ba14b6c2206",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Peringatan per pasien"
+  },
+  "mobile/src/hooks/queries/chat.ts": {
+    "sha256": "b80fe68a94d5a221e982efb8ee037111dc70c3f4b2101b579368e60c30e5ce55",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Sinkronisasi pesan dan pengiriman"
+  },
+  "mobile/src/hooks/queries/community.ts": {
+    "sha256": "eb8ef5d018ec5b3b1568929489a0d50f7a055c57fe4499b40c5d8fb707385cc4",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Postingan dan balasan komunitas"
+  },
+  "mobile/src/hooks/queries/consultation.ts": {
+    "sha256": "27803e93f42ba96e5fe2fc1fda63a419016a1c112c13f3822c3d2594bd05146d",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Siklus sesi, asesmen, diagnosis dan hasil"
+  },
+  "mobile/src/hooks/queries/diagnosis-codes.ts": {
+    "sha256": "b45c0aa3b2ffeab1b40f99baa4f362022331cf5771bc5db5f8017290cd9d3cc3",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Katalog kode diagnosis"
+  },
+  "mobile/src/hooks/queries/engagement.ts": {
+    "sha256": "c499e4e74fdc8c89003a0edd5be489f1e716849bf783582b6dfdeee0460ba52c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Ulasan sesi dan rujukan"
+  },
+  "mobile/src/hooks/queries/followup.ts": {
+    "sha256": "b674ef680f4f1b4a6ed603f405800b45a47e6116a8ab061c0292c780fb6ed51c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Rekomendasi dan slot lanjutan"
+  },
+  "mobile/src/hooks/queries/identity-verification.ts": {
+    "sha256": "82492caabe88c98de4e7b29e214b5203f7d73e062487ffb11b53e6b35ae619a7",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Verifikasi akun dan praktisi"
+  },
+  "mobile/src/hooks/queries/notes.ts": {
+    "sha256": "f4aea0f630fe71fd65cd17c82215050b94fe0aac50401b63a4ed918d2654bb10",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Catatan dan finalisasi SOAP"
+  },
+  "mobile/src/hooks/queries/patient.ts": {
+    "sha256": "f776807f43c7f87c122dc3cd56cd8b852ede0d6c7e74f6c1591cc41d96732843",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Profil, daftar hasil dan detail pasien"
+  },
+  "mobile/src/hooks/queries/payment.ts": {
+    "sha256": "0b8983cb367af0dd469c449552ffe12f314a088b16e4c91abdd5cfb328cc88be",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Tagihan, metode, invoice, BPJS dan pembayaran"
+  },
+  "mobile/src/hooks/queries/payout.ts": {
+    "sha256": "0bd4ceec5cc3a714951e342418de82d1bbf63aaed8681650b94bc6e8bd3d08a2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Rekening, pendapatan, pajak dan laporan"
+  },
+  "mobile/src/hooks/queries/practitioner.ts": {
+    "sha256": "a67806e4eba1488df52dc217dc273bd36390d22bb68184d1dbc1c706d003b1fa",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Direktori, ketersediaan dan kompetensi"
+  },
+  "mobile/src/hooks/queries/prefetch.ts": {
+    "sha256": "e1a5b9904cc907f8d9e0ec2efd75b9190b8e7ada63fad3d15e076c70af18ccea",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Pemuatan awal praktisi"
+  },
+  "mobile/src/hooks/queries/prescription.ts": {
+    "sha256": "07618b959e1c388ffc72c8e26d1b24bd4343f33482d7f522a80c6e01b5795476",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Fasilitas rujukan terdekat"
+  },
+  "mobile/src/hooks/queries/psychometrics.ts": {
+    "sha256": "3c1d02a306545fa31069fe75805d0b0ae4d2ab246cb2d7953bba0b172f2f6923",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Instrumen dan asesmen personal"
+  },
+  "mobile/src/hooks/queries/refund.ts": {
+    "sha256": "1733a545340aff43e83297f88bc222dcb62132825c7ec6ee6ff1142023cda309",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Pengajuan dan detail pengembalian dana"
+  },
+  "mobile/src/hooks/queries/shared.ts": {
+    "sha256": "b39d6ffae1f4c676f3aa7ad7fce25efcb4e685e01fac41bbee5b70f3b65d30e3",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Paginasi, sinyal pembatalan dan interval"
+  },
+  "mobile/src/hooks/queries/triage.ts": {
+    "sha256": "3f847770a15965b276d4253bc031862c8cf640797df8d725261b9aae31f2882e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Ruang tunggu, triase, penawaran dan klaim"
+  },
+  "mobile/src/hooks/useQueryKeys.ts": {
+    "sha256": "553061f4c8f237dd321ceb2efa09ef169123bf1c504f141c62a585ae99f5b850",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-QUERY.md",
+    "purpose": "Pembuatan kunci cache lintas fitur"
+  },
+  ".gitattributes": {
+    "sha256": "a702c9e06022e324b73861e1c75f8d34c99acddd4ddd13a6c652e9fcad4968d7",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .gitattributes"
+  },
+  ".github/workflows/android-staging.yml": {
+    "sha256": "cc8189ee61b7aaf9e3a6c4ce22616dd0112e7c8f9ab2ce1b29a5f894cd948bdd",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "workflow android-staging"
+  },
+  ".github/workflows/mobile-quality.yml": {
+    "sha256": "fff2c8855919b692f6ceacdec32d4fa1f63c25c43cdc1822b0264072ac7f268f",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "workflow mobile-quality"
+  },
+  ".gitignore": {
+    "sha256": "c1cff449eb90f1446567cd5888dc23b004fd99f2b842a0debf2a88f698df0cd9",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .gitignore"
+  },
+  "mobile/.env.example": {
+    "sha256": "a57cf2792ae2ee6364a5fdbc0a60cd8b06e07a072f2db3e3003657136da6ff84",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .env"
+  },
+  "mobile/.gitignore": {
+    "sha256": "89cb1589918dcb0a07ec523196caf7386bf02eaef8e68858f8a5235d11f5fec3",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .gitignore"
+  },
+  "mobile/.maestro/flows/patient-onboarding-triage.yaml": {
+    "sha256": "614f98dff719d081df8227970981254a5c7114aa62154f711fb9cdd1ea353fe2",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "Maestro patient-onboarding-triage"
+  },
+  "mobile/.maestro/flows/practitioner-consultation.yaml": {
+    "sha256": "474459f03e360b2bc14bb55b8305f46e15dd11af0527a277d56150d9ce11182a",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "Maestro practitioner-consultation"
+  },
+  "mobile/.maestro/flows/seraphany-live-e2e.yaml": {
+    "sha256": "fca7e6a55ad8d4daa59e2e435fc2c6a5125da220b805f90858202675cfd142de",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "Maestro seraphany-live-e2e"
+  },
+  "mobile/.npmrc": {
+    "sha256": "e881624557ea94660e23de8aec2de75c7b134ae5fa01f8324420514fa04b4fae",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .npmrc"
+  },
+  "mobile/.prettierignore": {
+    "sha256": "fe0311e8a8dc560fdad6456127e0e25c7d161c2159e49ea252ca7c55dd4d7ef6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration .prettierignore"
+  },
+  "mobile/app.json": {
+    "sha256": "063a46ef84782b647a101354e776fc13357cc833f145a88139f8def2d5160bc9",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration app"
+  },
+  "mobile/babel.config.js": {
+    "sha256": "bfab7dc5cc4cde2199ae2e7f999b4a9a708d6e30c75a24648723d67d4e9def3a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration babel.config"
+  },
+  "mobile/eas.json": {
+    "sha256": "92ae1fa10047808e10ca4cdbeac160759f4da0cf754c8361ea56ef62ff23a4a6",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration eas"
+  },
+  "mobile/global.css": {
+    "sha256": "0457a36dff8c5a2813b1c49022f6fd073765b6959685b8cdee0bde791f039510",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration global"
+  },
+  "mobile/gluestack-ui.config.json": {
+    "sha256": "375c9062750facac6a58bc7b715a17345b59fac1dd2a9c606a36ff42a4b6aa0e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration gluestack-ui.config"
+  },
+  "mobile/jest.config.js": {
+    "sha256": "4bf4284d4060abbf02066a59605a92dfcac1d4653d55a723776c430a3d5e97f5",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration jest.config"
+  },
+  "mobile/jest.setup.ts": {
+    "sha256": "2298f8029db9d1a34f6050c6d57e8b13de5fbd00ba0cf55b49ea3eb380c8818e",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration jest.setup"
+  },
+  "mobile/knip.json": {
+    "sha256": "0c8162061cc54bc13ddc7433d2aa2c579ddd0909c0173ae79f2ffa10316bfc65",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration knip"
+  },
+  "mobile/metro.config.js": {
+    "sha256": "69aacbefc5362ed04e197c22e859fdfa3b450f020b2f0e02f7186828d9299ea1",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration metro.config"
+  },
+  "mobile/nativewind-env.d.ts": {
+    "sha256": "ba93dc3eac6e58df36919fd4905c4cf02cae566cbb7849c3e3de3451f8ac28ff",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration nativewind-env.d"
+  },
+  "mobile/network_security_config.xml": {
+    "sha256": "52ccaebf98b54e227340776c735ee5027d2bfc549e6a66ef1454b2329939cc2c",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration network_security_config"
+  },
+  "mobile/package.json": {
+    "sha256": "493d6b44e68f8f26958016318fe9d02f4d325e272f425df0d28429818fde4be6",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration package"
+  },
+  "mobile/plugins/withKotlin21Compat.js": {
+    "sha256": "70a9ee3d41cc8ca5ff28ab7b242163555545ceb4ae12170ff2cf4d93734cb6f3",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "Expo plugin withKotlin21Compat"
+  },
+  "mobile/plugins/withSslPinning.js": {
+    "sha256": "a645f06e0c6e9a77f714aaf37273e0c35d0ad361fd303850dea9127af1bd3c59",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "Expo plugin withSslPinning"
+  },
+  "mobile/scripts/audit-navigation.cjs": {
+    "sha256": "e78173c865b6c6d5944d25c8fc1ed7a0bc90b9ee19a73d6958a1e559976d2c7b",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "script audit-navigation"
+  },
+  "mobile/scripts/contract-audit.ts": {
+    "sha256": "d51c483899eca34d51d02024dd52fe862939942f8804b288e139b6b68b234598",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "script contract-audit"
+  },
+  "mobile/scripts/source-inventory.cjs": {
+    "sha256": "b2be32104335baf7ba4b14aeae68b6af84a9b37f0536fd7fed0075ccf750d14f",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "script source-inventory"
+  },
+  "mobile/scripts/test-services.ts": {
+    "sha256": "30eb4475c938669b296522db4fa5be97c58da42c4911b984e377f45c562550d7",
+    "decision": "Pensiunkan dari QA",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "script test-services"
+  },
+  "mobile/scripts/verify-inventory.py": {
+    "sha256": "67849ee44fce9302e262264ca37d4c22a62a1b7669b3d8781760007808a8c33a",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "script verify-inventory"
+  },
+  "mobile/tailwind.config.js": {
+    "sha256": "6c4ce828a24dfe7b02651a5fed7075c548f88722af34e22f9ccfa95232fd6f86",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration tailwind.config"
+  },
+  "mobile/tsconfig.json": {
+    "sha256": "8caeff8c8309341c6ef7e13cc137e8dc0c5b20b0fe8dbbf1ff9971a43a9ed0e3",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-CONFIG.md",
+    "purpose": "project configuration tsconfig"
+  },
+  "mobile/__tests__/27-staging-qa-fixes.test.ts": {
+    "sha256": "73470cb3606e51f4d925265009cfa04449d1519f2d586800fd429908f8a340f2",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/28-practitioner-state-ux-fixes.test.tsx": {
+    "sha256": "6cc47601085f3088d32f8936254dfffe366d6a054dea597f045a488b5a51cc31",
+    "decision": "Perbaiki dan pisahkan",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/29-diagnosis-publication-retry.test.tsx": {
+    "sha256": "3fb544e876df0359637ca845054c502a01f91619dd9a58c40f401c26606b33a2",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/30-session-note-recovery.test.ts": {
+    "sha256": "f24ab1c1b2b2063286d046704f335b6ab64865f39f51e1aa2b6bce07a5398ee5",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/31-matching-allocation.test.ts": {
+    "sha256": "bb541003c4b5a31b9ecb2d41bf70e28a60e1cebb1c9fa0faa04d85610023017f",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/32-follow-up.test.ts": {
+    "sha256": "eb9b8c5726ff57aed7d6385dfb5942e351f6c06c8af6d931a5c9229e7dedebb7",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/unit/publication.test.ts": {
+    "sha256": "25be4839de27b0e7e4304cc8c33483e7ede4e063c99201da21b3063717ff794b",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/unit/clinicalNote.test.ts": {
+    "sha256": "de1fbddcb8254853441867659625c7cef5c9c8e67ff9e0ec2cbf9b7d9edcb561",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/scripts/audit-tests.cjs": {
+    "sha256": "22773ce5892ff8d44ae6d9a9ce6d3a8dfc1e8160dec3579a1cb14f61310b2819",
+    "decision": "Pertahankan dan perluas",
+    "evidence": "TEST-AUDIT.md"
+  },
+  "mobile/__tests__/01-seraphany-api-contracts.test.ts": {
+    "sha256": "cc1e30d749a4fc92268a3dfb1f239bd5040f9bafabeb87e36db59047f68e9dae",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Kontrak HTTP, sesi, profil, triase, komunitas dan booking (28 kasus)"
+  },
+  "mobile/__tests__/02-didit-kyc-sdk.test.ts": {
+    "sha256": "fbd496e34e2c3b0389bc6ec9cd8f80be3954e415eea3c88656dc8415d1bf1958",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Didit native dan browser (8 kasus)"
+  },
+  "mobile/__tests__/03-seraphany-routes-parity.test.ts": {
+    "sha256": "7f46676979d5eda6a91b15ee7eea7c70e459fbc4d624e9e61027983d6ece8035",
+    "decision": "Pertahankan",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Integritas daftar rute dan layout (5 kasus)"
+  },
+  "mobile/__tests__/04-seraphany-clinical-domain.test.ts": {
+    "sha256": "2e722e0b6def1f01d455c4f8b7f47c7995a6dcb9a59befbcd0f020419751cf77",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Kapabilitas, riwayat, status dan asesmen (16 kasus)"
+  },
+  "mobile/__tests__/05-seraphany-brand-typography.test.ts": {
+    "sha256": "48e4285ed4fd217304d43281ad53ae871879d4a4a9556e710c5e339d020355f0",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Warna, manifest dan pemeriksaan teks (9 kasus)"
+  },
+  "mobile/__tests__/06-seraphany-utils.test.ts": {
+    "sha256": "3265b50665a1a40cd8c8d283229cf27dfd05600f8bbefd3033292e29ab41d893",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Rupiah, nama, waktu dan pemformatan data sesi (17 kasus)"
+  },
+  "mobile/__tests__/07-ssl-spki-pinning.test.ts": {
+    "sha256": "6541954937390d89672f18cccc69118d0ecfa5816c1d597e13034e1c80fe52d8",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Konfigurasi jaringan dan penanganan pesan (12 kasus)"
+  },
+  "mobile/__tests__/08-duitku-checkout-and-billing.test.ts": {
+    "sha256": "5b708f2d2d6df5541defeb5ad62d588a4b345d0c2f41d2a372fb4a7797807d76",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Metode Duitku, tagihan dan checkout (9 kasus)"
+  },
+  "mobile/__tests__/09-refund-case-lifecycle.test.ts": {
+    "sha256": "d08916f96ff1b687f11584f62639566a549c6acf55edd08a376e5cdd7922324d",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Tujuan, pengajuan dan pelacakan refund (9 kasus)"
+  },
+  "mobile/__tests__/10-practitioner-payout-bank.test.ts": {
+    "sha256": "eefabfd30ea60e2f80d09b28e5b2f89060f517035aa960be6800ced6333c7e63",
+    "decision": "Perbaiki",
+    "evidence": "AUDIT-TEST-01.md",
+    "purpose": "Rekening pencairan praktisi dan validasi (10 kasus)"
+  },
+  "mobile/__tests__/11-auth-flow-and-password-reset.test.ts": {
+    "sha256": "0f1f6d489b6f2bca52d7c77a4411743092e13dc2b5ec6c2072f12fd89b99b685",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "OTP, pendaftaran, sandi dan navigasi (22 kasus)"
+  },
+  "mobile/__tests__/12-triage-intake-and-review-flow.test.ts": {
+    "sha256": "136492d0266d104a0f62edefc29eb0c07ee6103ae43af72e6459cc6a77bc3853",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Triase, tinjauan dan jalur bantuan (8 kasus)"
+  },
+  "mobile/__tests__/13-payment-and-invoice-flow.test.ts": {
+    "sha256": "25193b7bc11ddd00923b9679f7e229b98fe367cb7cfb454e9f88c374707b7c1f",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Metode bayar, instruksi dan invoice (13 kasus)"
+  },
+  "mobile/__tests__/14-consultation-chat-and-in-session-assessment.test.ts": {
+    "sha256": "5416047c999508272b1c9eddf30c3e52051ae4b800617f6ab77ae3f7e1132dab",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Chat, asesmen, overtime dan hasil (13 kasus)"
+  },
+  "mobile/__tests__/15-follow-up-care-plan-and-schedule.test.ts": {
+    "sha256": "18a36f83275e963579265e45d9466b533ac72a442b7330f7791cc603831062ad",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Pemilihan jadwal dan rekomendasi (11 kasus)"
+  },
+  "mobile/__tests__/16-session-history-schedule-and-refund-flow.test.ts": {
+    "sha256": "34dc823869ec1680ff3a12f775d0839752582bc9a0749f746b8f4472b5eea1c4",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Riwayat, penjadwalan ulang dan refund (28 kasus)"
+  },
+  "mobile/__tests__/17-community-feed-and-interactive-discussion-flow.test.ts": {
+    "sha256": "f26835e10d4f16c97286c6c60aed95830bb50ef8b70eb01b32c1431bb55e344a",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Feed, posting, balasan dan bantuan (36 kasus)"
+  },
+  "mobile/__tests__/18-self-screening-and-mood-tracking-flow.test.ts": {
+    "sha256": "44ed5309bfa60d8ef891740c3a8cb73932d1c6bad137cae4422e5e9a6c702de6",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Katalog, pengisian dan hasil skrining (16 kasus)"
+  },
+  "mobile/__tests__/19-notifications-and-help-center-flow.test.ts": {
+    "sha256": "35c71f94a2d955d7304e50eed0ad310ad0e5b47dff9c0c27ffc6f5090dcb745c",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Notifikasi, preferensi dan pusat bantuan (12 kasus)"
+  },
+  "mobile/__tests__/20-patient-account-and-security-flow.test.ts": {
+    "sha256": "21516653b50389af9d5e915bc7e3cb8bd9ffd960b0c726fc7bcba39e77bb1d33",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-11.md",
+    "purpose": "Profil, verifikasi identitas dan pengaturan akun (18 kasus)"
+  },
+  "mobile/__tests__/21-practitioner-war-room-and-matching-flow.test.ts": {
+    "sha256": "1c7b05d00d19d57a65fdc334f4ab5f24e89b70d9e9d62a6501b9179876f4332e",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Beranda, War Room dan matching (17 kasus)"
+  },
+  "mobile/__tests__/22-practitioner-consultation-session-flow.test.ts": {
+    "sha256": "915651c7aa662871829d8a03cad026c60020b410667090b924d5e66354663322",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Ruang sesi dan catatan (11 kasus)"
+  },
+  "mobile/__tests__/23-practitioner-diagnosis-and-care-plan-flow.test.ts": {
+    "sha256": "132714bc300dc97ddf0788f886b97d5004cbbe783ca53486a725ba5a73e26b36",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Diagnosis dan rencana perawatan (7 kasus)"
+  },
+  "mobile/__tests__/24-practitioner-payout-and-tax-flow.test.ts": {
+    "sha256": "22f2e6ceed5c36367548f4aba6b932ad6f3d47762f2410c1862b39440a664a6a",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Pendapatan, pajak dan rekening (8 kasus)"
+  },
+  "mobile/__tests__/25-practitioner-profile-and-schedule-flow.test.ts": {
+    "sha256": "0ebc2e6388fc39a6e0ebb125f6353c243b8227ff1322af9186d2d6038b92fe36",
+    "decision": "Tulis ulang",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Profil dan jam praktik (9 kasus)"
+  },
+  "mobile/__tests__/26-linear-contracts-and-realtime-chat.test.ts": {
+    "sha256": "d66486815e04def8632d3c95ac1bb4604484b306f71f033cfc166369b3e1510d",
+    "decision": "Pecah dan perbaiki",
+    "evidence": "AUDIT-TEST-21.md",
+    "purpose": "Kontrak layanan, peran, pembayaran dan pesan (24 kasus)"
+  }
+}

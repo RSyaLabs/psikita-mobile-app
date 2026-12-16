@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useState, useEffect } from "react";
+import { Alert, BackHandler } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box, Button, ButtonText, Spinner, Text } from "@/components/ui";
 import {
@@ -23,8 +23,7 @@ import { PostDto } from "@/api/community.service";
 export default function CommunityDetailScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ id?: string; step?: string; guest?: string }>();
-  const isGuest = params.guest === "true";
+  const params = useLocalSearchParams<{ id?: string; step?: string }>();
   const postId = params.id || "";
 
   const [currentMode, setCurrentMode] = useState<"detail" | "edit">(
@@ -44,22 +43,30 @@ export default function CommunityDetailScreen() {
   const post: PostDto | undefined = postData ?? undefined;
   const replies = repliesData ?? [];
 
-  const handleSendReply = (content: string) => {
-    createReplyMutation.mutate(
-      {
+  useFocusEffect(
+    useCallback(() => {
+      if (currentMode !== "edit") return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setCurrentMode("detail");
+        return true;
+      });
+      return () => sub.remove();
+    }, [currentMode]),
+  );
+
+  const handleSendReply = async (content: string): Promise<boolean> => {
+    try {
+      await createReplyMutation.mutateAsync({
         postId,
         payload: { content },
-      },
-      {
-        onSuccess: () => {
-          haptics.success();
-        },
-        onError: () => {
-          haptics.error();
-          Alert.alert("Gagal Mengirim Balasan", "Balasan Anda belum terkirim. Silakan coba lagi.");
-        },
-      },
-    );
+      });
+      haptics.success();
+      return true;
+    } catch {
+      haptics.error();
+      Alert.alert("Gagal Mengirim Balasan", "Balasan Anda belum terkirim. Silakan coba lagi.");
+      return false;
+    }
   };
 
   const handleSaveEdit = (newContent: string) => {

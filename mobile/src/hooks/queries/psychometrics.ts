@@ -4,7 +4,6 @@ import {
   PsychometricInstrumentDto,
   PsychometricFormDto,
   PatientAssessmentDto,
-  ScoreAnswersRequestDto,
 } from "@/api/psychometrics.service";
 import { queryKeys } from "../useQueryKeys";
 import { callWithSignal } from "./shared";
@@ -17,11 +16,11 @@ export function usePsychometricInstruments() {
   });
 }
 
-export function usePsychometricForm(code?: string) {
+export function usePsychometricForm(code?: string, version?: number) {
   return useQuery<PsychometricFormDto | null>({
-    queryKey: queryKeys.psychometrics.form(code ?? ""),
+    queryKey: [...queryKeys.psychometrics.form(code ?? ""), version ?? "current"],
     queryFn: ({ signal }) =>
-      code ? callWithSignal(psychometricsService.getInstrumentForm, signal, code) : Promise.resolve(null),
+      code ? psychometricsService.getInstrumentForm(code, signal, version) : Promise.resolve(null),
     enabled: !!code,
   });
 }
@@ -54,12 +53,5 @@ export function useSubmitPatientAssessment() {
         queryKey: queryKeys.psychometrics.myAssessments(),
       });
     },
-  });
-}
-
-export function useScorePsychometricDryRun() {
-  return useMutation({
-    mutationFn: ({ code, dto }: { code: string; dto: ScoreAnswersRequestDto }) =>
-      psychometricsService.dryRunScore(code, dto),
   });
 }

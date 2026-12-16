@@ -1,3 +1,4 @@
+import { readScreenSource } from "../test-utils/readScreenSource";
 import fs from "fs";
 import path from "path";
 
@@ -25,13 +26,13 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
     });
 
     it("should strictly enforce Universal Rule of 14px (zero text-xs)", () => {
-      const content = fs.readFileSync(dashboardComponentFile, "utf-8");
+      const content = readScreenSource(dashboardComponentFile, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D1 greetings, urgent action, and schedule sections", () => {
-      const content = fs.readFileSync(dashboardComponentFile, "utf-8");
+      const content = readScreenSource(dashboardComponentFile, "utf-8");
       expect(content).toContain("Yang perlu kamu selesaikan hari ini.");
       expect(content).toContain("Siap menerima kasus");
       expect(content).toContain("Kasus baru hanya masuk saat ini aktif.");
@@ -51,19 +52,19 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D2 matching offers and notices", () => {
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus baru");
       expect(content).toContain("Siap");
       expect(content).toContain("Data lengkap pasien baru terlihat setelah kamu menerima kasus.");
       expect(content).toContain("Mendesak");
       expect(content).toContain("offers = []");
-      expect(content).toContain("Kasus lain sudah diambil psikolog lain dan dihapus dari daftar.");
+      expect(content).toContain("Kasus yang sudah diterima praktisi lain tidak tampil di sini.");
       expect(content).toContain("Kembali ke Beranda");
     });
   });
@@ -73,13 +74,13 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D3 clinical brief fields and actions", () => {
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Ringkasan kasus");
       expect(content).toContain("KELUHAN UTAMA");
       expect(content).toContain("{chiefComplaint}");
@@ -97,13 +98,13 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D4 stepper and consultation ready CTA", () => {
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus diterima");
       expect(content).toContain("Kasus ini sekarang ditugaskan kepadamu.");
       expect(content).toContain("PASIEN");
@@ -121,16 +122,16 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D5 expired messages and CTAs", () => {
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).toContain("00:00");
       expect(content).toContain("Waktu penawaran habis");
-      expect(content).toContain("Kasus ini diteruskan ke psikolog lain. Kamu tidak perlu melakukan apa pun.");
+      expect(content).toContain("Kasus ini diteruskan ke praktisi lain. Kamu tidak perlu melakukan apa pun.");
       expect(content).toContain("Lihat Kasus Lain");
       expect(content).toContain("Ke Beranda");
     });
@@ -141,14 +142,14 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D6 already-claimed notification", () => {
-      const content = fs.readFileSync(file, "utf-8");
-      expect(content).toContain("Kasus sudah diambil psikolog lain");
+      const content = readScreenSource(file, "utf-8");
+      expect(content).toContain("Kasus sudah diambil praktisi lain");
       expect(content).toContain("Server mencatat satu pengambil lebih dulu. Tidak ada tindakan yang perlu kamu lakukan.");
       expect(content).toContain("Aktifkan notifikasi supaya penawaran berikutnya langsung terlihat.");
       expect(content).toContain("Lihat Kasus Lain");
@@ -161,13 +162,13 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should exist on disk and enforce Universal Rule of 14px", () => {
       expect(fs.existsSync(file)).toBe(true);
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe D7 cases list and tabs", () => {
-      const content = fs.readFileSync(file, "utf-8");
+      const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus");
       expect(content).toContain("Semua kasus yang kamu pegang.");
       expect(content).toContain("Aktif");
@@ -180,7 +181,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
   describe("Routes and Navigation Integration", () => {
     it("should integrate War Room views in war-room.tsx route", () => {
-      const content = fs.readFileSync(warRoomRoutePath, "utf-8");
+      const content = readScreenSource(warRoomRoutePath, "utf-8");
       expect(content).toContain("NewCaseListView");
       expect(content).toContain("CaseSummaryView");
       expect(content).toContain("CaseAcceptedView");
@@ -190,7 +191,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
     });
 
     it("should integrate PractitionerDashboardView in dashboard.tsx route", () => {
-      const content = fs.readFileSync(dashboardRoutePath, "utf-8");
+      const content = readScreenSource(dashboardRoutePath, "utf-8");
       expect(content).toContain("PractitionerDashboardView");
       expect(content).toContain("PractitionerTabBar");
     });

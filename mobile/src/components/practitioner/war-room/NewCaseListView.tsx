@@ -29,7 +29,7 @@ export function NewCaseListView({
   return (
     <ScrollView
       className="flex-1 bg-[#FAF8F5]"
-      contentContainerStyle={{ padding: 24, gap: 12 }}
+      contentContainerStyle={{ padding: 24, paddingBottom: 132, gap: 12 }}
       showsVerticalScrollIndicator={false}
       testID="new-case-list-scroll"
     >
@@ -103,7 +103,7 @@ export function NewCaseListView({
       {/* Other Cases Claimed Notice */}
       <View className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-stone-50/60 mt-1">
         <Text className="text-sm leading-relaxed text-[#555555]">
-          Kasus lain sudah diambil psikolog lain dan dihapus dari daftar.
+          Kasus yang sudah diterima praktisi lain tidak tampil di sini.
         </Text>
       </View>
 

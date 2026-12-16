@@ -7,6 +7,7 @@ import { AppIcon } from "@/components/common/AppIcon";
 interface CaseAcceptedViewProps {
   patientName?: string;
   isPaid?: boolean;
+  canCheckAccess?: boolean;
   onViewPatientContext?: () => void;
   onEnterSession?: () => void;
   onBackToCases?: () => void;
@@ -15,6 +16,7 @@ interface CaseAcceptedViewProps {
 export function CaseAcceptedView({
   patientName = "Pasien SeraPhany",
   isPaid = false,
+  canCheckAccess = false,
   onViewPatientContext,
   onEnterSession,
   onBackToCases,
@@ -75,7 +77,7 @@ export function CaseAcceptedView({
             {isPaid && <AppIcon icon={Check} size={14} tone="white" />}
           </View>
           <Text className="text-[15px] font-bold text-[#222222]">
-            {isPaid ? "Pembayaran pasien telah terkonfirmasi" : "Menunggu pasien membayar"}
+            {isPaid ? "Pembayaran pasien telah terkonfirmasi" : canCheckAccess ? "Akses sesi perlu diperiksa" : "Menunggu pasien membayar"}
           </Text>
         </View>
 
@@ -93,7 +95,7 @@ export function CaseAcceptedView({
               isPaid ? "font-bold text-[#222222]" : "text-[#555555]"
             }`}
           >
-            Sesi siap dimulai
+            {isPaid ? "Sesi siap dimulai" : "Sesi belum dimulai"}
           </Text>
         </View>
       </View>
@@ -103,32 +105,32 @@ export function CaseAcceptedView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Masuk Sesi"
-          accessibilityState={{ disabled: !isPaid }}
+          accessibilityState={{ disabled: !isPaid && !canCheckAccess }}
           testID="btn-enter-session"
-          disabled={!isPaid}
+          disabled={!isPaid && !canCheckAccess}
           onPress={() => {
-            if (isPaid) {
+            if (isPaid || canCheckAccess) {
               haptics.success();
               onEnterSession?.();
             }
           }}
           className={`h-[52px] rounded-[10px] items-center justify-center ${
-            isPaid
+            isPaid || canCheckAccess
               ? "bg-[#222222] border-[1.5px] border-[#222222] active:opacity-90"
               : "border-[1.5px] border-dashed border-[#777777] bg-[#f2f2f2]"
           }`}
         >
           <Text
             className={`text-[16px] font-semibold ${
-              isPaid ? "text-white" : "text-[#555555]"
+              isPaid || canCheckAccess ? "text-white" : "text-[#555555]"
             }`}
           >
-            Masuk Sesi
+            {canCheckAccess ? "Periksa akses sesi" : "Masuk Sesi"}
           </Text>
         </Pressable>
         <Text className="text-sm text-center text-[#555555]">
-          {isPaid
-            ? "Pasien sudah siap di ruang konsultasi."
+          {isPaid || canCheckAccess
+            ? "Akses akan diperiksa saat masuk sesi."
             : "Aktif setelah pembayaran pasien terkonfirmasi."}
         </Text>
       </View>

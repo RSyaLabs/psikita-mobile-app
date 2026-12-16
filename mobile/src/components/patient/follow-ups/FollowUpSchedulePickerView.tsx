@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { availableSlotTimes, timezoneLabel } from "./availableSlotTimes";
+import React, { useState, useMemo } from "react";
 import { ArrowLeft } from "lucide-react-native";
 import {
   Box,
@@ -23,8 +24,13 @@ interface DateOption {
 }
 
 export interface FollowUpSchedulePickerViewProps {
+  dates: string[];
+  selectedDate: string;
+  rescheduling: boolean;
+  onRetrySlots?: () => void;
   practitionerName?: string;
   sessionDuration?: string;
+  isBooking?: boolean;
   availableSlots?: FollowUpSlotDto[];
   isLoadingSlots?: boolean;
   onDateChange?: (isoDate: string) => void;
@@ -33,94 +39,43 @@ export interface FollowUpSchedulePickerViewProps {
 }
 
 export function FollowUpSchedulePickerView({
-  practitionerName = "Psikolog Pendamping",
-  sessionDuration = "50 menit",
-  availableSlots,
+  dates, selectedDate, rescheduling, onRetrySlots,
+  practitionerName = "Praktisi",
+  sessionDuration = "—",
+  isBooking,
+  availableSlots = [],
   isLoadingSlots = false,
   onDateChange,
   onProceedToCheckout,
   onDismiss,
 }: FollowUpSchedulePickerViewProps) {
-  const dateOptions: DateOption[] = useMemo(
-    () =>
-      Array.from({ length: 5 }, (_, idx) => {
-        const d = new Date();
-        d.setDate(d.getDate() + idx + 1);
-        const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        return {
-          id: `d-${idx + 1}`,
-          dayName: dayNames[d.getDay()],
-          dayNumber: String(d.getDate()),
-          fullDate: d.toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          }),
-          isoDate: `${yyyy}-${mm}-${dd}`,
-        };
+  const dateOptions: DateOption[] = useMemo(() => dates.map(isoDate => {
+    const date = new Date(isoDate);
+    return {
+      id: isoDate, isoDate,
+      dayName: date.toLocaleDateString("id-ID", { weekday: "short", timeZone: "UTC" }),
+      dayNumber: date.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }),
+      fullDate: date.toLocaleDateString("id-ID", {
+        day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
       }),
-    [],
-  );
+    };
+  }), [dates]);
 
-  const slotEntries = useMemo(() => {
-    if (availableSlots === undefined) {
-      return ["09.00", "10.00", "11.00", "14.00", "15.00", "19.00"].map((label) => ({
-        label,
-        rawStartTime: undefined as string | undefined,
-      }));
-    }
-    return availableSlots
-      .filter((s) => s.isAvailable !== false)
-      .map((s) => {
-        if (s.startTime.includes("T")) {
-          const parsed = new Date(s.startTime);
-          if (!Number.isNaN(parsed.getTime())) {
-            const formatted = parsed
-              .toLocaleTimeString("id-ID", {
-                timeZone: "Asia/Jakarta",
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false,
-              })
-              .replace(":", ".");
-            return { label: formatted, rawStartTime: s.startTime };
-          }
-          return { label: s.startTime.slice(11, 16).replace(":", "."), rawStartTime: s.startTime };
-        }
-        return { label: s.startTime.slice(0, 5).replace(":", "."), rawStartTime: undefined };
-      });
-  }, [availableSlots]);
-  const timeSlots = useMemo(() => slotEntries.map((e) => e.label), [slotEntries]);
-
-  const [selectedDateId, setSelectedDateId] = useState<string>("d-1");
-  const [selectedTime, setSelectedTime] = useState<string>(timeSlots[0] || "");
-
-  useEffect(() => {
-    if (timeSlots.length > 0 && !timeSlots.includes(selectedTime)) {
-      setSelectedTime(timeSlots[0]);
-    } else if (timeSlots.length === 0) {
-      setSelectedTime("");
-    }
-  }, [timeSlots, selectedTime]);
-
-  const selectedDateObj =
-    dateOptions.find((d) => d.id === selectedDateId) || dateOptions[0];
-
-  const handleSelectDate = (id: string) => {
+  const zone = timezoneLabel(availableSlots[0]?.timezone);
+  const slotEntries = availableSlotTimes(availableSlots);
+  const timeSlots = slotEntries.map(entry => entry.label);
+  const [choice, setChoice] = useState("");
+  const selectedTime = timeSlots.includes(choice) ? choice : "";
+  const selectedDateObj = dateOptions.find(date => date.id === selectedDate);
+  const handleSelectDate = (date: string) => {
     haptics.selection();
-    setSelectedDateId(id);
-    const picked = dateOptions.find((d) => d.id === id);
-    if (picked) {
-      onDateChange?.(picked.isoDate);
-    }
+    setChoice("");
+    onDateChange?.(date);
   };
 
   const handleSelectTime = (time: string) => {
     haptics.selection();
-    setSelectedTime(time);
+    setChoice(time);
   };
 
   return (
@@ -178,17 +133,17 @@ export function FollowUpSchedulePickerView({
           >
             PILIH TANGGAL
           </Heading>
-          <HStack space="xs" className="w-full">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {dateOptions.map((date) => {
-              const isSelected = date.id === selectedDateId;
+              const isSelected = date.id === selectedDate;
               return (
                 <Pressable
                   key={date.id}
                   onPress={() => handleSelectDate(date.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${date.dayName} ${date.dayNumber}`}
+                  accessibilityLabel={date.fullDate}
                   accessibilityState={{ selected: isSelected }}
-                  className={`flex-1 min-h-[64px] rounded-2xl items-center justify-center border ${
+                  className={`min-w-[72px] px-2 min-h-[64px] rounded-2xl items-center justify-center border ${
                     isSelected
                       ? "bg-muted border-[2.5px] border-primary"
                       : "bg-card border-border active:bg-muted"
@@ -215,17 +170,17 @@ export function FollowUpSchedulePickerView({
                 </Pressable>
               );
             })}
-          </HStack>
+          </ScrollView>
         </VStack>
 
-        {/* Section 2: PILIH JAM (WIB) */}
+        {/* Section 2: PILIH JAM */}
         <VStack space="xs">
           <Heading
             size="sm"
             bold
             className="text-sm uppercase tracking-wider text-muted-foreground font-bold mb-1"
           >
-            PILIH JAM (WIB)
+            PILIH JAM{zone ? ` (${zone})` : ""}
           </Heading>
           {isLoadingSlots ? (
             <Box className="border border-border bg-card rounded-2xl p-4">
@@ -233,6 +188,8 @@ export function FollowUpSchedulePickerView({
                 Memuat slot jadwal praktisi...
               </Text>
             </Box>
+          ) : onRetrySlots ? (
+            <Button variant="outline" onPress={onRetrySlots}><ButtonText>Muat ulang jadwal</ButtonText></Button>
           ) : timeSlots.length === 0 ? (
             <Box className="border border-dashed border-border bg-card rounded-2xl p-4">
               <Text className="text-sm text-muted-foreground">
@@ -248,7 +205,7 @@ export function FollowUpSchedulePickerView({
                     key={time}
                     onPress={() => handleSelectTime(time)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Jam ${time} WIB`}
+                    accessibilityLabel={`Jam ${time} ${zone}`}
                     accessibilityState={{ selected: isSelected }}
                     className={`w-[31%] min-h-[52px] rounded-2xl items-center justify-center border ${
                       isSelected
@@ -275,30 +232,31 @@ export function FollowUpSchedulePickerView({
         {/* Info Callout */}
         <Box className="border border-dashed border-[#75618E] bg-[#FAF8F5] rounded-2xl p-4">
           <Text className="text-sm text-foreground leading-relaxed">
-            Jadwal ditahan 30 menit setelah kamu memesan. Bayar sebelum waktu habis.
+            {rescheduling ? "Periksa waktu baru sebelum mengubah jadwal." : "Selesaikan pembayaran sebelum batas waktu yang tertera pada tagihan."}
           </Text>
         </Box>
 
         {/* Bottom Actions */}
         <VStack space="xs" className="mt-auto pb-6">
           <Button
-            isDisabled={!selectedTime}
+            isDisabled={isBooking || !selectedTime || !!onRetrySlots}
             onPress={() => {
-              if (!selectedTime) return;
+              if (isBooking || !selectedTime || !selectedDateObj || onRetrySlots) return;
               haptics.selection();
               const matchedSlot = slotEntries.find((e) => e.label === selectedTime);
+              if (!matchedSlot?.rawStartTime) return;
               onProceedToCheckout(
                 selectedDateObj.fullDate,
                 selectedTime,
-                matchedSlot?.rawStartTime || selectedDateObj.isoDate,
+                matchedSlot.rawStartTime,
               );
             }}
             accessibilityRole="button"
-            accessibilityLabel="Pesan dan Lanjut Bayar"
+            accessibilityLabel={rescheduling ? "Ubah jadwal" : "Pesan dan Lanjut Bayar"}
             className="h-12 rounded-xl bg-primary active:opacity-90"
           >
             <ButtonText className="text-base font-bold text-primary-foreground">
-              Pesan & Lanjut Bayar
+              {isBooking ? "Memproses..." : rescheduling ? "Ubah jadwal" : "Pesan & Lanjut Bayar"}
             </ButtonText>
           </Button>
 

@@ -15,10 +15,7 @@ import { haptics } from "@/utils/haptics";
 
 export interface FollowUpRecommendationViewProps {
   practitionerName?: string;
-  sessionDate?: string;
-  clinicalReason?: string;
   durationLabel?: string;
-  formatLabel?: string;
   validUntil?: string;
   estimatedFee?: string;
   onProceedToSchedule: () => void;
@@ -26,11 +23,8 @@ export interface FollowUpRecommendationViewProps {
 }
 
 export function FollowUpRecommendationView({
-  practitionerName = "Psikolog Pendamping",
-  sessionDate = "-",
-  clinicalReason = "Direkomendasikan untuk evaluasi lanjutan sesuai perkembangan sesi.",
-  durationLabel = "50 menit",
-  formatLabel = "Chat / Video",
+  practitionerName = "Praktisi",
+  durationLabel = "—",
   validUntil = "-",
   estimatedFee = "Dihitung saat checkout",
   onProceedToSchedule,
@@ -71,37 +65,18 @@ export function FollowUpRecommendationView({
               bold
               className="text-sm uppercase tracking-wider text-[#75618E] font-bold"
             >
-              REKOMENDASI PSIKOLOG
+              REKOMENDASI PRAKTISI
             </Heading>
             <Heading size="md" bold className="text-foreground text-xl">
               Satu sesi lanjutan
             </Heading>
-            <Text className="text-sm text-muted-foreground leading-relaxed">
-              Dari {practitionerName} setelah sesi {sessionDate}.
-            </Text>
           </VStack>
         </Box>
-
-        {/* Section: ALASAN (Clinical Rationale) */}
-        <VStack space="xs">
-          <Heading
-            size="sm"
-            bold
-            className="text-sm uppercase tracking-wider text-muted-foreground font-bold mb-1"
-          >
-            ALASAN
-          </Heading>
-          <Box className="border border-dashed border-[#75618E] bg-[#FAF8F5] rounded-2xl p-4">
-            <Text className="text-sm text-foreground leading-relaxed font-medium">
-              {clinicalReason}
-            </Text>
-          </Box>
-        </VStack>
 
         {/* Specifications DL List Card */}
         <Box className="border border-border bg-card rounded-2xl overflow-hidden shadow-xs">
           <HStack className="items-center justify-between p-4">
-            <Text className="text-sm text-muted-foreground">Psikolog</Text>
+            <Text className="text-sm text-muted-foreground">Praktisi</Text>
             <Text className="text-base font-semibold text-foreground text-right">
               {practitionerName} (sama)
             </Text>
@@ -113,15 +88,6 @@ export function FollowUpRecommendationView({
             <Text className="text-sm text-muted-foreground">Durasi</Text>
             <Text className="text-base font-semibold text-foreground text-right">
               {durationLabel}
-            </Text>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border mx-4" />
-
-          <HStack className="items-center justify-between p-4">
-            <Text className="text-sm text-muted-foreground">Format</Text>
-            <Text className="text-base font-semibold text-foreground text-right">
-              {formatLabel}
             </Text>
           </HStack>
 
@@ -147,7 +113,7 @@ export function FollowUpRecommendationView({
         {/* Server pricing notice */}
         <Box className="border border-dashed border-border bg-[#FAF8F5] rounded-2xl p-4">
           <Text className="text-sm text-foreground leading-relaxed">
-            Sesi lanjutan akan dijadwalkan bersama psikolog yang sama.
+            Sesi lanjutan akan dijadwalkan bersama praktisi yang sama.
           </Text>
         </Box>
 

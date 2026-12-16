@@ -25,7 +25,8 @@ export interface AssessmentAnswersViewProps {
   totalScore?: string;
   interpretation?: string;
   answers?: AssessmentAnswerRow[];
-  onTransferToNotes: () => void;
+  isCompleted?: boolean;
+  onTransferToNotes?: () => void;
   onBack: () => void;
 }
 
@@ -36,6 +37,7 @@ export function AssessmentAnswersView({
   totalScore = "-",
   interpretation = "Belum tersedia",
   answers = [],
+  isCompleted = false,
   onTransferToNotes,
   onBack,
 }: AssessmentAnswersViewProps) {
@@ -85,7 +87,9 @@ export function AssessmentAnswersView({
             {answers.length === 0 ? (
               <Box className="p-4">
                 <Text size="sm" className="text-muted-foreground">
-                  Belum ada jawaban asesmen yang dikirimkan pasien untuk sesi ini.
+                  {isCompleted
+                    ? "Ringkasan skor dan interpretasi telah diterima. Rincian per butir tidak disertakan server."
+                    : "Belum ada jawaban asesmen yang dikirimkan pasien untuk sesi ini."}
                 </Text>
               </Box>
             ) : (
@@ -137,15 +141,17 @@ export function AssessmentAnswersView({
 
       {/* Footer Actions */}
       <VStack className="p-4 border-t border-border bg-card gap-2">
-        <Button
-          variant="outline"
-          className="h-[52px] border border-foreground rounded-xl"
-          onPress={onTransferToNotes}
-        >
-          <ButtonText className="text-foreground font-semibold">
-            Masukkan ke Catatan
-          </ButtonText>
-        </Button>
+        {onTransferToNotes && (
+          <Button
+            variant="outline"
+            className="h-[52px] border border-foreground rounded-xl"
+            onPress={onTransferToNotes}
+          >
+            <ButtonText className="text-foreground font-semibold">
+              Masukkan ke Catatan
+            </ButtonText>
+          </Button>
+        )}
         <Button
           className="h-[52px] bg-foreground rounded-xl"
           onPress={onBack}

@@ -1,11 +1,7 @@
 "use client";
 import React from "react";
 import { View, Text } from "react-native";
-import {
-  createToast,
-  createToastHook,
-  ToastProvider,
-} from "@gluestack-ui/core/toast/creator";
+import { createToast, createToastHook } from "@gluestack-ui/core/toast/creator";
 import {
   tva,
   withStyleContext,

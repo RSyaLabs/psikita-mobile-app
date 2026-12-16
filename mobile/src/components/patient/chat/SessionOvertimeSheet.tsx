@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, Check } from "lucide-react-native";
 import {
   Box,
@@ -30,10 +31,10 @@ export interface SessionOvertimeSheetProps {
 
 export function SessionOvertimeSheet({
   isOpen,
-  timeRemaining = "05:00",
-  practitionerName = "Psikolog Sesi",
-  rate15Label = "Rp —",
-  rate30Label = "Rp —",
+  timeRemaining = "—",
+  practitionerName = "Praktisi",
+  rate15Label = "Lihat biaya di pembayaran",
+  rate30Label = "Lihat biaya di pembayaran",
   onClose,
   onProceedToPayment,
   onEndSessionOnTime,
@@ -54,7 +55,8 @@ export function SessionOvertimeSheet({
     <Modal isOpen={isOpen} onClose={onClose} size="full">
       <ModalBackdrop />
       <ModalContent className="m-0 p-0 flex-1 bg-background max-w-[640px] md:max-w-[720px] self-center w-full">
-        <ModalBody className="p-0 flex-1">
+        <ModalBody className="p-0 m-0 flex-1">
+          <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
           {/* Header */}
           <Box className="px-5 pt-4 pb-3 border-b border-border bg-card">
             <HStack space="sm" className="items-center">
@@ -170,7 +172,7 @@ export function SessionOvertimeSheet({
             {/* Server Approval Disclaimer */}
             <Box className="border border-dashed border-[#75618E] rounded-2xl p-4 bg-muted/40">
               <Text className="text-sm text-muted-foreground leading-relaxed">
-                Tersedia jika psikolog menyetujui. Harga dari server.
+                Tersedia jika praktisi menyetujui.
               </Text>
             </Box>
           </ScrollView>
@@ -214,6 +216,7 @@ export function SessionOvertimeSheet({
               </Pressable>
             </VStack>
           </Box>
+          </SafeAreaView>
         </ModalBody>
       </ModalContent>
     </Modal>

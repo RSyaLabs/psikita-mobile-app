@@ -13,13 +13,13 @@ interface FaqItem {
 const DEFAULT_FAQS: FaqItem[] = [
   {
     id: "faq-1",
-    question: "Bagaimana cara kerja pencocokan psikolog?",
-    answer: "Sistem mencocokkan keluhan klinis, preferensi bahasa, dan jadwal Anda dengan psikolog klinis berizin resmi (SIPPK). Anda akan menerima notifikasi segera setelah praktisi yang sesuai ditugaskan.",
+    question: "Bagaimana praktisi dipilih?",
+    answer: "Sistem menggunakan jawaban triase untuk mencari psikolog atau psikiater yang sesuai dan tersedia. Kamu bisa memeriksa status pencarian di Beranda.",
   },
   {
     id: "faq-2",
     question: "Pembayaranku belum terkonfirmasi",
-    answer: "Pembayaran instan via Virtual Account dan QRIS diverifikasi otomatis dalam 1–5 menit. Jika status belum berubah setelah 10 menit, gunakan tombol Cek Status atau hubungi tim bantuan kami dengan bukti bayar.",
+    answer: "Gunakan tombol Cek Status. Jika dana sudah terpotong tetapi pembayaran belum terkonfirmasi, hubungi tim bantuan dengan bukti pembayaran.",
   },
   {
     id: "faq-3",

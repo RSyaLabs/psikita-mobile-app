@@ -40,7 +40,7 @@ export function TriageReviewStep({
         <Pressable
           onPress={onBack}
           accessibilityRole="button"
-          accessibilityLabel="Kembali ke pertanyaan 5"
+          accessibilityLabel="Kembali ke pertanyaan sebelumnya"
           className="w-10 h-10 rounded-xl bg-card border border-border/80 items-center justify-center active:bg-muted shadow-xs"
         >
           <ArrowLeft size={20} color="#262130" strokeWidth={2} />
@@ -106,7 +106,7 @@ export function TriageReviewStep({
       <Card className="bg-card rounded-xl p-3.5 border border-border/80 shadow-xs flex-row items-center gap-3">
         <Lock size={18} color="#4A3B6B" />
         <Text size="sm" className="text-muted-foreground flex-1 font-medium leading-relaxed">
-          Pembayaran baru diminta setelah psikolog ditemukan. Jawabanmu hanya dipakai untuk mencocokkan psikolog.
+          Kami akan mencari praktisi berdasarkan jawabanmu. Kamu baru membayar setelah ada praktisi yang menerima sesi.
         </Text>
       </Card>
 
@@ -126,7 +126,7 @@ export function TriageReviewStep({
           ) : (
             <>
               <ButtonText className="text-white font-bold text-sm mr-2">
-                Kirim & Cari Psikolog
+                Kirim & Cari Praktisi
               </ButtonText>
               <ArrowRight size={18} color="#FFFFFF" strokeWidth={2} />
             </>

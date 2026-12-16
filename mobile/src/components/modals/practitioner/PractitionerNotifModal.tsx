@@ -55,13 +55,13 @@ export function PractitionerNotifModal({
         <ModalHeader className="pb-3 border-b border-border/50">
           <HStack space="xs" className="items-center justify-between w-full">
             <HStack space="xs" className="items-center">
-              <Bell size={18} className="text-secondary" />
+              <Bell size={18} color="#75618E" />
               <Heading size="sm" bold className="text-foreground">
                 Notifikasi Praktisi
               </Heading>
             </HStack>
-            <Pressable onPress={onClose} className="p-1 rounded-full">
-              <X size={18} className="text-muted-foreground" />
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Tutup" className="p-1 rounded-full">
+              <X size={18} color="#6E667A" />
             </Pressable>
           </HStack>
         </ModalHeader>
@@ -113,7 +113,7 @@ export function PractitionerNotifModal({
                   ? "Status antrian belum tersedia"
                   : queueCount === 0
                     ? "Antrian kosong"
-                    : `Lihat antrian server (${queueCount})`}
+                    : `Lihat antrean (${queueCount})`}
               </ButtonText>
               <ButtonIcon as={ArrowRight} />
             </Button>

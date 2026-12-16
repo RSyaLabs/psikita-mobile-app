@@ -7,7 +7,7 @@ const noteSchema = z
   .object({
     id: z.string().trim().min(1),
     consultationId: z.string().trim().min(1),
-    messageIds: z.array(z.string().trim().min(1)).optional(),
+    messageIds: z.array(z.string().trim().min(1)).nullish(),
     contentType: z.enum(["text", "soap"]),
     text: z.string().optional(),
     soap: z
@@ -18,6 +18,8 @@ const noteSchema = z
         plan: z.string().trim().min(1),
       })
       .optional(),
+    status: z.enum(["DRAFT", "COMPLETED"]).optional(),
+    version: z.number().int().positive().optional(),
     createdAt: z.string().optional(),
     updatedAt: z.string().optional(),
   })
@@ -53,6 +55,8 @@ function noteAdapter(expectedConsultationId: string) {
       contentType: note.contentType,
       text: note.text,
       soap: note.soap,
+      status: note.status,
+      version: note.version,
       createdAt: note.createdAt ?? "",
       updatedAt: note.updatedAt ?? "",
       // Compatibility projections are derived only from validated response data.
@@ -86,6 +90,14 @@ function parseSoapRequest(dto: CreateSoapNoteDto) {
 }
 
 export const notesService = {
+  async createTextNote(consultationId: string, text: string) {
+    const id = requireServerId(consultationId, "consultationId");
+    return apiRequest<NoteResponseDto>(`/consultation/${encodeURIComponent(id)}/note`, {
+      method: "POST",
+      body: JSON.stringify({ text: text.trim() }),
+      adapter: noteAdapter(id),
+    });
+  },
   /** Save a SOAP note; this write is independent from finishing a consultation. */
   async createSoapNote(
     consultationId: string,
@@ -101,6 +113,21 @@ export const notesService = {
         adapter: noteAdapter(normalizedId),
       },
     );
+  },
+
+  async updateSoapNote(
+    consultationId: string,
+    noteId: string,
+    version: number,
+    dto: CreateSoapNoteDto,
+  ): Promise<NoteResponseDto> {
+    const id = requireServerId(noteId, "noteId");
+    const { subjective, objective, assessment, plan } = parseSoapRequest(dto);
+    return apiRequest<NoteResponseDto>(`/consultation/note/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ type: "soap", version, subjective, objective, assessment, plan }),
+      adapter: noteAdapter(requireServerId(consultationId, "consultationId")),
+    });
   },
 
   async getNotesByConsultation(

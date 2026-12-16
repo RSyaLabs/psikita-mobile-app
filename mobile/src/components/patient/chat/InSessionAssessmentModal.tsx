@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, Check } from "lucide-react-native";
 import {
   Box,
@@ -20,42 +21,21 @@ import { haptics } from "@/utils/haptics";
 interface InSessionQuestion {
   id: string;
   question: string;
+  options: { label: string; value: number }[];
 }
 
 export interface InSessionAssessmentModalProps {
   isOpen: boolean;
   practitionerName?: string;
-  questions?: InSessionQuestion[];
+  questions: InSessionQuestion[];
   onClose: () => void;
-  onSubmitAnswers: (answers: Record<string, number>) => void;
+  onSubmitAnswers: (answers: Record<string, number>) => Promise<boolean>;
 }
-
-const DEFAULT_QUESTIONS: InSessionQuestion[] = [
-  {
-    id: "q1",
-    question: "Seberapa sering Anda merasa gugup, cemas, atau sangat gelisah belakangan ini?",
-  },
-  {
-    id: "q2",
-    question: "Seberapa sering Anda mengalami kesulitan tidur atau merasa tidur tidak nyenyak?",
-  },
-  {
-    id: "q3",
-    question: "Seberapa sering Anda merasa lelah, lesu, atau kehilangan energi untuk beraktivitas?",
-  },
-];
-
-const LIKERT_OPTIONS = [
-  { label: "Tidak sama sekali", value: 0 },
-  { label: "Beberapa hari", value: 1 },
-  { label: "Lebih dari separuh hari", value: 2 },
-  { label: "Hampir setiap hari", value: 3 },
-];
 
 export function InSessionAssessmentModal({
   isOpen,
-  practitionerName = "Psikolog Sesi",
-  questions = DEFAULT_QUESTIONS,
+  practitionerName = "Praktisi",
+  questions,
   onClose,
   onSubmitAnswers,
 }: InSessionAssessmentModalProps) {
@@ -64,6 +44,7 @@ export function InSessionAssessmentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentQ = questions[currentIndex] || questions[0];
+  if (!currentQ) return null;
   const selectedScore = answers[currentQ.id];
   const totalQuestions = questions.length;
   const isLastQuestion = currentIndex === totalQuestions - 1;
@@ -80,8 +61,8 @@ export function InSessionAssessmentModal({
     if (isLastQuestion) {
       setIsSubmitting(true);
       try {
-        const res = await (onSubmitAnswers(answers) as unknown);
-        if (res !== false) {
+        const res = await onSubmitAnswers(answers);
+        if (res) {
           onClose();
           setCurrentIndex(0);
         }
@@ -109,6 +90,7 @@ export function InSessionAssessmentModal({
       <ModalBackdrop />
       <ModalContent className="m-0 p-0 flex-1 bg-background max-w-[640px] md:max-w-[720px] self-center w-full">
         <ModalBody className="p-0 flex-1">
+          <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
           {/* Header */}
           <Box className="px-5 pt-4 pb-3 border-b border-border bg-card">
             <HStack space="sm" className="items-center">
@@ -158,7 +140,7 @@ export function InSessionAssessmentModal({
 
             {/* 4 Likert Options */}
             <VStack space="sm" className="w-full mt-2">
-              {LIKERT_OPTIONS.map((opt) => {
+              {currentQ.options.map((opt) => {
                 const isSelected = selectedScore === opt.value;
                 return (
                   <Pressable
@@ -223,6 +205,7 @@ export function InSessionAssessmentModal({
               </Pressable>
             </VStack>
           </Box>
+          </SafeAreaView>
         </ModalBody>
       </ModalContent>
     </Modal>

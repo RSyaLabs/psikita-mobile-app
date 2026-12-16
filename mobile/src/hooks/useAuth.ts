@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
 import { z } from "zod";
-import { SERVER_ROLES } from "@/constants/enums";
 import { ROUTES } from "@/constants/routes";
 import { decodeAccessToken } from "@/utils/jwt";
 import type { TokenResponseDto } from "@/types/api";
@@ -12,6 +11,7 @@ export interface AuthUser {
   id: string;
   email: string;
   role: AppRole;
+  serverRole?: AppRole;
   isActive: true;
 }
 
@@ -48,13 +48,7 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
-const serverRoleSchema = z.enum(SERVER_ROLES);
-const serverUserSchema = z.object({
-  id: z.string().trim().min(1),
-  email: z.string().trim().min(1),
-  role: serverRoleSchema,
-  isActive: z.literal(true),
-});
+
 
 export type ValidatedServerSession = {
   accessToken: string;
@@ -137,9 +131,4 @@ export function getHomeRouteForRole(role: AppRole): string {
     case "practitioner":
       return ROUTES.PRACTITIONER.DASHBOARD;
   }
-}
-
-export function getHomeRouteForResponse(response: unknown): string | null {
-  const session = parseServerSession(response);
-  return session ? getHomeRouteForRole(session.user.role) : null;
 }

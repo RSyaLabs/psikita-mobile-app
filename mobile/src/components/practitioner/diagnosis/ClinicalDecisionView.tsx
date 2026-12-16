@@ -1,3 +1,4 @@
+import { useEditorExit } from "@/features/session-results/useEditorExit";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import {
@@ -14,15 +15,23 @@ import {
   VStack,
 } from "@/components/ui";
 import { ArrowLeft, CheckCircle2, Circle } from "lucide-react-native";
-import { CLINICAL_CONSTANTS, getIcd10Description } from "@/constants/clinical";
+import type { DiagnosisCoding } from "@/utils/diagnosis-draft";
 
 export type PrescriptionOption = "none" | "referral" | "prescription";
 
 export interface ClinicalDecisionViewProps {
+  permittedDocument?: "referral" | "prescription";
   initialDiagnosis?: string;
+  initialCoding?: DiagnosisCoding;
   initialPrescriptionOption?: PrescriptionOption;
+  initialDirty?: boolean;
   suggestedCodes?: Array<{ code: string; label: string; description?: string | null }>;
-  onSave: (data: { diagnosis: string; prescriptionOption: PrescriptionOption }) => void;
+  onDraftChange?: (data: {
+    coding?: DiagnosisCoding;
+    diagnosis: string;
+    prescriptionOption: PrescriptionOption;
+  }) => void;
+  onSave: (data: { coding?: DiagnosisCoding; diagnosis: string; prescriptionOption: PrescriptionOption }) => void;
   onCancel: () => void;
 }
 
@@ -33,48 +42,74 @@ const PRESCRIPTION_OPTIONS: Array<{ id: PrescriptionOption; label: string }> = [
 ];
 
 export function ClinicalDecisionView({
+  permittedDocument,
   initialDiagnosis = "",
+  initialCoding,
   initialPrescriptionOption = "none",
+  initialDirty = false,
   suggestedCodes,
+  onDraftChange,
   onSave,
   onCancel,
 }: ClinicalDecisionViewProps) {
+  const [coding, setCoding] = useState(initialCoding);
   const [diagnosis, setDiagnosis] = useState(initialDiagnosis);
   const [prescriptionOption, setPrescriptionOption] =
     useState<PrescriptionOption>(initialPrescriptionOption);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const codingChanged =
+    coding?.code !== initialCoding?.code || coding?.system !== initialCoding?.system;
+  const requestExit = useEditorExit(
+    initialDirty || codingChanged || diagnosis !== initialDiagnosis || prescriptionOption !== initialPrescriptionOption,
+    onCancel,
+  );
 
-  const codeOptions =
-    suggestedCodes && suggestedCodes.length > 0
-      ? suggestedCodes.map((item) => ({
-          code: item.code,
-          label: item.label || item.description || item.code,
-        }))
-      : CLINICAL_CONSTANTS.ICD_10_CODES;
+  const emitDraft = (
+    nextCoding: DiagnosisCoding | undefined,
+    nextDiagnosis: string,
+    nextPrescriptionOption: PrescriptionOption,
+  ) => {
+    onDraftChange?.({
+      coding: nextCoding,
+      diagnosis: nextDiagnosis,
+      prescriptionOption: nextPrescriptionOption,
+    });
+  };
 
+  const codeOptions = suggestedCodes ?? [];
   const handleSelectIcd = (code: string) => {
-    const matched = codeOptions.find((item) => item.code === code);
-    const desc = matched?.label || getIcd10Description(code);
-    if (desc) {
-      setDiagnosis(desc.startsWith(code) ? desc : `${code} — ${desc}`);
-      setValidationError(null);
-    }
+    const matched = codeOptions.find(item => item.code === code);
+    if (!matched) return;
+    const nextCoding: DiagnosisCoding = { code, system: "ICD10" };
+    const nextDiagnosis = matched.label.startsWith(code) ? matched.label : `${code} — ${matched.label}`;
+    setCoding(nextCoding);
+    setDiagnosis(nextDiagnosis);
+    setValidationError(null);
+    emitDraft(nextCoding, nextDiagnosis, prescriptionOption);
   };
 
   const handleSave = () => {
+    if (prescriptionOption !== "none" && prescriptionOption !== permittedDocument) {
+      setValidationError("Periksa kembali pilihan dokumen sesuai kewenangan Anda.");
+      return;
+    }
     if (!diagnosis.trim()) {
       setValidationError(
         "Pilih kode ICD-10 atau tulis asesmen klinis terlebih dahulu.",
       );
       return;
     }
+    if (diagnosis.trim().length > 500) {
+      setValidationError("Batasi diagnosis hingga 500 karakter.");
+      return;
+    }
     setValidationError(null);
-    onSave({ diagnosis: diagnosis.trim(), prescriptionOption });
+    onSave({ coding, diagnosis: diagnosis.trim(), prescriptionOption });
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
       {/* Header */}
@@ -82,7 +117,7 @@ export function ClinicalDecisionView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali"
-          onPress={onCancel}
+          onPress={requestExit}
           className="w-11 h-11 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
@@ -117,10 +152,7 @@ export function ClinicalDecisionView({
           {/* Quick ICD-10 Chips */}
           <HStack space="xs" className="flex-wrap gap-1.5 my-1">
             {codeOptions.map((item) => {
-              const isChipActive = diagnosis
-                .trim()
-                .toUpperCase()
-                .startsWith(item.code.toUpperCase());
+              const isChipActive = coding?.system === "ICD10" && coding.code === item.code;
               return (
                 <Pressable
                   key={item.code}
@@ -150,10 +182,12 @@ export function ClinicalDecisionView({
               placeholder="Tulis asesmen klinis dan temuan sesi"
               value={diagnosis}
               onChangeText={(text) => {
+                setCoding(undefined);
                 setDiagnosis(text);
                 if (validationError && text.trim()) {
                   setValidationError(null);
                 }
+                emitDraft(undefined, text, prescriptionOption);
               }}
               className="text-foreground text-sm leading-relaxed"
             />
@@ -172,7 +206,7 @@ export function ClinicalDecisionView({
           </Heading>
 
           <VStack space="sm" className="gap-2">
-            {PRESCRIPTION_OPTIONS.map((opt) => {
+            {PRESCRIPTION_OPTIONS.filter(opt => opt.id === "none" || opt.id === permittedDocument).map((opt) => {
               const isSelected = prescriptionOption === opt.id;
               return (
                 <Pressable
@@ -180,7 +214,10 @@ export function ClinicalDecisionView({
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={opt.label}
-                  onPress={() => setPrescriptionOption(opt.id)}
+                  onPress={() => {
+                    setPrescriptionOption(opt.id);
+                    emitDraft(coding, diagnosis, opt.id);
+                  }}
                   className={`flex-row items-center p-3.5 rounded-2xl min-h-[58px] border-2 gap-3 ${
                     isSelected
                       ? "border-foreground bg-muted"
@@ -204,7 +241,7 @@ export function ClinicalDecisionView({
         {/* Clinical Record Notice */}
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/30">
           <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Diagnosis dan tindak lanjut klinis tercatat aman sesuai standar klasifikasi ICD-10.
+            {coding ? "Kode dipilih dari daftar diagnosis." : "Asesmen akan disimpan sebagai isian manual."}
           </Text>
         </Box>
       </ScrollView>
@@ -222,7 +259,7 @@ export function ClinicalDecisionView({
         <Button
           variant="outline"
           className="h-11 border-transparent rounded-xl"
-          onPress={onCancel}
+          onPress={requestExit}
         >
           <ButtonText className="text-foreground font-semibold">
             Batal

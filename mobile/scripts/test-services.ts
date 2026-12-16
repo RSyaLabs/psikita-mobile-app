@@ -112,17 +112,8 @@ async function runServiceTestSuite() {
   // 5. Patient: Get My Profile
   await testCase("Patient: Get My Profile (/patient/me)", async () => {
     const patient = await patientService.getMyProfile();
-    if (!patient.fullName || !patient.phoneNumber)
+    if (!patient?.fullName || !patient.phoneNumber)
       throw new Error("Invalid patient profile structure");
-  });
-
-  // 6. Patient: Create Profile
-  await testCase("Patient: Create Profile (/patient)", async () => {
-    await patientService.createProfile({
-      fullName: "Pasien Uji Coba",
-      phoneNumber: "0812-9999-8888",
-      gender: "FEMALE",
-    });
   });
 
   // 7. Triage: Submit Triage Assessment
@@ -145,7 +136,7 @@ async function runServiceTestSuite() {
     "Matching: Get Waiting Room Status (/matching-requests/waiting-room/me)",
     async () => {
       const status = await matchingService.getMyWaitingRoomStatus();
-      if (!status.status || status.position === undefined) {
+      if (!status?.status || status.position === undefined) {
         throw new Error("Waiting room status missing required fields");
       }
     },

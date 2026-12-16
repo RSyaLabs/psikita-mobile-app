@@ -1,11 +1,4 @@
-import {
-  PINNED_DOMAINS,
-  EXCLUDED_DOMAINS,
-  isPinnedHostname,
-  isExcludedDomain,
-  getDomainPinPolicy,
-  sanitizeNetworkError,
-} from "@/config/security";
+import { PINNED_DOMAINS, isPinnedHostname, isExcludedDomain, getDomainPinPolicy, sanitizeNetworkError } from "@/config/security";
 import {
   setAndroidManifestNetworkSecurity,
   setInfoPlistPinnedDomains,
@@ -44,7 +37,7 @@ describe("07. SSL/TLS SPKI Public-Key Pinning & Network Security Suite", () => {
     const base64Sha256Regex = /^[A-Za-z0-9+/]{43}=$/;
 
     it("should ensure every pinned domain has at least 3 multi-tier pins (Active + Backup + Root)", () => {
-      for (const [hostname, policy] of Object.entries(PINNED_DOMAINS)) {
+      for (const [, policy] of Object.entries(PINNED_DOMAINS)) {
         expect(policy.pins.length).toBeGreaterThanOrEqual(3);
 
         const hasLeaf = policy.pins.some((p) => p.type === "leaf");
@@ -58,7 +51,7 @@ describe("07. SSL/TLS SPKI Public-Key Pinning & Network Security Suite", () => {
     });
 
     it("should validate that all SPKI pins match canonical 32-byte SHA-256 Base64 format", () => {
-      for (const [hostname, policy] of Object.entries(PINNED_DOMAINS)) {
+      for (const [, policy] of Object.entries(PINNED_DOMAINS)) {
         for (const pin of policy.pins) {
           expect(pin.digest).toBe("SHA-256");
           expect(pin.spkiPin).toMatch(base64Sha256Regex);

@@ -1,156 +1,54 @@
+import { z } from "zod";
 import { apiRequest } from "./client";
-import { isRecord } from "./response";
+import { collectionAdapter, requireServerId } from "./response";
 
-export interface CdssAlertDto {
-  id: string;
-  patientId: string;
-  ruleId: string;
-  ruleTitle?: string;
-  severity: "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
-  category?: string;
-  message: string;
-  recommendations: string[];
-  status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
-  createdAt: string;
-}
-
-export interface CdssEvaluatePayload {
-  patientId: string;
-  consultationId?: string;
-  observedSymptoms?: string[];
-  gadScore?: number;
-  phqScore?: number;
-}
-
-export interface CdssInsightDto {
-  evaluatedSeverity: "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
-  suggestedDiagnoses: Array<{
-    code: string;
-    description: string;
-    confidenceScore: number;
-  }>;
-  alerts: CdssAlertDto[];
-  cautionNotes: string[];
-}
+const identifier = z.string().trim().min(1);
+const alertSchema = z.object({
+  id: identifier,
+  patientId: identifier,
+  consultationId: identifier.nullable(),
+  ruleId: identifier.nullish(),
+  message: z.string().trim().min(1),
+  severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  status: z.enum(["OPEN", "ACKNOWLEDGED", "RESOLVED", "DISMISSED"]),
+  createdAt: z.string().refine(value => Number.isFinite(Date.parse(value))),
+});
+export type CdssAlertDto = z.infer<typeof alertSchema>;
 
 export const cdssService = {
-  getAlerts: async (signal?: AbortSignal): Promise<CdssAlertDto[]> => {
-    const response = await apiRequest<unknown>("/cdss/alerts", { signal, adapter: (v) => v });
-    if (Array.isArray(response)) {
-      return response as CdssAlertDto[];
-    }
-    if (isRecord(response) && Array.isArray((response as any).data)) {
-      return (response as any).data as CdssAlertDto[];
-    }
-    return [];
-  },
-
-  getPatientAlerts: async (patientId: string, signal?: AbortSignal): Promise<CdssAlertDto[]> => {
-    const response = await apiRequest<unknown>(`/cdss/patients/${patientId}/alerts`, { signal, adapter: (v) => v });
-    if (Array.isArray(response)) {
-      return response as CdssAlertDto[];
-    }
-    if (isRecord(response) && Array.isArray((response as any).data)) {
-      return (response as any).data as CdssAlertDto[];
-    }
-    return [];
-  },
-
-  evaluatePatientContext: async (payload: CdssEvaluatePayload): Promise<CdssInsightDto> => {
-    const metrics: Record<string, number> = {};
-    if (typeof payload.phqScore === "number") metrics.phq9_score = payload.phqScore;
-    if (typeof payload.gadScore === "number") metrics.gad7_score = payload.gadScore;
-    return apiRequest<CdssInsightDto>("/cdss/evaluate", {
-      method: "POST",
-      body: JSON.stringify({
-        metrics,
-        subjectRef: { type: "patient", id: payload.patientId },
-        ...(payload.consultationId
-          ? { contextRef: { type: "consultation", id: payload.consultationId } }
-          : {}),
-      }),
-      adapter: (raw) => {
-        if (!isRecord(raw)) {
-          return {
-            evaluatedSeverity: "LOW",
-            suggestedDiagnoses: [],
-            alerts: [],
-            cautionNotes: [],
-          };
+  async getPatientAlerts(patientId: string, signal?: AbortSignal): Promise<CdssAlertDto[]> {
+    const id = requireServerId(patientId, "patientId");
+    return apiRequest(`/cdss/patients/${encodeURIComponent(id)}/alerts`, {
+      signal,
+      adapter: value => {
+        const alerts = collectionAdapter(row => alertSchema.parse(row))(value);
+        if (alerts.some(item => item.patientId !== id) ||
+            new Set(alerts.map(item => item.id)).size !== alerts.length) {
+          throw new Error("Peringatan belum dapat dipastikan.");
         }
-        const rawAlerts = Array.isArray(raw.alerts) ? raw.alerts.filter(isRecord) : [];
-        const alerts: CdssAlertDto[] = rawAlerts.map((a, idx) => {
-          const sev = String(a.severity ?? "LOW").toUpperCase();
-          return {
-            id: String(a.id ?? `alert-${idx + 1}`),
-            patientId: String(a.patientId ?? payload.patientId),
-            ruleId: String(a.ruleId ?? ""),
-            ruleTitle: typeof a.ruleTitle === "string" ? a.ruleTitle : undefined,
-            severity:
-              sev === "CRITICAL"
-                ? "CRITICAL"
-                : sev === "HIGH"
-                  ? "HIGH"
-                  : sev === "MEDIUM" || sev === "MODERATE"
-                    ? "MODERATE"
-                    : "LOW",
-            category: typeof a.category === "string" ? a.category : undefined,
-            message: String(a.message ?? ""),
-            recommendations: Array.isArray(a.recommendations)
-              ? a.recommendations.map(String)
-              : [],
-            status:
-              a.status === "ACKNOWLEDGED" || a.status === "RESOLVED"
-                ? a.status
-                : "OPEN",
-            createdAt: String(a.createdAt ?? ""),
-          };
-        });
-        const maxSev = alerts.some((a) => a.severity === "CRITICAL")
-          ? "CRITICAL"
-          : alerts.some((a) => a.severity === "HIGH")
-            ? "HIGH"
-            : alerts.some((a) => a.severity === "MODERATE")
-              ? "MODERATE"
-              : (raw.evaluatedSeverity as CdssInsightDto["evaluatedSeverity"]) || "LOW";
-        const recs = Array.isArray(raw.recommendations)
-          ? raw.recommendations.map((r) =>
-              isRecord(r) ? String(r.message ?? r.title ?? JSON.stringify(r)) : String(r),
-            )
-          : Array.isArray(raw.cautionNotes)
-            ? raw.cautionNotes.map(String)
-            : [];
-        return {
-          evaluatedSeverity: maxSev,
-          suggestedDiagnoses: Array.isArray(raw.suggestedDiagnoses)
-            ? (raw.suggestedDiagnoses as CdssInsightDto["suggestedDiagnoses"])
-            : [],
-          alerts,
-          cautionNotes: recs,
-        };
+        return alerts;
       },
     });
   },
 
-  acknowledgeAlert: async (
-    alertId: string,
-    resolutionNote = "Dikonfirmasi oleh praktisi melalui aplikasi mobile.",
-  ): Promise<{ success: boolean }> => {
-    return apiRequest<{ success: boolean }>(`/cdss/alerts/${alertId}/acknowledge`, {
+  async acknowledgeAlert(alert: CdssAlertDto, reason: string) {
+    const current = alertSchema.extend({
+      consultationId: identifier, status: z.literal("OPEN"), severity: z.literal("CRITICAL"),
+    }).parse(alert);
+    const resolutionNote = z.string().trim().min(1).max(2000).parse(reason);
+    return apiRequest(`/cdss/alerts/${encodeURIComponent(current.id)}/acknowledge`, {
       method: "POST",
       body: JSON.stringify({ resolutionNote }),
-      adapter: (v) => (isRecord(v) ? (v as any) : { success: true }),
-    });
-  },
-
-  resolveAlert: async (
-    alertId: string,
-    resolutionNote = "Diselesaikan oleh praktisi melalui aplikasi mobile.",
-  ): Promise<{ success: boolean }> => {
-    return apiRequest<{ success: boolean }>(`/cdss/alerts/${alertId}/resolve`, {
-      method: "POST",
-      body: JSON.stringify({ resolutionNote }),
-      adapter: (v) => (isRecord(v) ? (v as any) : { success: true }),
+      adapter: value => {
+        const saved = alertSchema.parse(value);
+        if (saved.id !== current.id || saved.patientId !== current.patientId ||
+            saved.consultationId !== current.consultationId || saved.status !== "ACKNOWLEDGED" ||
+            saved.severity !== current.severity ||
+            !z.object({ acknowledgementReason: z.literal(resolutionNote) }).safeParse(value).success) {
+          throw new Error("Konfirmasi belum dapat dipastikan.");
+        }
+        return saved;
+      },
     });
   },
 };

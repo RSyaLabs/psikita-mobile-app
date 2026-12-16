@@ -12,15 +12,7 @@ import { assertCapabilityLive } from "@/config/capabilities";
 import {
   paymentService,
 } from "@/api";
-import {
-  CreateBillingOrderDto,
-  BillingOrderResponseDto,
-  CreatePaymentInput,
-  BpjsEligibilityDto,
-  BpjsEligibilityInput,
-  PaymentMethodsDto,
-  PaymentResponseDto,
-} from "@/types/api";
+import { CreatePaymentInput, BpjsEligibilityDto, BpjsEligibilityInput, PaymentMethodsDto, PaymentResponseDto } from "@/types/api";
 
 import {
   useConsultation,
@@ -32,25 +24,14 @@ import {
 export function usePaymentMethods(amount?: number, currency = "IDR") {
   return useQuery<PaymentMethodsDto>({
     queryKey: ["paymentMethods", amount, currency],
-    queryFn: () => paymentService.getPaymentMethods(amount ?? 50000, currency),
-    enabled: typeof amount === "number" && amount > 0,
+    queryFn: () => {
+      if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+        throw new Error("Jumlah tagihan belum tersedia.");
+      }
+      return paymentService.getPaymentMethods(amount, currency);
+    },
+    enabled: typeof amount === "number" && Number.isFinite(amount) && amount > 0,
     staleTime: 60 * 1000,
-  });
-}
-
-export function usePublicPricing() {
-  return useQuery({
-    queryKey: ["pricing", "public"],
-    queryFn: ({ signal }) => paymentService.getPublicPricing(signal),
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function usePaymentChannels() {
-  return useQuery({
-    queryKey: ["paymentChannels"],
-    queryFn: ({ signal }) => paymentService.getPaymentChannels(signal),
-    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -71,15 +52,15 @@ export function usePaymentInvoice(paymentId?: string) {
  */
 export function useValidatedServerPaymentContext(consultationId?: string) {
   const normalizedId = typeof consultationId === "string" ? consultationId.trim() : "";
-  const isRealConsultationId =
-    Boolean(normalizedId) &&
-    normalizedId !== "demo-consultation-id" &&
-    normalizedId !== "pending-order";
+  const isRealConsultationId = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(normalizedId);
 
   const consultationQuery = useConsultation(isRealConsultationId ? normalizedId : "");
   const billingQuery = useQuery({
     queryKey: ["billingOrder", "current", normalizedId],
     enabled: isRealConsultationId,
+    // Preserve the identity of the server-issued payment context across refetches.
+    structuralSharing: false,
+    refetchOnMount: "always",
     retry: false,
     queryFn: async ({ signal }) => {
       try {
@@ -96,22 +77,22 @@ export function useValidatedServerPaymentContext(consultationId?: string) {
     },
   });
 
-  const effectiveBillingOrder =
-    billingQuery.data ??
-    (isRealConsultationId
-      ? paymentService.getCachedBillingOrder(normalizedId)
-      : undefined);
-
-  const context =
-    paymentService.serverPaymentContextFromApiResponse(effectiveBillingOrder) ??
-    paymentService.serverPaymentContextFromApiResponse(consultationQuery.data);
+  const effectiveBillingOrder = billingQuery.isSuccess &&
+    billingQuery.data?.consultationId === normalizedId ? billingQuery.data : null;
+  const context = paymentService.serverPaymentContextFromApiResponse(effectiveBillingOrder);
 
   return {
     context,
     billingOrder: effectiveBillingOrder ?? null,
+    consultationStatus: consultationQuery.data?.status,
+    matchingRequestId: consultationQuery.data?.id === normalizedId
+      ? consultationQuery.data.warRoomMatchingRequestId : undefined,
+    practitionerId: consultationQuery.data?.id === normalizedId
+      ? consultationQuery.data.practitionerId : undefined,
+    resultStatus: consultationQuery.data?.resultStatus,
     isLoading: billingQuery.isLoading || consultationQuery.isLoading,
     isFetching: billingQuery.isFetching || consultationQuery.isFetching,
-    isSuccess: billingQuery.isSuccess || consultationQuery.isSuccess,
+    isSuccess: billingQuery.isSuccess,
     status: billingQuery.status,
     isError: billingQuery.isError,
     error: billingQuery.error,

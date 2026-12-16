@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Image, ActivityIndicator, Linking } from "react-native";
-import { Redirect, useRouter, useLocalSearchParams } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { Text, Heading, VStack, HStack, Box, Button, ButtonText, ScrollView, Pressable } from "@/components/ui";
 import { useAuth, getHomeRouteForRole } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
@@ -8,92 +8,19 @@ import { colors } from "@/theme/colors";
 import { WEB_BASE_URL } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, ShieldCheck, HeartHandshake, Stethoscope } from "lucide-react-native";
+import { ArrowRight, ShieldCheck, HeartHandshake } from "lucide-react-native";
 
 export default function IndexGatewayScreen() {
   const router = useRouter();
-  const { preview, guest, view } = useLocalSearchParams<{
-    preview?: string;
-    guest?: string;
-    view?: string;
-  }>();
   const { status, user, isAuthenticated } = useAuth();
 
-  const isPublicPreview = preview === "true" || guest === "true";
 
   const openUrl = (url: string) => {
     haptics.light();
     Linking.openURL(url).catch(() => {});
   };
 
-  // Screen 1: Peta Alur Sebab-Akibat
-  if (isPublicPreview && view === "peta") {
-    return (
-      <SafeAreaView className="flex-1 bg-[#FAF8F5]">
-        <ScrollView className="flex-1 px-5 py-4">
-          <VStack space="md" className="pb-10">
-            <Box className="border-b border-[#EBE7E0] pb-3">
-              <Heading size="xl" bold className="text-[#262130]">
-                Peta Alur Sebab-Akibat
-              </Heading>
-              <Text size="sm" className="text-[#75618E] mt-1">
-                Arsitektur & alur end-to-end layanan kesehatan jiwa SeraPhany
-              </Text>
-            </Box>
-
-            <VStack space="sm">
-              <Box className="p-4 rounded-xl bg-white border border-[#EBE7E0] shadow-sm">
-                <HStack space="sm" className="items-center">
-                  <ShieldCheck size={20} color="#4A3B6B" />
-                  <Heading size="md" className="text-[#262130] font-bold">
-                    1. Autentikasi & Verifikasi Identitas
-                  </Heading>
-                </HStack>
-                <Text size="sm" className="text-[#555060] mt-1">
-                  Pendaftaran akun aman, verifikasi OTP, & verifikasi identitas e-KTP untuk perlindungan rekam medis.
-                </Text>
-              </Box>
-
-              <Box className="p-4 rounded-xl bg-white border border-[#EBE7E0] shadow-sm">
-                <HStack space="sm" className="items-center">
-                  <HeartHandshake size={20} color="#4A3B6B" />
-                  <Heading size="md" className="text-[#262130] font-bold">
-                    2. Triase Klinis & Matching
-                  </Heading>
-                </HStack>
-                <Text size="sm" className="text-[#555060] mt-1">
-                  Skrining cepat kondisi psikologis, bantuan darurat, dan pencocokan ke psikolog tersertifikasi.
-                </Text>
-              </Box>
-
-              <Box className="p-4 rounded-xl bg-white border border-[#EBE7E0] shadow-sm">
-                <HStack space="sm" className="items-center">
-                  <Stethoscope size={20} color="#4A3B6B" />
-                  <Heading size="md" className="text-[#262130] font-bold">
-                    3. Konsultasi & Portal Praktisi
-                  </Heading>
-                </HStack>
-                <Text size="sm" className="text-[#555060] mt-1">
-                  Ruang konsultasi privat, pengelolaan kasus, catatan klinis, & rencana perawatan.
-                </Text>
-              </Box>
-            </VStack>
-
-            <Button
-              className="w-full bg-[#4A3B6B] rounded-xl py-3.5 mt-2"
-              onPress={() => router.push(ROUTES.AUTH.LOGIN as any)}
-            >
-              <ButtonText className="text-white font-semibold text-center text-base">
-                Lanjut ke Halaman Masuk
-              </ButtonText>
-            </Button>
-          </VStack>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (!isPublicPreview && status === "loading") {
+  if (status === "loading") {
     return (
       <View
         className="flex-1 items-center justify-center bg-background px-6"
@@ -126,7 +53,7 @@ export default function IndexGatewayScreen() {
     );
   }
 
-  if (!isPublicPreview && isAuthenticated && user) {
+  if (isAuthenticated && user) {
     const targetRoute = getHomeRouteForRole(user.role);
     return <Redirect href={targetRoute as any} />;
   }
@@ -202,8 +129,8 @@ export default function IndexGatewayScreen() {
               onPress={() => {
                 haptics.medium();
                 router.push({
-                  pathname: ROUTES.PATIENT.TRIAGE,
-                  params: { guest: "true" },
+                  pathname: ROUTES.AUTH.LOGIN,
+                  params: { redirect: ROUTES.PATIENT.SELF_SCREENING },
                 } as any);
               }}
             >

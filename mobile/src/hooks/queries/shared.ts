@@ -4,35 +4,14 @@
  * Extracted verbatim from the former single-file useApiQueries.ts. Only the
  * export keyword was added so each domain module can import them.
  */
-import type { PaginatedResult } from "@/api/response";
-import type { PractitionerResponseDto } from "@/types/api";
-import type { PractitionerType } from "@/constants/enums";
 import type { PageParams } from "../useQueryKeys";
 import { isTerminalConsultationStatus } from "@/clinical/activeConsultation"; 
-
-export type PractitionerListParams = PageParams & {
-  type?: PractitionerType;
-  verificationStatus?: "PENDING" | "VERIFIED" | "REJECTED";
-  availabilityStatus?: "AVAILABLE" | "ON_LEAVE" | "SUSPENDED" | "INACTIVE";
-};
 
 export type PrescriptionListParams = PageParams & {
   patientId?: string;
   practitionerId?: string;
   consultationId?: string;
 };
-
-export type CompatibleListResult<T> = PaginatedResult<T> & {
-  total: number;
-};
-
-export type PractitionerListResult = CompatibleListResult<PractitionerResponseDto>;
-
-export function toCompatibleListResult<T>(
-  result: PaginatedResult<T>,
-): CompatibleListResult<T> {
-  return { ...result, total: result.meta.totalItems };
-}
 
 export function callWithSignal<TResult>(
   service: (...args: any[]) => Promise<TResult>,

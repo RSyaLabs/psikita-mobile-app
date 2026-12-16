@@ -6,24 +6,21 @@ export interface PaymentOrderSummaryCardProps {
   doctorName?: string;
   doctorRole?: string;
   doctorAvatar?: string;
-  serviceFee?: number;
-  discount?: number;
-  adminFee?: number;
-  total?: number;
+  serviceFee: number;
+  discount: number;
+  adminFee: number;
+  total: number;
 }
 
 export function PaymentOrderSummaryCard({
-  doctorName = "Psikolog Klinis",
-  doctorRole = "Psikolog Klinis Terverifikasi",
+  doctorName = "",
+  doctorRole = "Praktisi",
   doctorAvatar,
-  serviceFee = 0,
-  discount = 0,
-  adminFee = 0,
+  serviceFee,
+  discount,
+  adminFee,
   total,
 }: PaymentOrderSummaryCardProps) {
-  const calculatedTotal =
-    total !== undefined ? total : Math.max(0, serviceFee - discount + adminFee);
-
   return (
     <Box className="border border-border bg-card rounded-2xl p-4 gap-3">
       {/* Practitioner Row */}
@@ -36,7 +33,7 @@ export function PaymentOrderSummaryCard({
         ) : null}
         <VStack space="xs" className="flex-1">
           <Text size="sm" bold className="text-foreground text-base">
-            Konsultasi dengan {doctorName}
+            {doctorName ? `Konsultasi dengan ${doctorName}` : "Konsultasi"}
           </Text>
           <Text size="sm" className="text-muted-foreground">
             {doctorRole}
@@ -83,8 +80,8 @@ export function PaymentOrderSummaryCard({
               Total
             </Text>
             <Text size="sm" bold className="text-foreground text-lg">
-              {calculatedTotal > 0
-                ? `Rp ${calculatedTotal.toLocaleString("id-ID")}`
+              {total != null
+                ? `Rp ${total.toLocaleString("id-ID")}`
                 : "—"}
             </Text>
           </HStack>

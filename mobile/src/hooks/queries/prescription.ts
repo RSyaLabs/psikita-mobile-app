@@ -17,11 +17,14 @@ import {
 /**
  * Hook to search nearest hospitals & psychiatric facilities
  */
-export function useNearestFacilities(params?: {
-  latitude?: number;
-  longitude?: number;
-  limit?: number;
-}) {
+export function useNearestFacilities(
+  params?: {
+    latitude?: number;
+    longitude?: number;
+    limit?: number;
+  },
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: [
       ...queryKeys.referrals.all,
@@ -32,6 +35,7 @@ export function useNearestFacilities(params?: {
     ] as const,
     queryFn: ({ signal }) =>
       prescriptionService.getNearestFacilities(params, signal),
+    enabled: options?.enabled ?? true,
     staleTime: 60 * 60 * 1000,
   });
 }

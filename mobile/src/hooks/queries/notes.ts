@@ -65,6 +65,21 @@ export function useCreateSoapNote() {
   });
 }
 
+export function useUpdateSoapNote() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ consultationId, noteId, version, dto }: {
+      consultationId: string;
+      noteId: string;
+      version: number;
+      dto: CreateSoapNoteDto;
+    }) => notesService.updateSoapNote(consultationId, noteId, version, dto),
+    onSuccess: note => client.invalidateQueries({
+      queryKey: queryKeys.consultations.notes(note.consultationId),
+    }),
+  });
+}
+
 export function useFinalizeNote() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -75,5 +90,16 @@ export function useFinalizeNote() {
         queryKey: queryKeys.consultations.notes(note.consultationId),
       });
     },
+  });
+}
+
+export function useCreateTextNote() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ context, text }: { context: ActiveConsultationContext; text: string }) =>
+      notesService.createTextNote(requireActiveConsultationContext(context).consultationId, text),
+    onSuccess: note => client.invalidateQueries({
+      queryKey: queryKeys.consultations.notes(note.consultationId),
+    }),
   });
 }

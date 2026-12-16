@@ -33,7 +33,7 @@ export function MyCasesListView({
   return (
     <ScrollView
       className="flex-1 bg-[#FAF8F5]"
-      contentContainerStyle={{ padding: 24, paddingBottom: 120, gap: 18 }}
+      contentContainerStyle={{ padding: 24, paddingBottom: 132, gap: 18 }}
       showsVerticalScrollIndicator={false}
       testID="my-cases-list-scroll"
     >
@@ -109,7 +109,7 @@ export function MyCasesListView({
               testID={`btn-case-row-${idx}`}
               onPress={() => {
                 haptics.selection();
-                if (item.actionType === "session" || item.actionType === "view") {
+                if (item.actionType === "session" || item.actionType === "view" || item.actionType === "follow-up") {
                   onOpenSession?.(item.id);
                 } else if (item.actionType === "fill") {
                   onOpenDiagnosis?.(item.id);

@@ -107,7 +107,7 @@ export default function RatingScreen() {
                 Bagaimana sesinya?
               </Heading>
               <Text size="sm" className="text-muted-foreground">
-                Ceritakan pengalamanmu selama berkonsultasi dengan psikolog.
+                Ceritakan pengalamanmu selama berkonsultasi dengan praktisi.
               </Text>
             </Card>
             <Card className="bg-card rounded-3xl p-5 border border-border gap-4">
@@ -121,11 +121,8 @@ export default function RatingScreen() {
                   >
                     <Star
                       size={30}
-                      className={
-                        value <= star
-                          ? "text-warning fill-warning"
-                          : "text-muted-foreground"
-                      }
+                      color={value <= star ? "#D97706" : "#8C829D"}
+                      fill={value <= star ? "#D97706" : "none"}
                     />
                   </Pressable>
                 ))}
@@ -138,6 +135,11 @@ export default function RatingScreen() {
                   className="text-sm text-foreground"
                 />
               </Textarea>
+              {feedbackMutation.isError && (
+                <Text size="sm" className="text-destructive text-center">
+                  Ulasan belum dapat dikirim. Silakan coba lagi.
+                </Text>
+              )}
               <Button
                 size="lg"
                 isDisabled={feedbackMutation.isPending || star < 1}

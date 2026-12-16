@@ -1,3 +1,4 @@
+import { readScreenSource } from "../test-utils/readScreenSource";
 import fs from "fs";
 import path from "path";
 
@@ -28,7 +29,7 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
 
   describe("Screen 89: A1 · Selesaikan Hasil Sesi", () => {
     it("should verify CompleteSessionResultView contains banner, checklist, advice, follow up options, and submit", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(diagnosisDir, "CompleteSessionResultView.tsx"),
         "utf-8",
       );
@@ -38,9 +39,10 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
       expect(content).toContain("Diagnosis / asesmen profesional");
       expect(content).toContain("Resep / rujukan: tidak diperlukan");
       expect(content).toContain("Saran untuk pasien");
-      expect(content).toContain("Perlu sesi lanjutan?");
-      expect(content).toContain("Durasi sesi");
-      expect(content).toContain("Berlaku sampai");
+      const followUp = readScreenSource(path.join(__dirname, "../src/features/session-results/FollowUpFields.tsx"), "utf8");
+      expect(followUp).toContain("Perlu sesi lanjutan?");
+      expect(followUp).toContain("Durasi sesi lanjutan");
+      expect(followUp).toContain("Masa berlaku");
       expect(content).toContain("Rencana perawatan");
       expect(content).toContain("Kirim Hasil");
       expect(content).toContain("Simpan & lanjutkan nanti");
@@ -48,8 +50,8 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
   });
 
   describe("Screen 90: A2 · Diagnosis & Keputusan Klinis", () => {
-    it("should verify ClinicalDecisionView contains professional assessment, prescription options, and ICD presets", () => {
-      const content = fs.readFileSync(
+    it("should verify ClinicalDecisionView contains professional assessment, prescription options, and save controls", () => {
+      const content = readScreenSource(
         path.join(diagnosisDir, "ClinicalDecisionView.tsx"),
         "utf-8",
       );
@@ -60,34 +62,15 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
       expect(content).toContain("Tidak diperlukan");
       expect(content).toContain("Rujukan ke profesional lain");
       expect(content).toContain("Resep dari dokter terkait");
-      expect(content).toContain(
-        "Diagnosis dan tindak lanjut klinis tercatat aman sesuai standar klasifikasi ICD-10.",
-      );
       expect(content).not.toContain("Belum ditetapkan");
       expect(content).toContain("Simpan");
       expect(content).toContain("Batal");
     });
   });
 
-  describe("Screen 91: A3 · Editor Rencana Perawatan", () => {
-    it("should verify CarePlanEditorView contains task list, add task action, validity date, and save action", () => {
-      const content = fs.readFileSync(
-        path.join(diagnosisDir, "CarePlanEditorView.tsx"),
-        "utf-8",
-      );
-      expect(content).toContain("Rencana perawatan");
-      expect(content).toContain("Opsional. Pasien melihatnya sebagai daftar tugas.");
-      expect(content).toContain("TUGAS");
-      expect(content).toContain("+ Tambah Tugas");
-      expect(content).toContain("Berlaku sampai");
-      expect(content).toContain("Simpan Rencana");
-      expect(content).toContain("Batal");
-    });
-  });
-
   describe("Screen 92: A4 · Rekomendasi Tindak Lanjut", () => {
     it("should verify FollowUpRecommendationsView contains follow-up list, badges, and return action", () => {
-      const content = fs.readFileSync(
+      const content = readScreenSource(
         path.join(diagnosisDir, "FollowUpRecommendationsView.tsx"),
         "utf-8",
       );
@@ -104,11 +87,11 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
   describe("Universal Rule of 14px", () => {
     it("should strictly enforce zero text-xs or size=\"xs\" across all practitioner diagnosis views", () => {
       viewFiles.forEach((file) => {
-        const content = fs.readFileSync(path.join(diagnosisDir, file), "utf-8");
+        const content = readScreenSource(path.join(diagnosisDir, file), "utf-8");
         expect(content).not.toContain("text-xs");
         expect(content).not.toContain('size="xs"');
       });
-      const routeContent = fs.readFileSync(diagnosisRouteFile, "utf-8");
+      const routeContent = readScreenSource(diagnosisRouteFile, "utf-8");
       expect(routeContent).not.toContain("text-xs");
       expect(routeContent).not.toContain('size="xs"');
     });
@@ -116,12 +99,12 @@ describe("Tahap 14.3: Diagnosis Klinis, Editor Rencana Perawatan & Tindak Lanjut
 
   describe("Diagnosis Screen View State Controller", () => {
     it("should verify diagnosis.tsx cleanly handles all 4 views and mutation flows", () => {
-      const content = fs.readFileSync(diagnosisRouteFile, "utf-8");
-      expect(content).toContain("activeView === \"complete-result\"");
-      expect(content).toContain("activeView === \"clinical-decision\"");
-      expect(content).toContain("activeView === \"care-plan\"");
-      expect(content).toContain("activeView === \"follow-up\"");
-      expect(content).toContain("ROUTES.PRACTITIONER.HISTORY");
+      const content = readScreenSource(diagnosisRouteFile, "utf-8");
+      expect(content).toContain("visibleView === \"complete-result\"");
+      expect(content).toContain("visibleView === \"clinical-decision\"");
+      expect(content).toContain("visibleView === \"care-plan\"");
+      expect(content).toContain("visibleView === \"follow-up\"");
+      expect(content).not.toContain("params.guest");
     });
   });
 });

@@ -9,7 +9,7 @@ interface ReferralSatuSehatCardProps {
 }
 
 export function ReferralSatuSehatCard({
-  bpjsBridgeStatus = "Tersambung P-Care / V-Claim",
+  bpjsBridgeStatus = "Belum terkonfirmasi dari server",
   satuSehatId = "Belum tersedia",
 }: ReferralSatuSehatCardProps) {
   return (

@@ -12,7 +12,6 @@ export * from "./payout.service";
 export * from "./practitioner.service";
 export * from "./community.service";
 export * from "./careplan.service";
-export * from "./care-episode.service";
 export * from "./followup.service";
 export * from "./cdss.service";
 export * from "./avatar.service";

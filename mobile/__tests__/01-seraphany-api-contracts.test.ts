@@ -1,17 +1,5 @@
 import { z } from "zod";
-import {
-  API_BASE_URL,
-  apiRequest,
-  setAuthToken,
-  setAuthTokens,
-  getAuthToken,
-  getRefreshToken,
-  rotateAuthToken,
-  checkBackendHealth,
-  ApiError,
-  noContentAdapter,
-  zodAdapter,
-} from "../src/api/client";
+import { API_BASE_URL, apiRequest, setAuthToken, setAuthTokens, getAuthToken, getRefreshToken, checkBackendHealth, noContentAdapter, zodAdapter } from "../src/api/client";
 import { identityVerificationService } from "../src/api/identity-verification.service";
 import { patientService } from "../src/api/patient.service";
 import { triageService } from "../src/api/triage.service";
@@ -334,7 +322,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
       expect(res.identity?.birthDate).toBe("1995-08-17");
     });
 
-    it("should return default NOT_STARTED when identity record is 404 Not Found", async () => {
+    it("does not ask a verified patient to restart verification when the route is unavailable", async () => {
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: false,
         status: 404,
@@ -349,8 +337,16 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         }),
       });
 
-      const res = await identityVerificationService.getMyVerificationStatus();
-      expect(res.status).toBe("NOT_STARTED");
+      await expect(identityVerificationService.getMyVerificationStatus()).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("accepts an explicit NOT_STARTED identity response from Core", async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true, status: 200,
+        headers: { get: (name: string) => name === "content-type" ? "application/json" : null },
+        json: async () => ({ status: "NOT_STARTED" }),
+      });
+      await expect(identityVerificationService.getMyVerificationStatus()).resolves.toEqual({ status: "NOT_STARTED" });
     });
   });
 
@@ -381,12 +377,13 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         json: async () => mockPatient,
       });
 
-      const created = await patientService.createProfile({
-        gender: "MALE",
-        phoneNumber: "081234567890",
-        address: "Jl. Sudirman No. 10, Jakarta",
-        bpjsNumber: "0001234567890",
-      });
+      const body = {
+        firstName: "Ahmad", lastName: "Dahlan", birthDate: mockPatient.birthDate,
+        gender: "MALE", nik: mockPatient.nik, phoneNumber: mockPatient.phoneNumber,
+        address: mockPatient.address, medicalRecordNumber: mockPatient.medicalRecordNumber,
+        healthCoverageType: "BPJS", healthInsuranceId: mockPatient.bpjsNumber,
+      } as const;
+      const created = await patientService.createProfile(body);
 
       expect(created.patientId).toBe("pat_core_001");
       expect(created.fullName).toBe("Ahmad Dahlan");
@@ -396,17 +393,12 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         "https://api.staging.seraphany.id/core/patient",
         expect.objectContaining({
           method: "POST",
-          body: JSON.stringify({
-            gender: "MALE",
-            phoneNumber: "081234567890",
-            address: "Jl. Sudirman No. 10, Jakarta",
-            bpjsNumber: "0001234567890",
-          }),
+          body: JSON.stringify(body),
         }),
       );
     });
 
-    it("should update patient profile via PUT /patient/:id and derive firstName/lastName from fullName", async () => {
+    it("should update patient profile via PUT /patient/:id without resubmitting protected identity", async () => {
       const mockPatient = {
         patientId: "pat_core_001",
         status: "ACTIVE",
@@ -431,7 +423,6 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
       });
 
       const updated = await patientService.updateProfile("pat_core_001", {
-        fullName: "Siti Rahma",
         phoneNumber: "081234567890",
       });
 
@@ -441,10 +432,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         expect.objectContaining({
           method: "PUT",
           body: JSON.stringify({
-            fullName: "Siti Rahma",
             phoneNumber: "081234567890",
-            firstName: "Siti",
-            lastName: "Rahma",
           }),
         }),
       );
@@ -477,11 +465,22 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         json: async () => mockTriageResponse,
       });
 
-      const result = await triageService.submitTriage({
+      const input = {
+        practitionerType: "PSYCHIATRIST",
+        practitionerId: "ignored",
+        requiredLevel: "LEVEL_4",
+        acuity: "CRITICAL",
         score: 3,
         hasRedFlags: true,
         assessmentType: "SELF_ASSESSMENT",
         answers: { question_1: "Hampir setiap hari" },
+      } as const;
+      const result = await triageService.submitTriage(input);
+      const [, request] = jest.mocked(global.fetch).mock.calls[0];
+      expect(JSON.parse(String(request?.body))).toEqual({
+        questionnaireType: "PHQ_9",
+        assessmentType: "SELF_ASSESSMENT",
+        answers: input.answers,
       });
 
       expect(result.id).toBe("trg_001");
@@ -608,7 +607,7 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
           get: (header: string) =>
             header === "content-type" ? "application/json" : "200",
         },
-        json: async () => ({ success: true }),
+        json: async () => ({ consultationId: "new-session", billingOrderId: "order", holdExpiresAt: "2026-11-19T10:00:00Z" }),
       });
 
       const res = await followUpService.bookFollowUpSlot(
@@ -616,7 +615,8 @@ describe("01. SeraPhany API Contracts & Network Engine Suite", () => {
         "2026-11-20T10:00:00.000Z",
       );
 
-      expect(res.success).toBe(true);
+      expect(res.consultationId).toBe("new-session");
+      expect(res.billingOrderId).toBe("order");
       expect(global.fetch).toHaveBeenCalledWith(
         "https://api.staging.seraphany.id/core/follow-ups/fu-123/book",
         expect.objectContaining({

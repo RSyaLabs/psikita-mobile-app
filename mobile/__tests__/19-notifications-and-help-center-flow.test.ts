@@ -1,4 +1,5 @@
-import React from "react";
+import { changePreference } from "@/features/notifications/service";
+
 import fs from "fs";
 import path from "path";
 import {
@@ -27,9 +28,7 @@ describe("19. Notifications & Patient Help Center Flow (Wireframe Screens 67-69)
       expect(content).toContain("SEBELUMNYA");
       expect(content).toContain("Belum ada notifikasi");
       expect(content).toContain("items = []");
-      expect(content).toContain(
-        "Isi notifikasi tidak menampilkan detail medis di layar kunci."
-      );
+      expect(content).toContain("belum dibaca");
       expect(content).toContain("Atur preferensi notifikasi");
     });
   });
@@ -39,43 +38,12 @@ describe("19. Notifications & Patient Help Center Flow (Wireframe Screens 67-69)
       expect(typeof NotificationSettingsView).toBe("function");
     });
 
-    it("should contain all verbatim copy and switches from Wireframe NT2", () => {
-      const filePath = path.join(notifDir, "NotificationSettingsView.tsx");
-      const content = fs.readFileSync(filePath, "utf8");
-
-      expect(content).toContain("PENTING");
-      expect(content).toContain("Status pembayaran & sesi");
-      expect(content).toContain("Wajib untuk layanan");
-      expect(content).toContain("Hasil konsultasi tersedia");
-      expect(content).toContain("Rekomendasi tetap aktif");
-
-      expect(content).toContain("PENGINGAT");
-      expect(content).toContain("Pengingat jadwal sesi");
-      expect(content).toContain("Dikirim 1 jam sebelum sesi dimulai");
-      expect(content).toContain("Pengingat rencana perawatan");
-      expect(content).toContain("Notifikasi berkala sesuai jadwal kontrol");
-
-      expect(content).toContain("LAINNYA");
-      expect(content).toContain("Edukasi & tips");
-      expect(content).toContain("Maksimal 2 ringkasan per minggu");
-      expect(content).not.toContain("Maks. [N] per minggu");
-
-      expect(content).toContain(
-        'Layar kunci hanya menampilkan "Ada pembaruan", tanpa detail medis.'
-      );
-      expect(content).not.toContain(
-        "Kategori wajib vs opsional ditentukan produk."
-      );
-    });
-
-    it("should enforce locked status for payment & session switch", () => {
-      const filePath = path.join(notifDir, "NotificationSettingsView.tsx");
-      const content = fs.readFileSync(filePath, "utf8");
-
-      // Verify that paymentAndSession cannot be toggled off
-      expect(content).toContain('if (key === "paymentAndSession") return;');
-      expect(content).toContain("locked: true");
-    });
+    it.each(["PAYMENT", "CONSULTATION", "CHAT", "ASSESSMENT", "SYSTEM", "FINANCIAL"])(
+      "protects required in-app notifications for %s", async category => {
+        await expect(changePreference({ category, field: "inAppEnabled", enabled: false }))
+          .rejects.toThrow("Notifikasi ini diperlukan untuk layanan.");
+      },
+    );
   });
 
   describe("C. Wireframe Screen 69 (CS1 · Bantuan & FAQ)", () => {
@@ -90,7 +58,7 @@ describe("19. Notifications & Patient Help Center Flow (Wireframe Screens 67-69)
       expect(content).toContain("Pusat bantuan");
       expect(content).toContain("Cari pertanyaan");
       expect(content).toContain("PERTANYAAN UMUM");
-      expect(content).toContain("Bagaimana cara kerja pencocokan psikolog?");
+      expect(content).toContain("Bagaimana praktisi dipilih?");
       expect(content).toContain("Pembayaranku belum terkonfirmasi");
       expect(content).toContain("Kenapa verifikasi identitasku ditolak?");
       expect(content).toContain("Bagaimana datamu dijaga?");

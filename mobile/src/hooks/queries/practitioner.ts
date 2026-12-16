@@ -22,36 +22,8 @@ import {
  */
 
 import {
-  PractitionerListParams,
-  PractitionerListResult,
-  toCompatibleListResult,
   callWithSignal,
 } from "./shared";
-
-/**
- * Hook to list available practitioners with native structural sharing (select option)
- */
-export function usePractitioners<T = PractitionerListResult>(
-  filters?: PractitionerListParams,
-  options?: {
-    select?: (data: PractitionerListResult) => T;
-  },
-) {
-  return useQuery({
-    queryKey: queryKeys.practitioner.list(filters),
-    queryFn: async ({ signal }) =>
-      toCompatibleListResult(
-        await callWithSignal(
-          practitionerService.getPractitioners,
-          signal,
-          filters,
-        ),
-      ),
-    staleTime: 3 * 60 * 1000,
-    placeholderData: (previousData) => previousData,
-    select: options?.select,
-  });
-}
 
 /**
  * Hook to get current logged-in practitioner profile
@@ -164,46 +136,5 @@ export function usePractitioner(id?: string) {
     },
     enabled: !!id,
     staleTime: 10 * 60 * 1000,
-  });
-}
-
-export function usePractitionerCompetencyProfile(
-  practitionerId?: string,
-  options?: { enabled?: boolean },
-) {
-  const id = practitionerId?.trim() || "";
-  return useQuery({
-    queryKey: [...queryKeys.practitioner.detail(id), "competency"] as const,
-    queryFn: async ({ signal }) => {
-      try {
-        return await practitionerService.getCompetencyProfile(id, signal);
-      } catch (err: unknown) {
-        if ((err as { statusCode?: number })?.statusCode === 404) {
-          return null;
-        }
-        throw err;
-      }
-    },
-    enabled: Boolean(id) && (options?.enabled ?? true),
-    retry: false,
-    staleTime: 10 * 60 * 1000,
-  });
-}
-
-export function useUpdatePractitionerCompetencyProfile() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      practitionerId,
-      dto,
-    }: {
-      practitionerId: string;
-      dto: Record<string, unknown>;
-    }) => practitionerService.updateCompetencyProfile(practitionerId, dto),
-    onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.practitioner.detail(vars.practitionerId),
-      });
-    },
   });
 }

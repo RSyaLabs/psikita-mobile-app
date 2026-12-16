@@ -19,7 +19,7 @@ export interface LobbySessionItem {
   timeLabel: string;
   statusLabel: string;
   filter: LobbySessionFilter;
-  actionType: "session" | "result";
+  actionType: "session" | "result" | "summary";
 }
 
 export interface PractitionerSessionLobbyViewProps {
@@ -85,8 +85,11 @@ export function PractitionerSessionLobbyView({
         >
           <Text
             size="sm"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
             bold={filter === "today"}
-            className="text-foreground"
+            className="text-foreground px-2"
           >
             {todayCount > 0 ? `Hari ini (${todayCount})` : "Hari ini"}
           </Text>
@@ -103,8 +106,11 @@ export function PractitionerSessionLobbyView({
         >
           <Text
             size="sm"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
             bold={filter === "upcoming"}
-            className="text-foreground"
+            className="text-foreground px-2"
           >
             {upcomingCount > 0 ? `Mendatang (${upcomingCount})` : "Mendatang"}
           </Text>
@@ -121,8 +127,11 @@ export function PractitionerSessionLobbyView({
         >
           <Text
             size="sm"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
             bold={filter === "completed"}
-            className="text-foreground"
+            className="text-foreground px-2"
           >
             {completedCount > 0 ? `Selesai (${completedCount})` : "Selesai"}
           </Text>
@@ -142,7 +151,7 @@ export function PractitionerSessionLobbyView({
           </Box>
         ) : (
           <Card className="border-2 border-foreground rounded-2xl p-4 bg-card gap-2">
-            <HStack className="justify-between items-center">
+            <HStack className="flex-wrap justify-between items-center gap-y-1.5">
               <Box className="border border-foreground rounded-xl px-2.5 py-0.5 bg-muted">
                 <Text size="sm" bold className="text-foreground">
                   Hasil belum dikirim
@@ -188,7 +197,7 @@ export function PractitionerSessionLobbyView({
           <VStack space="sm">
             {filteredSessions.map((item) => (
               <Card key={item.id} className="border border-border rounded-2xl p-4 bg-card gap-2">
-                <HStack className="justify-between items-center">
+                <HStack className="flex-wrap justify-between items-center gap-y-1.5">
                   <Text size="md" bold className="text-foreground flex-1 pr-2">
                     {item.patientName}
                   </Text>
@@ -201,6 +210,11 @@ export function PractitionerSessionLobbyView({
                 <Text size="sm" className="text-muted-foreground">
                   {item.timeLabel}
                 </Text>
+                {item.actionType === "summary" && (
+                  <Button variant="outline" className="h-11 w-full" onPress={() => onCompleteResult(item.id)}>
+                    <ButtonText>Lihat hasil sesi</ButtonText>
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   className="h-11 w-full rounded-xl bg-foreground mt-1"
@@ -217,6 +231,7 @@ export function PractitionerSessionLobbyView({
                   <ButtonText className="text-background font-semibold">
                     {item.actionType === "result"
                       ? "Selesaikan Hasil"
+                      : item.actionType === "summary" ? "Lihat percakapan"
                       : item.filter === "completed"
                         ? "Lihat Detail Sesi"
                         : "Masuk Ruang Sesi"}

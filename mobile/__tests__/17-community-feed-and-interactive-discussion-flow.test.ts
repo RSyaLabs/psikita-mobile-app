@@ -103,9 +103,9 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     it("should include professional referral card leading to clinical consultation", () => {
       expect(detailContent).toContain("Butuh bicara dengan profesional?");
       expect(detailContent).toContain(
-        "Diskusi di sini tidak menggantikan konsultasi. Kamu bisa mulai dengan psikolog kapan saja.",
+        "Diskusi di sini tidak menggantikan konsultasi. Kamu bisa mulai konsultasi dari sini.",
       );
-      expect(detailContent).toContain("Bicara dengan psikolog ›");
+      expect(detailContent).toContain("Mulai konsultasi ›");
     });
 
     it("should enforce 280-character limit and character counter for reply input", () => {
@@ -135,7 +135,7 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
 
     it("should enforce privacy disclaimer against sharing medical or personal data", () => {
       expect(createContent).toContain(
-        "Jangan membagikan data pribadi (nomor telepon, alamat, nama psikolog) atau data medis.",
+        "Jangan membagikan data pribadi (nomor telepon, alamat, nama praktisi) atau data medis.",
       );
     });
 
@@ -250,8 +250,8 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
       );
     });
 
-    it("should have 'Bicara dengan psikolog' and 'Kembali ke Feed' CTAs", () => {
-      expect(crisisContent).toContain("Bicara dengan psikolog");
+    it("should have 'Mulai konsultasi' and 'Kembali ke Feed' CTAs", () => {
+      expect(crisisContent).toContain("Mulai konsultasi");
       expect(crisisContent).toContain("Kembali ke Feed");
     });
   });

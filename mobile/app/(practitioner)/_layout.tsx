@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import {
   Stack,
-  useGlobalSearchParams,
   useRouter,
   useSegments,
 } from "expo-router";
@@ -15,14 +14,9 @@ import { ROUTES } from "@/constants/routes";
 export default function PractitionerLayout() {
   const router = useRouter();
   const segments = useSegments();
-  const { preview, guest } = useGlobalSearchParams<{
-    preview?: string;
-    guest?: string;
-  }>();
   const { status, user, hasRole, homeRoute } = useAuth();
   const leafSegment = segments[segments.length - 1];
-  const isGuestOrPreview = preview === "true" || guest === "true";
-  const isPublicPreview = isGuestOrPreview || leafSegment === "register";
+  const isPublicPreview = leafSegment === "register";
 
   const redirectRoute = isPublicPreview
     ? null
@@ -35,7 +29,6 @@ export default function PractitionerLayout() {
           : null;
 
   const canConnectPresence =
-    !isGuestOrPreview &&
     status === "authenticated" &&
     Boolean(user) &&
     hasRole("practitioner");

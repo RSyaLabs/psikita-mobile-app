@@ -164,10 +164,10 @@ export const triageService = {
             id: String(item.id ?? ""),
             patientId: String(item.patientId ?? ""),
             questionnaireType: String(item.questionnaireType ?? ""),
-            score: typeof item.score === "number" ? item.score : Number(item.score ?? 0),
+            score: z.number().finite().parse(item.score),
             level: String(item.level ?? ""),
             disposition: String(item.disposition ?? ""),
-            hasRedFlags: Boolean(item.hasRedFlags),
+            hasRedFlags: z.boolean().parse(item.hasRedFlags),
             createdAt: String(item.createdAt ?? ""),
             updatedAt: String(item.updatedAt ?? ""),
           };

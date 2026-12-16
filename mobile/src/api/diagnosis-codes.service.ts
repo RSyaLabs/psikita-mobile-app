@@ -1,24 +1,15 @@
+import { z } from "zod";
 import { apiRequest } from "./client";
 import { withQueryParams } from "./response";
 
-export interface DiagnosisCodeItemDto {
-  id: string;
-  code: string;
-  system: "ICD10" | "DSM5";
-  label: string;
-  category: string;
-  description?: string | null;
-}
-
-export interface PaginatedDiagnosisCodesResponseDto {
-  data: DiagnosisCodeItemDto[];
-  meta?: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
+const text = z.string().trim().min(1);
+const catalog = z.object({
+  data: z.array(z.object({
+    id: text, code: text, label: text, category: z.string(),
+    system: z.enum(["ICD10", "DSM5"]), description: z.string().nullish(),
+  })),
+});
+export type DiagnosisCodeItemDto = z.infer<typeof catalog>["data"][number];
 
 export const diagnosisCodesService = {
   getDiagnosisCodes: async (
@@ -33,10 +24,15 @@ export const diagnosisCodesService = {
     const query = params
       ? withQueryParams("/diagnosis-codes", params)
       : "/diagnosis-codes";
-    const res = await apiRequest<PaginatedDiagnosisCodesResponseDto>(query, {
+    return apiRequest<DiagnosisCodeItemDto[]>(query, {
       signal,
-      adapter: (v) => v as PaginatedDiagnosisCodesResponseDto,
+      adapter: value => {
+        const { data } = catalog.parse(value);
+        if (params?.system && data.some(item => item.system !== params.system)) {
+          throw new Error("Daftar kode belum dapat dipastikan.");
+        }
+        return data;
+      },
     });
-    return res?.data ?? [];
   },
 };

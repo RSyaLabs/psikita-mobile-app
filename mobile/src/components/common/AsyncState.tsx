@@ -1,9 +1,13 @@
 import React from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ArrowLeft } from "lucide-react-native";
 import {
+  Box,
   Button,
   ButtonText,
   Card,
   Heading,
+  Pressable,
   Spinner,
   Text,
   VStack,
@@ -18,6 +22,8 @@ export interface AsyncStateProps {
   className?: string;
   actionLabel?: string;
   onAction?: () => void;
+  fullScreen?: boolean;
+  onBack?: () => void;
 }
 
 export interface ErrorStateProps extends AsyncStateProps {
@@ -42,10 +48,12 @@ function StateShell({
   role,
   busy = false,
   action,
+  fullScreen = false,
+  onBack,
   children,
 }: StateShellProps) {
-  return (
-    <VStack space="sm">
+  const stack = (
+    <VStack space="sm" className={fullScreen ? "w-full max-w-[480px] self-center" : undefined}>
       <Card
         testID={testID}
         accessible
@@ -61,6 +69,29 @@ function StateShell({
       {action}
     </VStack>
   );
+
+  if (!fullScreen) {
+    return stack;
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      {onBack ? (
+        <Box className="px-5 py-3 border-b border-border bg-card flex-row items-center">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kembali"
+            onPress={onBack}
+            className="w-10 h-10 rounded-xl border border-border/80 bg-card items-center justify-center"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <ArrowLeft size={20} color="#262130" />
+          </Pressable>
+        </Box>
+      ) : null}
+      <Box className="flex-1 justify-center px-6">{stack}</Box>
+    </SafeAreaView>
+  );
 }
 
 export function LoadingState({
@@ -68,6 +99,8 @@ export function LoadingState({
   description,
   testID,
   className,
+  fullScreen,
+  onBack,
 }: AsyncStateProps) {
   return (
     <StateShell
@@ -77,6 +110,8 @@ export function LoadingState({
       className={className}
       role="progressbar"
       busy
+      fullScreen={fullScreen}
+      onBack={onBack}
     >
       <Spinner size="large" className="text-primary" aria-label={label} />
       <Heading level={2} size="sm" bold className="text-center text-foreground">
@@ -98,6 +133,8 @@ export function EmptyState({
   className,
   actionLabel,
   onAction,
+  fullScreen,
+  onBack,
 }: AsyncStateProps) {
   const action =
     actionLabel && onAction ? (
@@ -120,6 +157,8 @@ export function EmptyState({
       className={className}
       role="summary"
       action={action}
+      fullScreen={fullScreen}
+      onBack={onBack}
     >
       <Heading level={2} size="sm" bold className="text-center text-foreground">
         {label}
@@ -141,6 +180,8 @@ export function ErrorState({
   retryLabel = "Coba lagi",
   testID,
   className,
+  fullScreen,
+  onBack,
 }: ErrorStateProps) {
   const resolvedLabel = errorLabel ?? label ?? "Terjadi kendala";
   const action = onRetry ? (
@@ -163,6 +204,8 @@ export function ErrorState({
       className={className}
       role="alert"
       action={action}
+      fullScreen={fullScreen}
+      onBack={onBack}
     >
       <Heading
         level={2}
@@ -186,6 +229,8 @@ export function UnavailableState({
   description,
   testID,
   className,
+  fullScreen,
+  onBack,
 }: AsyncStateProps) {
   return (
     <StateShell
@@ -194,6 +239,8 @@ export function UnavailableState({
       testID={testID}
       className={className}
       role="alert"
+      fullScreen={fullScreen}
+      onBack={onBack}
     >
       <Heading level={2} size="sm" bold className="text-center text-foreground">
         {label}

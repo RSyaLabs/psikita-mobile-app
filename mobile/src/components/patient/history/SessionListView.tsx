@@ -1,6 +1,6 @@
 import React from "react";
-import { View } from "react-native";
-import { ChevronRight, Calendar, ArrowRight } from "lucide-react-native";
+
+import { ChevronRight, Calendar } from "lucide-react-native";
 import {
   Box,
   Text,
@@ -23,8 +23,11 @@ export interface SessionItem {
   practitionerSpecialization?: string;
   date: string;
   status: "ACTIVE" | "WAITING" | "FINISHED" | "CANCELLED";
+  durationMinutes?: number;
+  elapsedSeconds?: number;
   format?: string; // "Chat" | "Video"
   isPaid?: boolean;
+  isPaymentPending?: boolean;
   isExpired?: boolean;
   resultAvailable?: boolean;
   followUpAvailable?: boolean;
@@ -35,7 +38,6 @@ export interface SessionListViewProps {
   onTabChange: (tab: "berlangsung" | "selesai") => void;
   activeSession?: SessionItem | null;
   completedSessions?: SessionItem[];
-  isGuest?: boolean;
   onSelectSession: (session: SessionItem) => void;
   onViewStatus: (session?: SessionItem | null) => void;
   onViewUpcomingSchedule: () => void;
@@ -46,7 +48,6 @@ export function SessionListView({
   onTabChange,
   activeSession,
   completedSessions = [],
-  isGuest = false,
   onSelectSession,
   onViewStatus,
   onViewUpcomingSchedule,
@@ -60,7 +61,7 @@ export function SessionListView({
       contentContainerStyle={{
         paddingHorizontal: 24,
         paddingTop: 16,
-        paddingBottom: 120,
+        paddingBottom: 132,
         gap: 18,
       }}
       showsVerticalScrollIndicator={false}
@@ -131,7 +132,7 @@ export function SessionListView({
                 Belum ada sesi berlangsung
               </Text>
               <Text size="sm" className="text-muted-foreground">
-                Sesi konsultasi aktif atau antrean pencocokan psikolog akan tampil di sini.
+                Sesi konsultasi aktif atau antrean pencocokan praktisi akan tampil di sini.
               </Text>
             </Card>
           ) : (
@@ -139,7 +140,7 @@ export function SessionListView({
               testID="active-consultation-card"
               className="border-[2.5px] border-foreground rounded-2xl p-4 bg-card gap-2.5"
             >
-              <HStack space="sm" className="items-center justify-between">
+              <HStack space="sm" className="flex-wrap items-center justify-between gap-y-1.5">
                 <Badge
                   variant="outline"
                   className="border-2 border-foreground rounded-full px-2.5 py-0.5 bg-card"
@@ -151,10 +152,9 @@ export function SessionListView({
                         ? "Sudah Lunas · Siap Masuk"
                         : defaultActiveSession.isExpired
                           ? "Pembayaran Kedaluwarsa"
-                          : defaultActiveSession.practitionerName &&
-                              defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
+                          : defaultActiveSession.isPaymentPending
                             ? "Menunggu Pembayaran"
-                            : "Mencari psikolog"}
+                            : "Menunggu sesi"}
                   </BadgeText>
                 </Badge>
                 <Text size="sm" className="text-muted-foreground">
@@ -164,24 +164,18 @@ export function SessionListView({
 
               <VStack space="xs">
                 <Text size="md" bold className="text-foreground text-base font-bold">
-                  {defaultActiveSession.practitionerName &&
-                  defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
-                    ? defaultActiveSession.practitionerName
-                    : defaultActiveSession.status === "WAITING"
-                      ? "Konsultasi baru"
-                      : defaultActiveSession.practitionerName}
+                  {defaultActiveSession.practitionerName}
                 </Text>
                 <Text size="sm" className="text-muted-foreground">
                   {defaultActiveSession.status === "ACTIVE"
                     ? defaultActiveSession.practitionerSpecialization || "Sesi aktif di ruang konsultasi."
                     : defaultActiveSession.isPaid
-                      ? `${defaultActiveSession.practitionerSpecialization || "Psikolog Klinis"} · Pembayaran lunas`
+                      ? `${defaultActiveSession.practitionerSpecialization || "Praktisi"} · Pembayaran lunas`
                       : defaultActiveSession.isExpired
                         ? "Batas waktu pembayaran telah habis. Buat pembayaran baru untuk melanjutkan."
-                        : defaultActiveSession.practitionerName &&
-                            defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
-                          ? `${defaultActiveSession.practitionerSpecialization || "Psikolog Klinis"} · Menunggu pembayaran`
-                          : "Posisi antreanmu aman."}
+                        : defaultActiveSession.isPaymentPending
+                          ? `${defaultActiveSession.practitionerSpecialization || "Praktisi"} · Menunggu pembayaran`
+                          : "Buka rincian untuk memeriksa status sesi."}
                 </Text>
               </VStack>
 
@@ -207,9 +201,8 @@ export function SessionListView({
                     ? "Masuk Ruang Konsultasi"
                     : defaultActiveSession.isExpired
                       ? "Buat Pembayaran Baru"
-                      : defaultActiveSession.practitionerName &&
-                          defaultActiveSession.practitionerName !== "Praktisi SeraPhany"
-                        ? "Lanjutkan Pembayaran"
+                      : defaultActiveSession.isPaymentPending
+                          ? "Lanjutkan Pembayaran"
                         : "Lihat Status"}
                 </ButtonText>
               </Button>
@@ -250,7 +243,7 @@ export function SessionListView({
                       {session.practitionerName}
                     </Text>
                     <Text size="sm" className="text-muted-foreground text-sm">
-                      {session.date} · {session.followUpAvailable ? "Tindak lanjut tersedia" : "Hasil tersedia"}
+                      {session.date} · {session.followUpAvailable ? "Tindak lanjut tersedia" : session.resultAvailable ? "Hasil tersedia" : "Hasil sedang disiapkan"}
                     </Text>
                   </VStack>
                   <HStack space="xs" className="items-center">

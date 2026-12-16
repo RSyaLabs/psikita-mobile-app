@@ -16,7 +16,7 @@ export interface ChatMessageBubbleProps {
 }
 
 export function ChatMessageBubble({ message }: ChatMessageBubbleProps) {
-  if (message.senderRole === "SYSTEM") {
+  if (message.senderRole === "SYSTEM" || message.senderRole === "UNKNOWN") {
     return (
       <Box className="self-center my-2 px-4 py-2 bg-muted/60 rounded-full border border-border/80">
         <Text className="text-sm text-muted-foreground text-center font-medium leading-relaxed">
@@ -51,7 +51,7 @@ export function ChatMessageBubble({ message }: ChatMessageBubbleProps) {
 
       {/* Timestamp or Delivery Status */}
       <Text className="text-sm text-muted-foreground font-normal px-1">
-        {isPatient ? message.statusLabel || "Terkirim" : message.timestamp || ""}
+        {isPatient ? message.statusLabel || message.timestamp || "" : message.timestamp || ""}
       </Text>
     </VStack>
   );

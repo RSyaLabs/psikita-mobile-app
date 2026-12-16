@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useMutation,
   useQuery,
@@ -17,12 +17,6 @@ import {
   type RoomMessageParams,
 } from "../useQueryKeys";
 
-/**
- * chat queries.
- *
- * Moved verbatim out of the former single-file useApiQueries.ts.
- */
-
 import {
   callWithSignal,
   getJitteredInterval,
@@ -37,6 +31,8 @@ export function useRoomMessages(
   consultationStatus?: string,
   params?: RoomMessageParams,
 ) {
+  const [pollMs] = useState(() => getJitteredInterval(7000));
+  const [recoveryMs] = useState(() => getJitteredInterval(30000));
   const normalizedRoomId = roomId?.trim() || "";
   const query = useQuery<PaginatedResult<MessageResponseDto>, Error>({
     queryKey: queryKeys.consultations.roomMessages(normalizedRoomId, params),
@@ -66,9 +62,9 @@ export function useRoomMessages(
         }
         // Back off rather than hammering a failing endpoint, but keep the poller
         // armed so recovery does not require leaving the screen.
-        return getJitteredInterval(30000);
+        return recoveryMs;
       }
-      return getJitteredInterval(7000); // 6-8s dengan jitter
+      return pollMs; // 6-8s dengan jitter
     },
     refetchIntervalInBackground: false,
   });
@@ -126,20 +122,32 @@ export function useRoomRealtimeSync(
  */
 export function useSendRoomMessage() {
   const queryClient = useQueryClient();
+  const attempt = useRef<{ signature: string; id: string; pending?: Promise<MessageResponseDto> }>();
   return useMutation({
-    mutationFn: ({
-      roomId,
-      dto,
-    }: {
+    retry: false,
+    mutationFn: ({ roomId, dto }: {
       roomId: string;
-      dto: {
-        content: string;
-        contentType?: "TEXT" | "IMAGE" | "DOCUMENT" | "AUDIO";
-        senderRole?: "PATIENT" | "PRACTITIONER";
-        clientMessageId?: string;
-      };
-    }) => consultationService.sendMessage(roomId, dto),
-    onSuccess: (_data, { roomId }) => {
+      dto: Parameters<typeof consultationService.sendMessage>[1];
+    }) => {
+      const signature = JSON.stringify([roomId, dto.senderRole, dto.contentType, dto.content.trim(), dto.clientMessageId]);
+      if (attempt.current?.signature !== signature) {
+        attempt.current = {
+          signature,
+          id: dto.clientMessageId?.trim() || `mob_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+        };
+      }
+      const sending = attempt.current;
+      if (!sending.pending) {
+        sending.pending = consultationService.sendMessage(roomId, {
+          ...dto, clientMessageId: sending.id,
+        }).then(message => {
+          if (attempt.current === sending) attempt.current = undefined;
+          return message;
+        }).finally(() => { sending.pending = undefined; });
+      }
+      return sending.pending;
+    },
+    onSettled: (_data, _error, { roomId }) => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.consultations.roomMessages(roomId.trim()),
       });

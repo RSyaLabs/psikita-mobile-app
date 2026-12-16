@@ -18,88 +18,22 @@ export interface ScreeningQuestionViewProps {
   testTitle: string;
   questions: PsychometricQuestionDto[];
   initialAnswers?: Record<string, number>;
+  onAnswersChange?: (answers: Record<string, number>) => void;
   onBack: () => void;
+  busy?: boolean;
   onSubmit: (answers: Record<string, number>) => void;
 }
-
-export const FALLBACK_QUESTIONS: PsychometricQuestionDto[] = [
-  {
-    id: "q-1",
-    questionText: "Saya merasa sulit untuk menenangkan diri setelah merasa kesal atau tegang.",
-    orderIndex: 1,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-  {
-    id: "q-2",
-    questionText: "Saya merasa mulut saya kering atau sering merasa haus tanpa sebab jelas.",
-    orderIndex: 2,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-  {
-    id: "q-3",
-    questionText: "Saya sama sekali tidak dapat merasakan perasaan positif atau antusias.",
-    orderIndex: 3,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-  {
-    id: "q-4",
-    questionText: "Saya mengalami kesulitan bernapas (misal napas cepat walau tidak beraktivitas fisik).",
-    orderIndex: 4,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-  {
-    id: "q-5",
-    questionText: "Saya merasa sulit untuk memulai inisiatif melakukan suatu kegiatan.",
-    orderIndex: 5,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-  {
-    id: "q-6",
-    questionText: "Saya cenderung bereaksi berlebihan terhadap situasi yang tidak terduga.",
-    orderIndex: 6,
-    options: [
-      { value: 0, label: "Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Sering" },
-      { value: 3, label: "Hampir selalu" },
-    ],
-  },
-];
 
 export function ScreeningQuestionView({
   testTitle,
   questions,
   initialAnswers = {},
+  onAnswersChange,
   onBack,
   onSubmit,
+  busy = false,
 }: ScreeningQuestionViewProps) {
-  const activeQuestions =
-    questions && questions.length > 0 ? questions : FALLBACK_QUESTIONS;
+  const activeQuestions = questions;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>(initialAnswers);
   const questionIdsKey = activeQuestions.map((q) => q.id).join("|");
@@ -121,10 +55,9 @@ export function ScreeningQuestionView({
   const isLastQuestion = safeIndex === total - 1;
 
   const handleSelectOption = (value: number) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [currentQ.id]: value,
-    }));
+    const next = { ...answers, [currentQ.id]: value };
+    setAnswers(next);
+    onAnswersChange?.(next);
     haptics.selection();
   };
 
@@ -197,12 +130,7 @@ export function ScreeningQuestionView({
 
           {/* Likert Scale Options */}
           <VStack space="sm" className="gap-2.5 pt-2">
-            {(currentQ.options || [
-              { value: 0, label: "Tidak pernah" },
-              { value: 1, label: "Kadang-kadang" },
-              { value: 2, label: "Sering" },
-              { value: 3, label: "Hampir selalu" },
-            ]).map((opt) => {
+            {currentQ.options.map((opt) => {
               const isSelected = currentAnswer === opt.value;
 
               return (
@@ -238,7 +166,7 @@ export function ScreeningQuestionView({
           {/* Technical Notice Box */}
           <Box className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-card/60 mt-2">
             <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Jawaban tersimpan otomatis di perangkat. Instrumen dari server.
+              Jawaban tersimpan otomatis di perangkat.
             </Text>
           </Box>
 
@@ -257,14 +185,14 @@ export function ScreeningQuestionView({
 
             <Button
               size="lg"
-              disabled={!isAnswered}
+              isDisabled={busy || !isAnswered}
               onPress={handleNext}
               className={`flex-1 min-h-[52px] rounded-xl ${
                 isAnswered ? "bg-primary" : "bg-muted"
               }`}
             >
               <ButtonText className="text-base font-semibold text-white">
-                {isLastQuestion ? "Selesai" : "Lanjut"}
+                {busy ? "Menyimpan…" : isLastQuestion ? "Selesai" : "Lanjut"}
               </ButtonText>
             </Button>
           </HStack>

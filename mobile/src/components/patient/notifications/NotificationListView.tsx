@@ -9,7 +9,6 @@ export interface NotificationItem {
   title: string;
   subtitle: string;
   category: "BARU" | "SEBELUMNYA";
-  route?: string;
 }
 
 interface NotificationListViewProps {
@@ -17,6 +16,11 @@ interface NotificationListViewProps {
   onOpenSettings?: () => void;
   onSelectNotification?: (item: NotificationItem) => void;
   items?: NotificationItem[];
+  isUnavailable?: boolean;
+  unreadCount?: number;
+  loading?: boolean;
+  onRefresh?: () => void;
+  onMore?: () => void;
 }
 
 const SECTIONS = ["BARU", "SEBELUMNYA"] as const;
@@ -26,6 +30,7 @@ export function NotificationListView({
   onOpenSettings,
   onSelectNotification,
   items = [],
+  isUnavailable = false, unreadCount, loading, onRefresh, onMore,
 }: NotificationListViewProps) {
   return (
     <ScrollView
@@ -47,11 +52,12 @@ export function NotificationListView({
         <Text className="text-[17px] font-bold text-[#222222]">Notifikasi</Text>
       </View>
 
-      {items.length === 0 ? (
+      {unreadCount != null && <Text>{unreadCount} belum dibaca</Text>}
+      {loading && !items.length ? <Text>Memuat notifikasi…</Text> : items.length === 0 ? (
         <View className="border-[1.5px] border-[#CCCCCC] rounded-xl bg-white p-5 items-center">
-          <Text className="text-[15px] font-bold text-[#222222]">Belum ada notifikasi</Text>
+          <Text className="text-[15px] font-bold text-[#222222]">{isUnavailable ? "Notifikasi belum tersedia" : "Belum ada notifikasi"}</Text>
           <Text className="text-sm text-[#555555] text-center mt-1">
-            Pembaruan status konsultasi, pembayaran, dan pengingat jadwal akan muncul di sini.
+            {isUnavailable ? "Lihat status pembayaran dan konsultasi di halaman Sesi." : "Pembaruan status konsultasi, pembayaran, dan pengingat jadwal akan muncul di sini."}
           </Text>
         </View>
       ) : (
@@ -84,13 +90,14 @@ export function NotificationListView({
         })
       )}
 
-      <View className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-stone-50/60">
-        <Text className="text-sm leading-relaxed text-[#555555]">
-          Isi notifikasi tidak menampilkan detail medis di layar kunci.
-        </Text>
-      </View>
+      {onMore && <Pressable accessibilityRole="button" disabled={loading} className="p-3" onPress={onMore}>
+        <Text>Muat lebih banyak</Text>
+      </Pressable>}
+      <Pressable accessibilityRole="button" disabled={loading} className="p-3" onPress={onRefresh}>
+        <Text>{loading ? "Memuat…" : isUnavailable ? "Coba lagi" : "Perbarui notifikasi"}</Text>
+      </Pressable>
 
-      <Pressable
+      {onOpenSettings && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Atur preferensi notifikasi"
         testID="btn-open-notification-settings"
@@ -98,7 +105,7 @@ export function NotificationListView({
         className="min-h-[44px] items-center justify-center active:opacity-70 mt-1"
       >
         <Text className="text-[15px] font-semibold text-[#222222]">Atur preferensi notifikasi</Text>
-      </Pressable>
+      </Pressable>}
     </ScrollView>
   );
 }

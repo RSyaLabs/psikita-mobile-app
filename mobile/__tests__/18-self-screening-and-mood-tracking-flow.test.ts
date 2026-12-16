@@ -51,9 +51,7 @@ describe("Tahap 11: Skrining Mandiri & Pelacak Suasana Hati (Screens 64–66)", 
     });
 
     it("should list clinical instruments with question count and estimated duration", () => {
-      expect(catalogContent).toContain("DASS-21");
-      expect(catalogContent).toContain("PHQ-9");
-      expect(catalogContent).toContain("GAD-7");
+      expect(catalogContent).toContain("displayInstruments.map");
       expect(catalogContent).toContain("pertanyaan");
       expect(catalogContent).toContain("menit");
     });
@@ -87,15 +85,14 @@ describe("Tahap 11: Skrining Mandiri & Pelacak Suasana Hati (Screens 64–66)", 
     });
 
     it("should present 4-point Likert scale options with distinct values", () => {
-      expect(questionContent).toContain("Tidak pernah");
-      expect(questionContent).toContain("Kadang-kadang");
-      expect(questionContent).toContain("Sering");
-      expect(questionContent).toContain("Hampir selalu");
+      expect(questionContent).toContain("currentQ.options.map");
+      expect(questionContent).toContain("handleSelectOption(opt.value)");
+      expect(questionContent).toContain("{opt.label}");
     });
 
     it("should state technical disclaimer regarding local saving and server instrument", () => {
       expect(questionContent).toContain(
-        "Jawaban tersimpan otomatis di perangkat. Instrumen dari server.",
+        "Jawaban tersimpan otomatis di perangkat.",
       );
     });
 
@@ -119,13 +116,13 @@ describe("Tahap 11: Skrining Mandiri & Pelacak Suasana Hati (Screens 64–66)", 
     });
 
     it("should display server disclaimer that result is not a formal diagnosis", () => {
-      expect(resultContent).toContain("Teks hasil dari server. Bukan diagnosis.");
+      expect(resultContent).toContain("Hasil ini tidak menggantikan diagnosis dari praktisi.");
     });
 
     it("should render LANGKAH BERIKUTNYA section with feed discussion and doctor consultation", () => {
       expect(resultContent).toContain("LANGKAH BERIKUTNYA");
       expect(resultContent).toContain("Lihat diskusi terkait di Feed");
-      expect(resultContent).toContain("Bicara dengan psikolog");
+      expect(resultContent).toContain("Mulai konsultasi");
     });
 
     it("should provide emergency safety link and return to catalog CTA", () => {

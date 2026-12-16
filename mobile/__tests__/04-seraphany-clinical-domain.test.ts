@@ -10,11 +10,7 @@ import {
   matchesHistoryTab,
   HISTORY_TABS,
 } from "@/clinical/activeConsultation";
-import {
-  validateAssessmentResult,
-  isAssessmentResult,
-  assessmentResultSchema,
-} from "@/clinical/assessment";
+import { validateAssessmentResult, isAssessmentResult } from "@/clinical/assessment";
 import { ApiError } from "@/api/response";
 
 describe("04. SeraPhany Clinical Domain & Capability Engine Suite", () => {

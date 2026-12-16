@@ -100,7 +100,7 @@ export const PINNED_DOMAINS: Record<string, DomainPinPolicy> = {
  * Domains explicitly excluded from first-party SPKI pinning.
  * Third-party services control their own CA rotations out of our band.
  */
-export const EXCLUDED_DOMAINS = [
+const EXCLUDED_DOMAINS = [
   "verification.didit.me", // Didit KYC SDK / Flow
   "didit.me",
   "exp.host", // Expo Updates

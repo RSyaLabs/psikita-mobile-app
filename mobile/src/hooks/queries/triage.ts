@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { isClosedTicket } from "@/utils/matching-allocation";
 import {
   useQuery,
   useMutation,
@@ -24,26 +25,30 @@ import {
 /**
  * Hook to query patient waiting room status with Smart Jittered Polling
  */
-export function useWaitingRoomStatus(options?: { enabled?: boolean }) {
+export function useWaitingRoomStatus(options?: { enabled?: boolean; watchingTicket?: boolean }) {
+  // A changing interval resets TanStack Query's timer on each countdown render.
+  const [pollMs] = useState(() => getJitteredInterval(12000));
   return useQuery({
     queryKey: queryKeys.matching.waitingRoom(),
+    refetchOnMount: "always",
     queryFn: ({ signal }) =>
       callWithSignal(matchingService.getMyWaitingRoomStatus, signal),
     enabled: options?.enabled ?? true,
     retry: false,
     refetchInterval: (query) => {
-      if (query.state.status === "error") return false;
-      const status = (query.state.data as any)?.status;
+      if (query.state.status === "error" || query.state.data === null) return false;
+      const status = query.state.data?.status?.trim().toUpperCase();
       if (
         isTerminalConsultationStatus(status) ||
         status === "MATCHED" ||
         status === "CLAIMED" ||
         status === "AUTO_ALLOCATED" ||
-        status === "CANCELLED"
+        status === "ALLOCATED" ||
+        isClosedTicket(status)
       ) {
         return false;
       }
-      return getJitteredInterval(12000); // 10-14s dengan jitter
+      return options?.watchingTicket ? 4000 : pollMs;
     },
     refetchIntervalInBackground: false,
   });
@@ -79,39 +84,28 @@ export function useTriageAssessment(id?: string) {
 export function useSubmitTriage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (
+    mutationFn: async (
       input:
         | SubmitTriageDto
-        | { dto: SubmitTriageDto; idempotencyKey?: string },
+        | { patientId?: string; dto: SubmitTriageDto; idempotencyKey?: string },
     ) => {
       if ("dto" in input) {
-        return triageService.submitTriage(input.dto, input.idempotencyKey);
+        const result = await triageService.submitTriage(input.dto, input.idempotencyKey);
+        if (!result.id?.trim() || (input.patientId && input.patientId !== result.patientId)) {
+          throw new Error("Triase belum terkonfirmasi. Periksa profil dan coba lagi.");
+        }
+        return result;
       }
       return triageService.submitTriage(input);
     },
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.matching.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.consultations.all });
       queryClient.setQueryData(queryKeys.triage.detail(data.id), data);
       queryClient.setQueryData(queryKeys.triage.latest(), data);
       queryClient.invalidateQueries({ queryKey: queryKeys.triage.queue() });
       queryClient.invalidateQueries({ queryKey: queryKeys.triage.history() });
     },
-  });
-}
-
-export function useMyLatestTriage(options?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: queryKeys.triage.latest(),
-    queryFn: ({ signal }) => callWithSignal(triageService.getMyLatest, signal),
-    enabled: options?.enabled ?? true,
-    retry: false,
-  });
-}
-
-export function useMyTriageHistory(options?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: queryKeys.triage.history(),
-    queryFn: ({ signal }) => callWithSignal(triageService.getMyHistory, signal),
-    enabled: options?.enabled ?? true,
   });
 }
 
@@ -160,13 +154,15 @@ export function useWarRoomRealtimeSync(options?: { enabled?: boolean }) {
  * Hook to query live matching offers for practitioners with Smart Jittered Polling
  */
 export function useMatchingOffers(options?: { enabled?: boolean }) {
+  // A changing interval resets TanStack Query's timer on each countdown render.
+  const [pollMs] = useState(() => getJitteredInterval(10000));
   return useQuery({
     queryKey: queryKeys.matching.offers(),
     queryFn: ({ signal }) =>
       callWithSignal(matchingService.getMyOffers, signal),
     enabled: options?.enabled ?? true,
     refetchInterval: (query) =>
-      query.state.status === "error" ? false : getJitteredInterval(10000),
+      query.state.status === "error" ? false : pollMs,
     refetchIntervalInBackground: false,
   });
 }

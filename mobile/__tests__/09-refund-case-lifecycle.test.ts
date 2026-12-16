@@ -1,11 +1,4 @@
-import {
-  refundService,
-  maskBeneficiaryAccount,
-  requestRefundCaseSchema,
-  refundCaseViewSchema,
-  refundCaseListSchema,
-  refundDestinationsSchema,
-} from "../src/api/refund.service";
+import { refundService, maskBeneficiaryAccount, requestRefundCaseSchema, refundDestinationsSchema } from "../src/api/refund.service";
 import { setAuthTokens, ApiError } from "../src/api/client";
 import { secureStorage } from "../src/utils/storage";
 
@@ -94,7 +87,7 @@ describe("09. Patient Refund Case Requests & Lifecycle Tracking Suite (RLN-21)",
 
     it("should submit refund request with valid ULID and idempotency key", async () => {
       let sentBody = "";
-      global.fetch = jest.fn().mockImplementation((url, init) => {
+      global.fetch = jest.fn().mockImplementation((_url, init) => {
         sentBody = String(init?.body);
         return Promise.resolve({
           ok: true,
@@ -116,7 +109,7 @@ describe("09. Patient Refund Case Requests & Lifecycle Tracking Suite (RLN-21)",
       );
       expect(result.id).toBe("01J7XYZREFUND00000000000001");
       expect(result.status).toBe("REQUESTED");
-      expect(result.quote.netRefund).toBe(150000);
+      expect(result.quote?.netRefund).toBe(150000);
     });
 
     it("should strictly reject non-26-char paymentId", () => {

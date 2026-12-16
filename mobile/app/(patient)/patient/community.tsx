@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useState, useEffect } from "react";
+import { Alert, BackHandler } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
 import {
@@ -37,7 +37,6 @@ function resolveCommunityStep(params: {
   ) {
     return "crisis";
   }
-  if (params.step === "empty") return "empty";
   return "feed";
 }
 
@@ -48,10 +47,8 @@ export default function CommunityFeedScreen() {
     step?: string;
     action?: string;
     tab?: string;
-    guest?: string;
   }>();
 
-  const isGuest = params.guest === "true";
 
   // Step state: "feed" (FD1) | "create" (FD3) | "my-posts" (FD5) | "crisis" (FD6) | "empty" (FD7)
   const [currentStep, setCurrentStep] = useState<CommunityStep>(() =>
@@ -65,6 +62,19 @@ export default function CommunityFeedScreen() {
   const [activeFilter, setActiveFilter] = useState<"semua" | "postinganmu">("semua");
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (currentStep === "feed" || currentStep === "empty") return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setSubmissionError(null);
+        setActiveFilter("semua");
+        setCurrentStep("feed");
+        return true;
+      });
+      return () => sub.remove();
+    }, [currentStep]),
+  );
+
   const { data: postsData, isLoading, isError, refetch } = useCommunityPosts();
   const createPostMutation = useCreatePost();
   const deletePostMutation = useDeletePost();
@@ -76,17 +86,12 @@ export default function CommunityFeedScreen() {
     haptics.light();
     router.push({
       pathname: ROUTES.PATIENT.COMMUNITY_DETAIL,
-      params: { id: post.id, guest: params.guest },
+      params: { id: post.id },
     } as any);
   };
 
   const handleCreatePost = (data: { type: "EXPERIENCE" | "EDUCATION"; content: string }) => {
     setSubmissionError(null);
-    if (isGuest) {
-      haptics.success();
-      setCurrentStep("feed");
-      return;
-    }
     createPostMutation.mutate(
       {
         content: data.content,
@@ -106,10 +111,6 @@ export default function CommunityFeedScreen() {
   };
 
   const handleDeletePost = (postId: string) => {
-    if (isGuest) {
-      haptics.success();
-      return;
-    }
     deletePostMutation.mutate(postId, {
       onSuccess: () => {
         haptics.success();
@@ -158,7 +159,7 @@ export default function CommunityFeedScreen() {
           onEditPost={(post) => {
             router.push({
               pathname: ROUTES.PATIENT.COMMUNITY_DETAIL,
-              params: { id: post.id, step: "edit", guest: params.guest },
+              params: { id: post.id, step: "edit" },
             } as any);
           }}
           onDeletePost={handleDeletePost}
@@ -172,7 +173,7 @@ export default function CommunityFeedScreen() {
             router.push(ROUTES.PATIENT.TRIAGE as never);
           }}
         />
-      ) : currentStep === "empty" || (!isGuest && !isLoading && posts.length === 0) ? (
+      ) : currentStep === "empty" || (!isLoading && posts.length === 0) ? (
         <Box className="flex-1">
           <CommunityEmptyView
             isError={isError}

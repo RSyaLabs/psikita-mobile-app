@@ -61,7 +61,7 @@ export function TriageIntroStep({
           </Box>
           <VStack space="xs" className="flex-1">
             <Text size="sm" bold className="text-foreground">
-              Jawab 5 pertanyaan singkat
+              Jawab pertanyaan singkat
             </Text>
             <Text size="sm" className="text-muted-foreground leading-normal">
               Sekitar 3 menit. Bisa kamu periksa dulu sebelum dikirim.
@@ -77,10 +77,10 @@ export function TriageIntroStep({
           </Box>
           <VStack space="xs" className="flex-1">
             <Text size="sm" bold className="text-foreground">
-              Kami carikan psikolog yang sesuai
+              Kami carikan praktisi yang sesuai
             </Text>
             <Text size="sm" className="text-muted-foreground leading-normal">
-              Kamu tidak perlu memilih sendiri. Kamu boleh menutup aplikasi.
+              Berdasarkan jawabanmu, sistem akan mencari psikolog atau psikiater yang sesuai.
             </Text>
           </VStack>
         </HStack>
@@ -93,7 +93,7 @@ export function TriageIntroStep({
           </Box>
           <VStack space="xs" className="flex-1">
             <Text size="sm" bold className="text-foreground">
-              Bayar setelah psikolog ditemukan
+              Bayar setelah praktisi ditemukan
             </Text>
             <Text size="sm" className="text-muted-foreground leading-normal">
               Rincian biaya terlihat sebelum kamu membayar.
@@ -112,7 +112,7 @@ export function TriageIntroStep({
               Mulai sesi dan terima hasilnya
             </Text>
             <Text size="sm" className="text-muted-foreground leading-normal">
-              Chat atau video, lalu ringkasan dan saran dari psikolog.
+              Konsultasi lewat chat. Setelah sesi, kamu bisa melihat hasil saat praktisi sudah mengirimnya.
             </Text>
           </VStack>
         </HStack>
@@ -122,7 +122,7 @@ export function TriageIntroStep({
       <Card className="bg-card rounded-xl p-3.5 border border-border/80 shadow-xs flex-row items-center gap-3">
         <Lock size={18} color="#4A3B6B" />
         <Text size="sm" className="text-muted-foreground flex-1 font-medium leading-relaxed">
-          Jawabanmu privat. Ini bukan diagnosis, hanya untuk mencocokkan psikolog.
+          Jawabanmu bersifat pribadi. Pertanyaan ini membantu kami mencari praktisi yang sesuai dan tidak menentukan diagnosis.
         </Text>
       </Card>
 

@@ -1,10 +1,12 @@
 import React from "react";
+import { Linking } from "react-native";
 import {
   Shield,
   X,
   CheckCircle2,
   Lock,
 } from "lucide-react-native";
+import { WEB_BASE_URL } from "@/api/http/url";
 import {
   Box,
   Text,
@@ -50,7 +52,7 @@ export function PatientPrivacyModal({
           <HStack space="xs" className="items-center justify-between w-full">
             <HStack space="xs" className="items-center">
               <Box className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
-                <Shield size={18} className="text-primary" />
+                <Shield size={18} color="#4A3B6B" />
               </Box>
               <Heading size="sm" bold className="text-foreground">
                 Privasi & Rekam Medis
@@ -62,7 +64,7 @@ export function PatientPrivacyModal({
               accessibilityLabel="Tutup kebijakan privasi"
               className="p-1 rounded-full active:bg-muted"
             >
-              <X size={18} className="text-muted-foreground" />
+              <X size={18} color="#6E667A" />
             </Pressable>
           </HStack>
         </ModalHeader>
@@ -71,7 +73,7 @@ export function PatientPrivacyModal({
           <VStack space="md">
             <VStack space="xs">
               <HStack space="xs" className="items-center">
-                <Lock size={14} className="text-secondary" />
+                <Lock size={14} color="#75618E" />
                 <Text size="sm" bold className="text-foreground">
                   Enkripsi End-to-End
                 </Text>
@@ -85,7 +87,7 @@ export function PatientPrivacyModal({
 
             <VStack space="xs">
               <HStack space="xs" className="items-center">
-                <CheckCircle2 size={14} className="text-secondary" />
+                <CheckCircle2 size={14} color="#75618E" />
                 <Text size="sm" bold className="text-foreground">
                   Kepatuhan UU Perlindungan Data (PDP)
                 </Text>
@@ -96,6 +98,29 @@ export function PatientPrivacyModal({
                 medis Anda tidak pernah diperjualbelikan kepada pihak ketiga.
               </Text>
             </VStack>
+
+            <HStack space="md" className="items-center flex-wrap pt-1">
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  void Linking.openURL(`${WEB_BASE_URL}/syarat-layanan`).catch(() => {});
+                }}
+              >
+                <Text size="sm" className="text-primary underline font-medium">
+                  Syarat Layanan
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  void Linking.openURL(`${WEB_BASE_URL}/kebijakan-privasi`).catch(() => {});
+                }}
+              >
+                <Text size="sm" className="text-primary underline font-medium">
+                  Kebijakan Privasi
+                </Text>
+              </Pressable>
+            </HStack>
 
             <Button
               size="default"

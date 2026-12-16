@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Share } from "react-native";
-import { ArrowLeft, Copy, Check } from "lucide-react-native";
+import { sharePaymentDetail } from "./sharePaymentDetail";
+import { ArrowLeft, Share2 } from "lucide-react-native";
 import {
   Box,
   Text,
@@ -25,46 +24,35 @@ export interface PaymentInvoiceViewProps {
   serviceFee?: number;
   discount?: number;
   adminFee?: number;
-  total?: number;
+  coverage?: number;
+  total: number;
   onBack: () => void;
   onProceedToChat?: () => void;
+  proceedLabel?: string;
 }
 
 export function PaymentInvoiceView({
   invoiceNumber = "-",
   dateText = "-",
-  doctorName = "Psikolog Klinis",
+  doctorName = "Praktisi",
   paymentMethodName = "-",
-  status = "PENDING",
-  serviceFee = 0,
+  status,
+  serviceFee,
   discount = 0,
-  adminFee = 0,
-  total = 0,
+  adminFee,
+  total,
+  coverage,
   onBack,
   onProceedToChat,
+  proceedLabel = "Masuk ke Ruang Konsultasi",
 }: PaymentInvoiceViewProps) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const handleCopy = () => {
-    if (!invoiceNumber || invoiceNumber === "-") return;
-    haptics.success();
-    void Share.share({ message: invoiceNumber }).catch(() => {});
-    setCopied(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setCopied(false), 2500);
-  };
-
   const isLunas = status === "SETTLEMENT" || status === "SUCCESS";
-  const isFailed = status === "FAILED" || status === "CANCEL" || status === "EXPIRE";
+  const isFailed = status === "FAILED" || status === "CANCELLED" || status === "EXPIRED";
 
-  const statusLabel = isLunas ? "Lunas" : isFailed ? "Gagal" : "Menunggu";
+  const statusLabel = isLunas ? "Lunas" : isFailed ? "Gagal" :
+    status === "REFUND_PENDING" ? "Pengembalian diproses" :
+    status === "REFUNDED_PARTIAL" ? "Sebagian dikembalikan" :
+    status === "REFUNDED" ? "Dikembalikan" : "Menunggu";
 
   return (
     <Box className="flex-1 bg-background">
@@ -90,13 +78,13 @@ export function PaymentInvoiceView({
         <VStack space="md" className="w-full max-w-[640px] md:max-w-[720px] self-center">
           {/* Invoice Card */}
           <Box className="border-2 border-foreground bg-card rounded-2xl p-4 gap-3">
-            <HStack className="justify-between items-center">
+            <HStack className="flex-wrap justify-between items-center gap-2">
               <Text
                 size="sm"
                 bold
-                className="text-muted-foreground uppercase tracking-wider font-semibold"
+                className="text-muted-foreground uppercase tracking-wider font-semibold flex-1 mr-2"
               >
-                INVOICE {invoiceNumber}
+                {invoiceNumber === "-" ? "Rincian pembayaran" : `INVOICE ${invoiceNumber}`}
               </Text>
               <Badge
                 variant="outline"
@@ -133,11 +121,11 @@ export function PaymentInvoiceView({
                 </Text>
               </HStack>
 
-              <HStack className="justify-between items-center py-1.5">
+              <HStack className="justify-between items-center py-1.5 gap-3">
                 <Text size="sm" className="text-muted-foreground font-medium">
                   Layanan
                 </Text>
-                <Text size="sm" className="text-foreground font-semibold">
+                <Text size="sm" className="text-foreground font-semibold flex-1 text-right">
                   Konsultasi {doctorName}
                 </Text>
               </HStack>
@@ -175,7 +163,7 @@ export function PaymentInvoiceView({
                   Biaya layanan
                 </Text>
                 <Text size="sm" className="text-foreground font-semibold">
-                  Rp {serviceFee.toLocaleString("id-ID")}
+                  {serviceFee != null ? `Rp ${serviceFee.toLocaleString("id-ID")}` : "—"}
                 </Text>
               </HStack>
 
@@ -196,11 +184,16 @@ export function PaymentInvoiceView({
                   Biaya pembayaran
                 </Text>
                 <Text size="sm" className="text-foreground font-semibold">
-                  Rp {adminFee.toLocaleString("id-ID")}
+                  {adminFee != null ? `Rp ${adminFee.toLocaleString("id-ID")}` : "—"}
                 </Text>
               </HStack>
 
-              {/* Total */}
+              {coverage != null && coverage > 0 && (
+                <HStack className="justify-between items-center py-1.5">
+                  <Text size="sm">Ditanggung BPJS</Text>
+                  <Text size="sm">-Rp {coverage.toLocaleString("id-ID")}</Text>
+                </HStack>
+              )}
               <Box className="border-t border-dashed border-border pt-3 mt-1">
                 <HStack className="justify-between items-center">
                   <Text size="sm" bold className="text-foreground text-base">
@@ -216,27 +209,18 @@ export function PaymentInvoiceView({
 
           {/* Action Buttons */}
           <VStack space="xs" className="pt-2">
-            <Button
-              size="lg"
-              onPress={handleCopy}
-              className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center gap-2 active:opacity-90"
-            >
-              {copied ? (
-                <>
-                  <Check size={18} color="#FAF8F5" />
-                  <ButtonText className="text-primary-foreground font-bold text-sm">
-                    Nomor Invoice Disalin
-                  </ButtonText>
-                </>
-              ) : (
-                <>
-                  <Copy size={18} color="#FAF8F5" />
-                  <ButtonText className="text-primary-foreground font-bold text-sm">
-                    Salin Nomor Invoice
-                  </ButtonText>
-                </>
-              )}
-            </Button>
+            {invoiceNumber !== "-" && (
+              <Button
+                size="lg"
+                onPress={() => void sharePaymentDetail(invoiceNumber)}
+                className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center gap-2"
+              >
+                <Share2 size={18} color="#FAF8F5" />
+                <ButtonText className="text-primary-foreground font-bold text-sm">
+                  Bagikan Nomor Invoice
+                </ButtonText>
+              </Button>
+            )}
 
             {isLunas && onProceedToChat && (
               <Button
@@ -249,7 +233,7 @@ export function PaymentInvoiceView({
                 className="w-full h-[50px] border border-border bg-card rounded-xl flex-row items-center justify-center active:opacity-90 mt-1"
               >
                 <ButtonText className="text-foreground font-semibold text-sm">
-                  Masuk ke Ruang Konsultasi
+                  {proceedLabel}
                 </ButtonText>
               </Button>
             )}

@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import { validAdvice } from "@/features/session-results/publication";
+import { FollowUpFields } from "@/features/session-results/FollowUpFields";
+import { followUpPayload, type FollowUpDraft } from "@/features/session-results/followUpDecision";
+import React from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import {
   Box,
@@ -14,56 +17,69 @@ import {
   TextareaInput,
   VStack,
 } from "@/components/ui";
-import { ArrowLeft, Check, ChevronRight, Circle } from "lucide-react-native";
+import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import type { CarePlanTask } from "./CarePlanEditorView";
+import { ClinicalChecklist } from "./ClinicalChecklist";
+import { ResultActions } from "./ResultActions";
 
 export interface CompleteSessionResultViewProps {
   patientName?: string;
+  clinicalNote?: {
+    reported: string; observed: string;
+    onReported: (value: string) => void;
+    onObserved: (value: string) => void;
+  };
   initialDiagnosis?: string;
-  initialAdvice?: string;
-  initialNeedFollowUp?: boolean;
   /** Controlled draft values so state survives sub-view unmounts cleanly. */
-  advice?: string;
-  onChangeAdvice?: (value: string) => void;
-  needFollowUp?: boolean;
-  onChangeNeedFollowUp?: (value: boolean) => void;
+  advice: string;
+  onChangeAdvice: (value: string) => void;
+  followUp: FollowUpDraft;
+  onChangeFollowUp: (value: FollowUpDraft) => void;
+  reasonRequired: boolean;
+  alertsReady: boolean;
   prescriptionOption?: "none" | "referral" | "prescription";
-  cdssAlerts?: Array<{ id: string; severity: string; message: string }>;
+  alertPanel: React.ReactNode;
+  documentPanel: React.ReactNode;
+  documentReady: boolean;
   hasCarePlan?: boolean;
   carePlanTasks?: CarePlanTask[];
   carePlanValidUntil?: string;
   isReadOnly?: boolean;
+  isCarePlanReadOnly?: boolean;
+  carePlanLoading?: boolean;
+  carePlanUnavailable?: boolean;
+  onRetryCarePlan?: () => void;
   isSubmitting?: boolean;
+  isSavingDraft?: boolean;
   onOpenClinicalDecision: () => void;
   onOpenCarePlan: () => void;
   onViewNotes?: () => void;
-  onSubmitResult: (data: {
-    advice: string;
-    needFollowUp: boolean;
-  }) => void;
-  onSaveDraftAndExit: (data?: {
-    advice: string;
-    needFollowUp: boolean;
-  }) => void;
+  onSubmitResult: (data: { advice: string }) => void;
+  onSaveDraftAndExit: () => void;
   onBack: () => void;
 }
 
 export function CompleteSessionResultView({
   patientName = "Pasien Sesi",
+  clinicalNote,
   initialDiagnosis = "",
-  initialAdvice = "",
-  initialNeedFollowUp = true,
-  advice: controlledAdvice,
-  onChangeAdvice,
-  needFollowUp: controlledNeedFollowUp,
-  onChangeNeedFollowUp,
+  advice,
+  onChangeAdvice: setAdvice,
+  followUp, onChangeFollowUp, reasonRequired, alertsReady,
   prescriptionOption = "none",
-  cdssAlerts = [],
+  alertPanel,
+  documentPanel,
+  documentReady,
   hasCarePlan = false,
   carePlanTasks = [],
   carePlanValidUntil = "",
   isReadOnly = false,
+  isCarePlanReadOnly = false,
+  carePlanLoading = false,
+  carePlanUnavailable = false,
+  onRetryCarePlan,
   isSubmitting = false,
+  isSavingDraft = false,
   onOpenClinicalDecision,
   onOpenCarePlan,
   onViewNotes,
@@ -71,32 +87,14 @@ export function CompleteSessionResultView({
   onSaveDraftAndExit,
   onBack,
 }: CompleteSessionResultViewProps) {
-  const [localAdvice, setLocalAdvice] = useState(initialAdvice);
-  const [localNeedFollowUp, setLocalNeedFollowUp] = useState(initialNeedFollowUp);
-
-  const advice = controlledAdvice !== undefined ? controlledAdvice : localAdvice;
-  const needFollowUp =
-    controlledNeedFollowUp !== undefined
-      ? controlledNeedFollowUp
-      : localNeedFollowUp;
-
-  const setAdvice = (next: string) => {
-    setLocalAdvice(next);
-    onChangeAdvice?.(next);
-  };
-
-  const setNeedFollowUp = (next: boolean) => {
-    setLocalNeedFollowUp(next);
-    onChangeNeedFollowUp?.(next);
-  };
-
+  const busy = isSubmitting || isSavingDraft;
   const hasDiagnosis = Boolean(initialDiagnosis.trim());
-  const hasAdvice = Boolean(advice.trim());
+  const hasAdvice = validAdvice(advice);
 
-  // Completed items count (out of 5):
-  // 1: Notes (done), 2: Diagnosis, 3: Prescription choice (done), 4: Advice, 5: Follow up preference (done)
-  const completedCount = 3 + (hasDiagnosis ? 1 : 0) + (hasAdvice ? 1 : 0);
-  const isComplete = hasDiagnosis && hasAdvice;
+  const noteReady = !clinicalNote || Boolean(clinicalNote.reported.trim() && clinicalNote.observed.trim());
+  const decisionReady = Boolean(followUpPayload(followUp, reasonRequired));
+  const completedCount = [noteReady, hasDiagnosis, hasAdvice, decisionReady, alertsReady, documentReady].filter(Boolean).length;
+  const isComplete = completedCount === 6;
 
   const prescriptionLabel =
     prescriptionOption === "prescription"
@@ -107,14 +105,14 @@ export function CompleteSessionResultView({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
       {/* Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali ke Beranda"
+          accessibilityLabel="Kembali"
           onPress={onBack}
           className="w-11 h-11 items-center justify-center -ml-2"
         >
@@ -126,37 +124,28 @@ export function CompleteSessionResultView({
       </HStack>
 
       <ScrollView
-        className="flex-1 px-5 py-4"
-        contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
-        showsVerticalScrollIndicator={false}
+        className="flex-1 px-4"
+        contentContainerStyle={{ gap: 10, paddingTop: 10, paddingBottom: 20 }}
+        showsVerticalScrollIndicator
         keyboardShouldPersistTaps="handled"
       >
         {/* Banner Notice */}
-        <Card className="border-2 border-foreground rounded-2xl p-4 bg-card">
+        <Card className="border border-border rounded-xl p-3 bg-card">
           <Text size="sm" className="text-foreground leading-relaxed">
             {isReadOnly
               ? "Hasil sesi ini sudah dikirim ke pasien dan tersimpan sebagai rekam klinis."
-              : "Sesi sudah selesai. Pasien belum menerima hasil sampai kamu mengirimnya."}
+              : "Hasil terlihat oleh pasien setelah dikirim."}
           </Text>
         </Card>
 
-        {cdssAlerts.length > 0 && (
-          <Card className="border border-amber-500/50 rounded-2xl p-3.5 bg-amber-500/10 gap-1">
-            <Text size="sm" bold className="text-amber-900 uppercase tracking-wider">
-              Peringatan Klinis ({cdssAlerts.length})
-            </Text>
-            <Text size="sm" className="text-foreground leading-relaxed">
-              {cdssAlerts[0].message}
-            </Text>
-          </Card>
-        )}
+        {alertPanel}
 
         {/* Progress Bar */}
         {!isReadOnly ? (
           <VStack space="xs" className="gap-2">
             <HStack className="justify-between items-center">
               <Text size="sm" bold className="text-foreground">
-                {completedCount} dari 5 lengkap
+                {completedCount} dari 6 lengkap
               </Text>
               <Text size="sm" className="text-muted-foreground">
                 {patientName}
@@ -164,7 +153,7 @@ export function CompleteSessionResultView({
             </HStack>
 
             <HStack space="xs" className="h-1.5 gap-1">
-              {[1, 2, 3, 4, 5].map((index) => (
+              {[1, 2, 3, 4, 5, 6].map((index) => (
                 <Box
                   key={index}
                   className={`flex-1 h-1.5 rounded-full ${
@@ -185,100 +174,21 @@ export function CompleteSessionResultView({
           </HStack>
         )}
 
-        {/* Checklist / Read-only Summary */}
-        <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-          {/* Item 1: Catatan Klinis Final */}
-          <HStack className="items-center justify-between p-3.5">
-            <HStack space="sm" className="items-center flex-1 pr-2">
-              <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center">
-                <Check size={14} color="#ffffff" strokeWidth={3} />
-              </Box>
-              <Text size="sm" className="text-foreground flex-1">
-                Catatan klinis final
-              </Text>
-            </HStack>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lihat catatan klinis"
-              onPress={onViewNotes}
-              className="min-h-[44px] justify-center px-2"
-            >
-              <Text size="sm" bold className="text-foreground">
-                Lihat
-              </Text>
-            </Pressable>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Item 2: Diagnosis */}
-          <HStack className="items-center justify-between p-3.5">
-            <HStack space="sm" className="items-center flex-1 pr-2">
-              {hasDiagnosis ? (
-                <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center">
-                  <Check size={14} color="#ffffff" strokeWidth={3} />
-                </Box>
-              ) : (
-                <Circle size={24} color="#262130" strokeWidth={2} />
-              )}
-              <VStack className="flex-1 gap-0.5">
-                <Text size="sm" bold className="text-foreground">
-                  Diagnosis / asesmen profesional
-                </Text>
-                {hasDiagnosis ? (
-                  <Text size="sm" className="text-muted-foreground">
-                    {initialDiagnosis}
-                  </Text>
-                ) : isReadOnly ? (
-                  <Text size="sm" className="text-muted-foreground">
-                    Tidak ada diagnosis tercatat.
-                  </Text>
-                ) : null}
-              </VStack>
-            </HStack>
-            {!isReadOnly && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Isi diagnosis"
-                onPress={onOpenClinicalDecision}
-                className="min-h-[44px] justify-center px-2"
-              >
-                <Text size="sm" bold className="text-foreground">
-                  {hasDiagnosis ? "Ubah" : "Isi"}
-                </Text>
-              </Pressable>
-            )}
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Item 3: Resep / Rujukan */}
-          <HStack className="items-center justify-between p-3.5">
-            <HStack space="sm" className="items-center flex-1 pr-2">
-              <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center">
-                <Check size={14} color="#ffffff" strokeWidth={3} />
-              </Box>
-              <Text size="sm" className="text-foreground flex-1">
-                {prescriptionLabel}
-              </Text>
-            </HStack>
-            {!isReadOnly && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ubah opsi resep atau rujukan"
-                onPress={onOpenClinicalDecision}
-                className="min-h-[44px] justify-center px-2"
-              >
-                <Text size="sm" bold className="text-foreground">
-                  Ubah
-                </Text>
-              </Pressable>
-            )}
-          </HStack>
-        </Box>
-
+        <ClinicalChecklist
+          clinicalNote={clinicalNote}
+          initialDiagnosis={initialDiagnosis}
+          documentPanel={documentPanel}
+          documentReady={documentReady}
+          isReadOnly={isReadOnly}
+          onOpenClinicalDecision={onOpenClinicalDecision}
+          onViewNotes={onViewNotes}
+          noteReady={noteReady}
+          busy={busy}
+          hasDiagnosis={hasDiagnosis}
+          prescriptionLabel={prescriptionLabel}
+        />
         {/* Saran untuk Pasien */}
-        <VStack space="xs" className="gap-1.5">
+        <VStack space="xs" className="gap-2 mb-1">
           <Heading size="sm" bold className="text-foreground">
             Saran untuk pasien{" "}
             {!isReadOnly && (
@@ -294,8 +204,9 @@ export function CompleteSessionResultView({
               </Text>
             </Box>
           ) : (
-            <Textarea className="rounded-xl border border-border bg-card p-3 min-h-[120px]">
+            <Textarea className="rounded-xl border border-border bg-card p-3 h-[96px]">
               <TextareaInput
+                editable={!busy}
                 placeholder="Tulis saran yang akan dibaca pasien. Jangan menyalin catatan klinis privat."
                 value={advice}
                 onChangeText={setAdvice}
@@ -305,101 +216,10 @@ export function CompleteSessionResultView({
           )}
         </VStack>
 
-        {/* Perlu Sesi Lanjutan? */}
-        <VStack space="xs" className="gap-2">
-          <Heading size="sm" bold className="text-foreground">
-            Perlu sesi lanjutan?{" "}
-            {!isReadOnly && (
-              <Text size="sm" className="text-muted-foreground font-normal">
-                (wajib)
-              </Text>
-            )}
-          </Heading>
-
-          {isReadOnly ? (
-            <Box className="rounded-2xl border border-border bg-card p-3.5 gap-2">
-              <Text size="sm" bold className="text-foreground">
-                {needFollowUp
-                  ? "Ya, pasien perlu sesi lanjutan"
-                  : "Tidak perlu sesi lanjutan"}
-              </Text>
-              {needFollowUp && (
-                <HStack space="sm" className="gap-2">
-                  <Box className="flex-1 border border-dashed border-border rounded-xl p-3 bg-muted/30">
-                    <Text size="sm" className="text-muted-foreground">
-                      Durasi sesi
-                    </Text>
-                    <Text size="sm" bold className="text-foreground mt-0.5">
-                      60 menit
-                    </Text>
-                  </Box>
-                  <Box className="flex-1 border border-dashed border-border rounded-xl p-3 bg-muted/30">
-                    <Text size="sm" className="text-muted-foreground">
-                      Berlaku sampai
-                    </Text>
-                    <Text size="sm" bold className="text-foreground mt-0.5">
-                      14 hari ke depan
-                    </Text>
-                  </Box>
-                </HStack>
-              )}
-            </Box>
-          ) : (
-            <>
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected: needFollowUp }}
-                accessibilityLabel="Ya, pasien perlu sesi lanjutan"
-                onPress={() => setNeedFollowUp(true)}
-                className={`flex-row items-center p-3.5 rounded-2xl min-h-[56px] border-2 gap-3 ${
-                  needFollowUp ? "border-foreground bg-muted" : "border-border bg-card"
-                }`}
-              >
-                <Text size="sm" bold className="text-foreground">
-                  Ya, pasien perlu sesi lanjutan
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected: !needFollowUp }}
-                accessibilityLabel="Tidak perlu"
-                onPress={() => setNeedFollowUp(false)}
-                className={`flex-row items-center p-3.5 rounded-2xl min-h-[56px] border-2 gap-3 ${
-                  !needFollowUp ? "border-foreground bg-muted" : "border-border bg-card"
-                }`}
-              >
-                <Text size="sm" bold={!needFollowUp} className="text-foreground">
-                  Tidak perlu
-                </Text>
-              </Pressable>
-
-              {needFollowUp && (
-                <HStack space="sm" className="gap-2 pt-1">
-                  <Box className="flex-1 border border-dashed border-border rounded-xl p-3 bg-muted/30">
-                    <Text size="sm" className="text-muted-foreground">
-                      Durasi sesi
-                    </Text>
-                    <Text size="sm" bold className="text-foreground mt-0.5">
-                      60 menit
-                    </Text>
-                  </Box>
-                  <Box className="flex-1 border border-dashed border-border rounded-xl p-3 bg-muted/30">
-                    <Text size="sm" className="text-muted-foreground">
-                      Berlaku sampai
-                    </Text>
-                    <Text size="sm" bold className="text-foreground mt-0.5">
-                      14 hari ke depan
-                    </Text>
-                  </Box>
-                </HStack>
-              )}
-            </>
-          )}
-        </VStack>
-
-        {/* Link Rencana Perawatan */}
-        {isReadOnly ? (
+        {!isReadOnly && (
+          <FollowUpFields value={followUp} onChange={onChangeFollowUp} busy={busy} reasonRequired={reasonRequired} />
+        )}
+        {isReadOnly || isCarePlanReadOnly ? (
           <VStack space="xs" className="gap-1.5">
             <Heading size="sm" bold className="text-foreground">
               Rencana perawatan
@@ -407,7 +227,11 @@ export function CompleteSessionResultView({
             <Box className="border border-border rounded-2xl bg-card p-3.5 gap-2">
               {carePlanTasks.length === 0 ? (
                 <Text size="sm" className="text-muted-foreground">
-                  Tidak ada rencana perawatan tambahan.
+                  {carePlanLoading
+                    ? "Memuat rencana perawatan…"
+                    : carePlanUnavailable
+                      ? "Rencana perawatan belum bisa dimuat."
+                      : "Tidak ada tugas yang ditampilkan."}
                 </Text>
               ) : (
                 <>
@@ -433,12 +257,18 @@ export function CompleteSessionResultView({
                   )}
                 </>
               )}
+              {carePlanUnavailable && onRetryCarePlan && (
+                <Button variant="outline" onPress={onRetryCarePlan}>
+                  <ButtonText>Coba lagi</ButtonText>
+                </Button>
+              )}
             </Box>
           </VStack>
         ) : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Buka editor rencana perawatan"
+            disabled={busy}
             onPress={onOpenCarePlan}
             className="flex-row items-center justify-between p-4 border border-border rounded-2xl bg-card active:bg-muted"
           >
@@ -447,7 +277,7 @@ export function CompleteSessionResultView({
             </Text>
             <HStack space="xs" className="items-center">
               <Text size="sm" className="text-muted-foreground">
-                {hasCarePlan ? `Tersimpan (${carePlanTasks.length})` : "Opsional"}
+                {hasCarePlan ? `Draf (${carePlanTasks.length})` : "Opsional"}
               </Text>
               <ChevronRight size={18} color="#75618E" />
             </HStack>
@@ -455,52 +285,16 @@ export function CompleteSessionResultView({
         )}
       </ScrollView>
 
-      {/* Footer Actions */}
-      <VStack className="p-4 border-t border-border bg-card gap-2">
-        {isReadOnly ? (
-          <Button
-            className="h-[52px] rounded-xl bg-foreground"
-            onPress={onBack}
-          >
-            <ButtonText className="font-semibold text-background">
-              Kembali
-            </ButtonText>
-          </Button>
-        ) : (
-          <>
-            <Button
-              isDisabled={!isComplete || isSubmitting}
-              className={`h-[52px] rounded-xl ${
-                isComplete && !isSubmitting
-                  ? "bg-foreground"
-                  : "bg-muted opacity-60 border border-border"
-              }`}
-              onPress={() => onSubmitResult({ advice, needFollowUp })}
-            >
-              <ButtonText
-                className={`font-semibold ${
-                  isComplete && !isSubmitting
-                    ? "text-background"
-                    : "text-muted-foreground"
-                }`}
-              >
-                {isSubmitting ? "Mengirim..." : "Kirim Hasil"}
-              </ButtonText>
-            </Button>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Simpan dan lanjutkan nanti"
-              onPress={() => onSaveDraftAndExit({ advice, needFollowUp })}
-              className="min-h-[44px] items-center justify-center"
-            >
-              <Text size="sm" bold className="text-foreground">
-                Simpan & lanjutkan nanti
-              </Text>
-            </Pressable>
-          </>
-        )}
-      </VStack>
+      <ResultActions
+        advice={advice}
+        isReadOnly={isReadOnly}
+        isSubmitting={isSubmitting}
+        isSavingDraft={isSavingDraft}
+        onSubmitResult={onSubmitResult}
+        onSaveDraftAndExit={onSaveDraftAndExit}
+        onBack={onBack}
+        isComplete={isComplete}
+      />
     </KeyboardAvoidingView>
   );
 }

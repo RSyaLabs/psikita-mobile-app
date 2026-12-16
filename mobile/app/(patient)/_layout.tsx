@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import {
   Stack,
-  useGlobalSearchParams,
   useRouter,
   useSegments,
 } from "expo-router";
@@ -14,46 +13,15 @@ import { usePatientProfile } from "@/hooks/useApiQueries";
 export default function PatientLayout() {
   const router = useRouter();
   const segments = useSegments();
-  const { guest, preview } = useGlobalSearchParams<{
-    guest?: string;
-    preview?: string;
-  }>();
   const { status, user, hasRole, homeRoute } = useAuth();
   const leafSegment = segments[segments.length - 1];
 
-  const isPublicGuestRoute =
-    (guest === "true" || preview === "true" || Boolean(__DEV__)) &&
-    (leafSegment === "dashboard" ||
-      leafSegment === "profile" ||
-      leafSegment === "edit-profile" ||
-      leafSegment === "triage" ||
-      leafSegment === "matching" ||
-      leafSegment === "assessment-result" ||
-      leafSegment === "checkout" ||
-      leafSegment === "payment-regular" ||
-      leafSegment === "payment-bpjs" ||
-      leafSegment === "chat-room" ||
-      leafSegment === "overtime-modal" ||
-      leafSegment === "session-summary" ||
-      leafSegment === "follow-ups" ||
-      leafSegment === "history" ||
-      leafSegment === "refunds" ||
-      leafSegment === "community" ||
-      leafSegment === "community-detail" ||
-      (leafSegment as string) === "self-screening" ||
-      (leafSegment as string) === "notifications" ||
-      (leafSegment as string) === "help" ||
-      (leafSegment as string) === "security");
-
-  const isPublicPreview = isPublicGuestRoute;
 
   const { data: patientProfile } = usePatientProfile({
-    enabled: !isPublicPreview && status === "authenticated" && hasRole("patient"),
+    enabled: status === "authenticated" && hasRole("patient"),
   });
 
-  const authRedirectRoute = isPublicPreview
-    ? null
-    : status === "loading"
+  const authRedirectRoute = status === "loading"
       ? null
       : status === "unauthenticated" || !user
         ? ROUTES.AUTH.LOGIN
@@ -62,7 +30,7 @@ export default function PatientLayout() {
           : null;
 
   const onboardingRedirectRoute =
-    !isPublicPreview && status === "authenticated" && hasRole("patient")
+    status === "authenticated" && hasRole("patient")
       ? patientProfile && leafSegment === "onboarding"
         ? ROUTES.PATIENT.DASHBOARD
         : null
@@ -76,7 +44,7 @@ export default function PatientLayout() {
     }
   }, [redirectRoute, router]);
 
-  if (!isPublicPreview && (status === "loading" || redirectRoute)) {
+  if ((status === "loading" || redirectRoute)) {
     return <AuthLoadingState />;
   }
 
@@ -101,8 +69,6 @@ export default function PatientLayout() {
       <Stack.Screen name="patient/rating" />
       <Stack.Screen name="patient/history" options={{ animation: "none" }} />
       <Stack.Screen name="patient/assessment-result" />
-      <Stack.Screen name="patient/doctors" />
-      <Stack.Screen name="patient/doctor-detail" />
       <Stack.Screen name="patient/edit-profile" />
       <Stack.Screen name="patient/profile" options={{ animation: "none" }} />
       <Stack.Screen name="patient/prescription" />

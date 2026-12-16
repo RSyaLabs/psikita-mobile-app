@@ -1,4 +1,6 @@
 import fs from "fs";
+import { readScreenSource } from "../test-utils/readScreenSource";
+import * as sessionModule from "../src/api/http/session";
 import path from "path";
 import { consultationService } from "../src/api/consultation.service";
 import { authService } from "../src/api/auth.service";
@@ -8,7 +10,6 @@ import { matchingService } from "../src/api/matching.service";
 import {
   paymentService,
   mintServerPaymentContext,
-  mapPaymentChannelsToMethodGroups,
   toBillingGatewayChannelKey,
 } from "../src/api/payment.service";
 import { refundService } from "../src/api/refund.service";
@@ -62,7 +63,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
           json: async () => mockConsultation,
         } as unknown as Response);
 
-      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      jest.spyOn(sessionModule, "getAuthToken").mockResolvedValue("token-123");
 
       const result = await consultationService.finish("cons-123");
       expect(result.id).toBe("cons-123");
@@ -84,7 +85,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
     });
 
     it("should prevent patient chat-room from calling clinical finish mutation", () => {
-      const chatRoom = fs.readFileSync(
+      const chatRoom = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/chat-room.tsx"),
         "utf8",
       );
@@ -133,27 +134,31 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
 
   describe("RLN-33 & RLN-34: Care-plan role boundary & persistent notification settings", () => {
     it("should disable clinician-only care-plan/notes calls on patient summary and follow-up screens", () => {
-      const summary = fs.readFileSync(
+      const summary = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/session-summary.tsx"),
         "utf8",
       );
-      const followUps = fs.readFileSync(
+      const followUps = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/follow-ups.tsx"),
         "utf8",
       );
-      expect(summary).toContain("useConsultationNotes(targetConsultationId, { enabled: false })");
-      expect(summary).toContain("useCarePlan(targetConsultationId, { enabled: false })");
-      expect(followUps).toContain("enabled: false");
+      expect(summary).not.toContain("useConsultationNotes");
+      expect(summary).not.toContain("useCarePlan");
+      expect(followUps).not.toContain("useCarePlan");
     });
 
-    it("should persist NotificationSettingsView preferences using secureStorage", () => {
-      const notifView = fs.readFileSync(
-        path.resolve(__dirname, "../src/components/patient/notifications/NotificationSettingsView.tsx"),
-        "utf8",
-      );
-      expect(notifView).toContain("secureStorage");
-      expect(notifView).toContain(".getItem(");
-      expect(notifView).toContain("secureStorage.setItem");
+    it("persists a single notification preference with the server", async () => {
+      const { changePreference } = require("../src/features/notifications/service");
+      const fetchSpy = global.fetch as jest.Mock;
+      fetchSpy.mockResolvedValueOnce({
+        ok: true, status: 200, headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ message: "Updated" }),
+      });
+      await changePreference({ category: "COMMUNITY", field: "inAppEnabled", enabled: false });
+      const [url, init] = fetchSpy.mock.calls[fetchSpy.mock.calls.length - 1];
+      expect(String(url)).toMatch(/notification-preferences\/COMMUNITY$/);
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(init.body)).toEqual({ inAppEnabled: false });
     });
   });
 
@@ -165,7 +170,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         .filter((f) => f.endsWith(".service.ts"));
 
       for (const file of files) {
-        const content = fs.readFileSync(path.join(apiDir, file), "utf8");
+        const content = readScreenSource(path.join(apiDir, file), "utf8");
         const matches = [...content.matchAll(/\bapiRequest(?:<[^>]*>)?\(/g)];
         for (const m of matches) {
           const start = m.index ?? 0;
@@ -186,7 +191,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
     });
 
     it("should parse auth, payout tax/agreement, and practitioner schedule responses without MISSING_RESPONSE_ADAPTER", async () => {
-      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      jest.spyOn(sessionModule, "getAuthToken").mockResolvedValue("token-123");
 
       const mockJson = (payload: unknown) =>
         ({
@@ -433,7 +438,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         paymentId: "01J7XYZPAYMENT000000000001",
         idempotencyKey: "refund-key-1",
       });
-      expect(refundCase.quote.netRefund).toBe(0);
+      expect(refundCase.quote).toBeNull();
 
       const avatar = await avatarService.getMyAvatar();
       expect(avatar.avatarUrl).toBe("https://cdn.seraphany.id/avatar/u1.jpg");
@@ -458,16 +463,19 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
             id: "cp-1",
             consultationId: "cons-1",
             homework: [{ description: "Latihan napas (1x/hari)" }],
-            exercises: [{ name: "Latihan napas", instructions: "Tarik napas 4 detik" }],
+            exercises: [{ name: "Latihan napas", instructions: "1x/hari" }],
             goals: [{ description: "Tidur nyenyak", dueDate: "2026-12-28T00:00:00.000Z" }],
           }),
         )
-        .mockResolvedValueOnce(mockJson({ evaluationRunId: "run-1", alerts: [] }))
+        .mockResolvedValueOnce(mockJson([{ id: "alert-1", patientId: "pat-1", consultationId: "cons-1", severity: "CRITICAL", status: "OPEN", message: "Tinjau", createdAt: "2026-12-15T00:00:00Z" }]))
         .mockResolvedValueOnce(
           mockJson([
             {
               id: "fu-1",
               originConsultationId: "cons-1",
+              durationMinutes: 30,
+              requiresAdminReview: false,
+              validUntil: "2026-12-05T00:00:00Z",
               patientId: "pat-1",
               practitionerId: "prac-1",
               status: "ISSUED",
@@ -494,6 +502,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
 
       const cp = await carePlanService.createCarePlan("cons-1", {
         goals: ["Tidur nyenyak"],
+        targetReviewDate: "2026-12-28T00:00:00.000Z",
         interventions: [{ title: "Latihan napas", description: "1x/hari" }],
       });
       const cpCall = fetchSpy.mock.calls.find(([url]) =>
@@ -502,27 +511,20 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       const cpBody = JSON.parse(String(cpCall?.[1]?.body));
       expect(cpBody.homework[0].description).toContain("Latihan napas");
       expect(cpBody.exercises[0].name).toBe("Latihan napas");
+      expect(cpBody.goals[0].dueDate).toBe("2026-12-28T00:00:00.000Z");
       expect(cpBody.goals[0].description).toBe("Tidur nyenyak");
       expect(cp.goals).toEqual(["Tidur nyenyak"]);
       expect(cp.interventions.length).toBeGreaterThanOrEqual(1);
 
-      await cdssService.evaluatePatientContext({
-        patientId: "pat-1",
-        consultationId: "cons-1",
-        phqScore: 14,
-        gadScore: 10,
-      });
-      const cdssCall = fetchSpy.mock.calls.find(([url]) =>
-        String(url).includes("/cdss/evaluate"),
-      );
-      const cdssBody = JSON.parse(String(cdssCall?.[1]?.body));
-      expect(cdssBody.metrics).toEqual({ phq9_score: 14, gad7_score: 10 });
-      expect(cdssBody.subjectRef).toEqual({ type: "patient", id: "pat-1" });
-      expect(cdssBody.contextRef).toEqual({ type: "consultation", id: "cons-1" });
+      const alerts = await cdssService.getPatientAlerts("pat-1");
+      expect(alerts).toEqual([expect.objectContaining({
+        id: "alert-1", consultationId: "cons-1", patientId: "pat-1", status: "OPEN", severity: "CRITICAL",
+      })]);
+      expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith("/cdss/patients/pat-1/alerts"))).toBe(true);
 
       const fus = await followUpService.getMyFollowUps();
-      expect(fus[0].status).toBe("PENDING");
-      expect(fus[0].consultationId).toBe("cons-1");
+      expect(fus[0].status).toBe("ISSUED");
+      expect(fus[0].originConsultationId).toBe("cons-1");
 
       const letter = await prescriptionService.getReferralLetter("ref-1");
       expect(letter.pdfUrl).toBe("https://cdn.seraphany.id/letters/ref-1.pdf");
@@ -569,18 +571,18 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       await savePendingDisplayName("Marsal.Test@Gmail.com ", "Marsal");
       expect(await getPendingDisplayName("marsal.test@gmail.com")).toBe("Marsal");
 
-      const forgotSrc = fs.readFileSync(
+      const forgotSrc = readScreenSource(
         path.resolve(__dirname, "../app/(auth)/forgot-password.tsx"),
         "utf-8",
       );
       expect(forgotSrc).toContain("useForgotPassword");
       expect(forgotSrc).toContain("Cek Emailmu");
 
-      const triageSrc = fs.readFileSync(
+      const triageSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/triage.tsx"),
         "utf-8",
       );
-      expect(triageSrc).toContain('usePsychometricForm(\n    isGuest ? undefined : "PHQ9"');
+      expect(triageSrc).toContain('usePsychometricForm("PHQ9")');
       expect(triageSrc).toContain("setOnboardingModalOpen(true)");
       expect(triageSrc).toContain("already been completed");
     });
@@ -641,14 +643,18 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(cachedOrder?.id).toBe("order-cached-1");
       expect(fetchSpy.mock.calls.length).toBe(callCountAfterCreate);
 
-      const prescriptionSrc = fs.readFileSync(
+      const prescriptionSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/prescription.tsx"),
         "utf-8",
       );
-      expect(prescriptionSrc).toContain("usePatientResults");
+      expect(prescriptionSrc).toContain("usePatientPrescriptions");
+      const patientRx = readScreenSource(path.resolve(__dirname, "../src/features/prescription/usePatientPrescriptions.ts"), "utf-8");
+      expect(patientRx).toContain("usePatientResults");
+      expect(patientRx).toContain("usePatientResultDetail");
+      expect(patientRx).not.toContain("usePrescriptions(");
       expect(prescriptionSrc).not.toContain("usePrescriptions");
 
-      const securitySrc = fs.readFileSync(
+      const securitySrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/security.tsx"),
         "utf-8",
       );
@@ -680,7 +686,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(detail.status).toBe("AUTO_ALLOCATED");
       expect(detail.assignedPractitionerId).toBe("01STG000000000000000000201");
 
-      const matchingSrc = fs.readFileSync(
+      const matchingSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
         "utf-8",
       );
@@ -688,35 +694,35 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(matchingSrc).toContain("CLAIMED");
       expect(matchingSrc).toContain("useMatchingRequest");
 
-      const onboardingSrc = fs.readFileSync(
+      const onboardingSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/onboarding.tsx"),
         "utf-8",
       );
       expect(onboardingSrc).toContain("Verifikasi Identitas & Input Data Pasien");
       expect(onboardingSrc).not.toContain("{isVerified && (\n          <VStack");
 
-      const practitionerRegSrc = fs.readFileSync(
+      const practitionerRegSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/register.tsx"),
         "utf-8",
       );
       expect(practitionerRegSrc).toContain("useStartDiditVerification");
       expect(practitionerRegSrc).toContain("launchDiditVerification");
 
-      const warRoomSrc = fs.readFileSync(
+      const warRoomSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
         "utf-8",
       );
       expect(warRoomSrc).toContain("useConsultations");
       expect(warRoomSrc).toContain("cases={mappedCases}");
 
-      const practChatSrc = fs.readFileSync(
+      const practChatSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
         "utf-8",
       );
       expect(practChatSrc).toContain("sessions={lobbySessions}");
       expect(practChatSrc).toContain("pendingResult={pendingResultSummary}");
 
-      const practProfileSrc = fs.readFileSync(
+      const practProfileSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/profile.tsx"),
         "utf-8",
       );
@@ -876,7 +882,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       const statements = await payoutService.getMyStatements();
       expect(statements[0].status).toBe("FINAL");
 
-      const selfScreeningSrc = fs.readFileSync(
+      const selfScreeningSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/self-screening.tsx"),
         "utf-8",
       );
@@ -884,7 +890,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(selfScreeningSrc).toContain("useSubmitPatientAssessment");
       expect(selfScreeningSrc).not.toContain("useScorePsychometricDryRun");
 
-      const practHistorySrc = fs.readFileSync(
+      const practHistorySrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/history.tsx"),
         "utf-8",
       );
@@ -925,7 +931,6 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
     });
 
     it("supports Issue #10 contracts: stable triage Idempotency-Key, /triage/me/latest, /matching-requests/:id/brief, /heartbeat & /leave, and /war-room socket target", async () => {
-      const fs = require("node:fs");
       const path = require("node:path");
       const { triageService } = require("../src/api/triage.service");
       const { matchingService } = require("../src/api/matching.service");
@@ -1034,29 +1039,30 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(warRoomTarget.namespaceUrl).toMatch(/\/war-room$/);
       expect(warRoomTarget.path).toMatch(/\/socket\.io$/);
 
-      const matchingSrc = fs.readFileSync(
+      const matchingSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
         "utf-8",
       );
       expect(matchingSrc).toContain("useWarRoomRealtimeSync");
-      expect(matchingSrc).toContain("warRoomMatchingRequestId");
+      expect(matchingSrc).toContain("allocatedSession(");
+      expect(readScreenSource(path.resolve(__dirname, "../src/utils/matching-allocation.ts"), "utf-8")).toContain("warRoomMatchingRequestId");
       expect(matchingSrc).toContain("patientConsultations.refetch()");
 
-      const warRoomSrc = fs.readFileSync(
+      const warRoomSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
         "utf-8",
       );
       expect(warRoomSrc).toContain("useWarRoomRealtimeSync");
       expect(warRoomSrc).toContain("useMatchingRequestBrief");
-      expect(warRoomSrc).toContain("warRoomMatchingRequestId === selectedOffer.id");
+      expect(warRoomSrc).toContain("allocatedSession(refreshed.data, selectedOffer.id, res)");
 
-      const chatRoomSrc = fs.readFileSync(
+      const chatRoomSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/chat-room.tsx"),
         "utf-8",
       );
       expect(chatRoomSrc).toContain("useConsultationLifecycle");
 
-      const practChatSrc = fs.readFileSync(
+      const practChatSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
         "utf-8",
       );
@@ -1064,8 +1070,29 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(practChatSrc).not.toContain("consultationsQuery.data?.[0]?.id");
     });
 
+    it("retains the hosted VA link returned by staging when no account number is supplied", async () => {
+      const { paymentService } = require("../src/api/payment.service");
+      const paymentUrl = "https://sandbox.duitku.com/topup/topupdirectv2.aspx";
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          id: "pay-qa",
+          amount: 150000,
+          status: "PENDING",
+          contextType: "BILLING_ORDER",
+          contextId: "order-qa",
+          instruction: { methodType: "VIRTUAL_ACCOUNT", paymentUrl, accountNumber: null },
+        }),
+      });
+
+      const payment = await paymentService.getPaymentStatus("pay-qa", "order-qa");
+      expect(payment).toMatchObject({ status: "PENDING", paymentUrl });
+      expect(payment.vaNumber).toBeUndefined();
+    });
+
     it("wires launch-readiness OpenAPI contracts: reschedule, in-session assessments, invoice, public pricing, strict SubmitTriage/CreateConsultation bodies, and practitioner delete account", async () => {
-      const fs = require("node:fs");
       const path = require("node:path");
       const { consultationService } = require("../src/api/consultation.service");
       const { paymentService } = require("../src/api/payment.service");
@@ -1151,31 +1178,31 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(typeof patientService.getMyContextProfile).toBe("function");
       expect(typeof authService.confirmActivation).toBe("function");
 
-      const followUpsSrc = fs.readFileSync(
+      const followUpsSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/follow-ups.tsx"),
         "utf-8",
       );
       expect(followUpsSrc).toContain("useRescheduleConsultation");
 
-      const paymentRegularSrc = fs.readFileSync(
+      const paymentRegularSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/payment-regular.tsx"),
         "utf-8",
       );
       expect(paymentRegularSrc).toContain("usePaymentInvoice");
 
-      const practProfileSrc = fs.readFileSync(
+      const practProfileSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/profile.tsx"),
         "utf-8",
       );
       expect(practProfileSrc).toContain("deleteMyAccount");
 
-      const practChatSrc = fs.readFileSync(
+      const practChatSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/chat.tsx"),
         "utf-8",
       );
       expect(practChatSrc).toContain("useAssignConsultationAssessment");
 
-      const patientChatSrc = fs.readFileSync(
+      const patientChatSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/chat-room.tsx"),
         "utf-8",
       );
@@ -1183,7 +1210,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
     });
 
     it("aligns yesterday's QA items: concurrent Didit + input-data CTA, matching allocation state, practitioner clarity, and WebRTC signaling", () => {
-      const patientDashSrc = fs.readFileSync(
+      const patientDashSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/dashboard.tsx"),
         "utf-8",
       );
@@ -1193,13 +1220,13 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(patientDashSrc).toContain("isWaitingRoomDeadlinePassed");
       expect(patientDashSrc).toContain("Tiket Kedaluwarsa");
 
-      const matchingSrc = fs.readFileSync(
+      const matchingSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/matching.tsx"),
         "utf-8",
       );
       expect(matchingSrc).toContain('normalizedStatus === "ALLOCATED"');
 
-      const practDashSrc = fs.readFileSync(
+      const practDashSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/dashboard.tsx"),
         "utf-8",
       );
@@ -1207,23 +1234,14 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(practDashSrc).toContain("Lengkapi Data & Verifikasi");
       expect(practDashSrc).not.toContain("Didit");
 
-      const practWarRoomSrc = fs.readFileSync(
+      const practWarRoomSrc = readScreenSource(
         path.resolve(__dirname, "../app/(practitioner)/practitioner/war-room.tsx"),
         "utf-8",
       );
       expect(practWarRoomSrc).toContain("usePractitionerProfile");
 
-      const chatSocketSrc = fs.readFileSync(
-        path.resolve(__dirname, "../src/services/chat-socket.ts"),
-        "utf-8",
-      );
-      expect(chatSocketSrc).toContain("webrtc_offer");
-      expect(chatSocketSrc).toContain("webrtc_answer");
-      expect(chatSocketSrc).toContain("webrtc_ice_candidate");
-      expect(typeof chatSocketClient.sendWebRtcOffer).toBe("function");
-      expect(typeof chatSocketClient.sendWebRtcAnswer).toBe("function");
-      expect(typeof chatSocketClient.sendWebRtcIceCandidate).toBe("function");
-      expect(typeof chatSocketClient.subscribeWebRtcSignals).toBe("function");
+      expect(typeof chatSocketClient.subscribeMessages).toBe("function");
+      expect(typeof chatSocketClient.sendMessage).toBe("function");
     });
 
     it("routes pending practitioners with JWT role USER to practitioner dashboard via /practitioner/me probe", async () => {
@@ -1335,7 +1353,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         }),
       );
 
-      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      jest.spyOn(sessionModule, "getAuthToken").mockResolvedValue("token-123");
       await identityVerificationService.startAccountVerification();
       expect(apiRequestSpy).toHaveBeenLastCalledWith(
         "/identity/verification/didit/session",
@@ -1346,7 +1364,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       );
 
       apiRequestSpy.mockRestore();
-      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      jest.spyOn(sessionModule, "getAuthToken").mockResolvedValue("token-123");
 
       let attempt = 0;
       const fetchSpy = jest.spyOn(global, "fetch").mockImplementation(async () => {
@@ -1377,39 +1395,6 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(toBillingGatewayChannelKey("QRIS_NOBU", "QRIS")).toBe("QRIS_NOBU");
       expect(toBillingGatewayChannelKey("QRIS", "QRIS")).toBe("QRIS_NOBU");
       expect(toBillingGatewayChannelKey("VA_MANDIRI", "VIRTUAL_ACCOUNT")).toBe("VA_MANDIRI");
-
-      const groups = mapPaymentChannelsToMethodGroups(
-        [
-          { channelCode: "BCA", methodType: "VIRTUAL_ACCOUNT", name: "BCA Virtual Account" },
-          { channelCode: "SHOPEEPAY", methodType: "E_WALLET", name: "ShopeePay" },
-          { channelCode: "QRIS_NOBU", methodType: "QRIS", name: "QRIS Nobu" },
-        ],
-        150000,
-      );
-
-      expect(groups).toBeDefined();
-      const va = groups?.find((g) => g.methodType === "VIRTUAL_ACCOUNT")?.methods[0];
-      const ewallet = groups?.find((g) => g.methodType === "E_WALLET")?.methods[0];
-      const qris = groups?.find((g) => g.methodType === "QRIS")?.methods[0];
-
-      expect(va).toMatchObject({
-        key: "VA_BCA",
-        channelCode: "BCA",
-        fee: { amount: 4000, currency: "IDR" },
-        totalPayable: { amount: 154000, currency: "IDR" },
-      });
-      expect(ewallet).toMatchObject({
-        key: "EWALLET_SHOPEEPAY",
-        channelCode: "SHOPEEPAY",
-        fee: { amount: 1500, currency: "IDR" },
-        totalPayable: { amount: 151500, currency: "IDR" },
-      });
-      expect(qris).toMatchObject({
-        key: "QRIS_NOBU",
-        channelCode: "QRIS_NOBU",
-        fee: { amount: 1050, currency: "IDR" },
-        totalPayable: { amount: 151050, currency: "IDR" },
-      });
     });
 
     it("encodes raw Duitku qrString payloads into an SVG QR matrix and extracts qrString from payment adapters", async () => {
@@ -1427,7 +1412,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       expect(matrix!.pathData).toMatch(/^M\d+ \d+h\d+v1h-\d+z/);
       expect(buildQrCodeMatrixPath("https://cdn.example.com/qr.png")).toBeNull();
 
-      jest.spyOn(clientModule, "getAuthToken").mockResolvedValue("token-123");
+      jest.spyOn(sessionModule, "getAuthToken").mockResolvedValue("token-123");
       const fetchSpy = jest
         .spyOn(global, "fetch")
         .mockClear()
@@ -1477,46 +1462,6 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
       const fetched = await paymentService.getPaymentStatus("pay-qr-1", "order-qr-1");
       expect(fetched.qrCodeUrl).toBe(sampleQrString);
       expect(fetchSpy).toHaveBeenCalledTimes(2);
-    });
-
-    it("builds valid scannable EMVCo QRIS and E-Money simulation payloads without live Duitku", () => {
-      const {
-        buildSandboxQrisEmvString,
-        buildSimulationPaymentMethodGroups,
-        buildSimulationPaymentResult,
-      } = require("../src/utils/payment-simulation");
-      const { buildQrCodeMatrixPath } = require("../src/utils/qr-code");
-
-      const qrPayload = buildSandboxQrisEmvString(151050, "ORD-TEST-01");
-      expect(qrPayload.startsWith("000201010212")).toBe(true);
-      expect(qrPayload).toContain("5406151050");
-      expect(qrPayload).toMatch(/6304[0-9A-F]{4}$/);
-
-      const matrix = buildQrCodeMatrixPath(qrPayload);
-      expect(matrix).not.toBeNull();
-      expect(matrix?.pathData.length).toBeGreaterThan(20);
-
-      const groups = buildSimulationPaymentMethodGroups(150000);
-      expect(groups.some((g: { methodType: string }) => g.methodType === "QRIS")).toBe(true);
-      expect(groups.some((g: { methodType: string }) => g.methodType === "E_WALLET")).toBe(true);
-
-      const qrisSim = buildSimulationPaymentResult({
-        billingOrderId: "ORD-TEST-01",
-        methodType: "QRIS",
-        channelCode: "QRIS_SHOPEEPAY",
-        amount: 151050,
-      });
-      expect(qrisSim.qrCodeUrl).toMatch(/^000201/);
-      expect(qrisSim.status).toBe("PENDING");
-
-      const ewalletSim = buildSimulationPaymentResult({
-        billingOrderId: "ORD-TEST-02",
-        methodType: "E_WALLET",
-        channelCode: "SHOPEEPAY",
-        amount: 151500,
-      });
-      expect(ewalletSim.paymentUrl).toContain("sandbox.duitku.com");
-      expect(ewalletSim.status).toBe("PENDING");
     });
   });
 });

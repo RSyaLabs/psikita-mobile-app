@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const ASSESSMENT_UNAVAILABLE_MESSAGE =
-  "Asesmen tidak tersedia. Hasil hanya dapat ditampilkan setelah server mengonfirmasi data assessment.";
+  "Hasil asesmen belum tersedia. Periksa kembali riwayat asesmen Anda.";
 
-export const assessmentResultSchema = z.object({
+const assessmentResultSchema = z.object({
   id: z.string().trim().min(1),
   patientId: z.string().trim().min(1),
   assessedBy: z.string().trim().min(1),

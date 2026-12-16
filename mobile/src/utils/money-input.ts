@@ -9,7 +9,7 @@ const GROUPING = /[.\s,_]/g;
 const DIGITS_ONLY = /^\d+$/;
 
 /** Above this, JavaScript integers stop being exact. */
-const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+
 
 export function parseRupiahInput(raw: string): number | null {
   if (typeof raw !== "string") return null;

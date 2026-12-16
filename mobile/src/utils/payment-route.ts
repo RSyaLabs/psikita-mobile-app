@@ -1,7 +1,7 @@
 export type PaymentScreenMode =
   | "va"
   | "qris"
-  | "ewallet-select"
+  | "wallet"
   | "shopeepay"
   | "dana"
   | "checking"
@@ -12,7 +12,7 @@ export type PaymentScreenMode =
 const paymentScreenModes = new Set<PaymentScreenMode>([
   "va",
   "qris",
-  "ewallet-select",
+  "wallet",
   "shopeepay",
   "dana",
   "checking",
@@ -32,11 +32,4 @@ export function resolvePaymentRouteMode(
   return mode && paymentScreenModes.has(mode as PaymentScreenMode)
     ? (mode as PaymentScreenMode)
     : undefined;
-}
-
-export function isPaymentSimulationEnabled(
-  isDevelopmentBuild: boolean,
-  requested: boolean,
-): boolean {
-  return isDevelopmentBuild && requested;
 }

@@ -1,4 +1,4 @@
-import fs from "fs";
+import { readScreenSource } from "../test-utils/readScreenSource";
 import path from "path";
 import {
   selectLatestActiveConsultation,
@@ -6,7 +6,6 @@ import {
 } from "../src/api/consultation.service";
 import {
   extractBillingGatewayChannelCode,
-  mapPaymentChannelsToMethodGroups,
   toBillingGatewayChannelKey,
 } from "../src/api/payment.service";
 import { isBillingOrderExpiredError } from "../src/utils/payment-errors";
@@ -82,21 +81,6 @@ describe("27. Staging QA Fixes (Consultation Selection, Payment Channels, Chat/D
       );
       expect(toBillingGatewayChannelKey("BCA", "VIRTUAL_ACCOUNT")).toBe("VA_BCA");
       expect(extractBillingGatewayChannelCode("VA_BRI")).toBe("VA_BRI");
-
-      const groups = mapPaymentChannelsToMethodGroups(
-        [
-          { channelCode: "BRI", name: "BRI Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
-          { channelCode: "BNI", name: "BNI Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
-          { channelCode: "MANDIRI", name: "Mandiri Virtual Account", methodType: "VIRTUAL_ACCOUNT" },
-        ],
-        150000,
-      );
-      const vaGroup = groups?.find((g) => g.methodType === "VIRTUAL_ACCOUNT");
-      expect(vaGroup?.methods.map((m) => m.name)).toEqual([
-        "BRI Virtual Account",
-        "BNI Virtual Account",
-        "Mandiri Virtual Account",
-      ]);
     });
 
     it("detects expired billing order error messages accurately", () => {
@@ -114,7 +98,7 @@ describe("27. Staging QA Fixes (Consultation Selection, Payment Channels, Chat/D
 
   describe("Screen state resilience & draft persistence guards", () => {
     it("keeps activeConsultation context during background refetch in useActiveConsultation", () => {
-      const hookSource = fs.readFileSync(
+      const hookSource = readScreenSource(
         path.join(mobileRoot, "src/hooks/queries/consultation.ts"),
         "utf-8",
       );
@@ -125,31 +109,31 @@ describe("27. Staging QA Fixes (Consultation Selection, Payment Channels, Chat/D
     });
 
     it("guards WAITING chat-room state, preserves ChatInputBar drafts, and filters expired WAITING sessions on dashboard", () => {
-      const chatRoom = fs.readFileSync(
+      const chatRoom = readScreenSource(
         path.join(mobileRoot, "app/(patient)/patient/chat-room.tsx"),
         "utf-8",
       );
-      const dashboard = fs.readFileSync(
+      const dashboard = readScreenSource(
         path.join(mobileRoot, "app/(patient)/patient/dashboard.tsx"),
         "utf-8",
       );
-      const diagnosis = fs.readFileSync(
+      const diagnosis = readScreenSource(
         path.join(mobileRoot, "app/(practitioner)/practitioner/diagnosis.tsx"),
         "utf-8",
       );
-      const chatInput = fs.readFileSync(
+      const chatInput = readScreenSource(
         path.join(mobileRoot, "src/components/patient/chat/ChatInputBar.tsx"),
         "utf-8",
       );
 
       expect(chatRoom).toContain("isWaitingForPractitioner");
-      expect(chatRoom).toContain("Menunggu psikolog bergabung");
+      expect(chatRoom).toContain("Menunggu praktisi bergabung");
       expect(chatRoom).toContain("draftKey");
       expect(dashboard).toContain("selectLatestActiveConsultation");
       expect(dashboard).toContain("isConsultationPaymentExpired");
       expect(dashboard).toContain("DashboardConnectionState");
       expect(diagnosis).toContain("diagnosisDraftStore");
-      expect(diagnosis).toContain("careEpisodeService.close");
+      expect(diagnosis).not.toContain("listPractitionerMine");
       expect(chatInput).toContain("chatDraftStore");
       expect(chatInput).toContain("disabled || isSending");
     });

@@ -1,3 +1,4 @@
+import { readScreenSource } from "../test-utils/readScreenSource";
 import fs from "fs";
 import path from "path";
 import { ROUTES } from "@/constants/routes";
@@ -35,38 +36,11 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
     });
 
     it("should strictly enforce Universal Rule of 14px (zero text-xs)", () => {
-      const content = fs.readFileSync(personalDataFile, "utf-8");
+      const content = readScreenSource(personalDataFile, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
-    it("should contain exact Wireframe AC1 data diri copies and fields", () => {
-      const content = fs.readFileSync(personalDataFile, "utf-8");
-      expect(content).toContain("Data diri");
-      expect(content).toContain("Ganti foto");
-      expect(content).toContain("Nama lengkap");
-      expect(content).toContain("Contoh: Sinta Maharani");
-      expect(content).toContain("Terkunci setelah verifikasi identitas.");
-      expect(content).toContain("Email");
-      expect(content).toContain("nama@email.com");
-      expect(content).toContain("Terverifikasi");
-      expect(content).toContain("Nomor telepon");
-      expect(content).toContain("+62 812-3456-7890");
-      expect(content).toContain("Tanggal lahir");
-      expect(content).toContain("DD/MM/YYYY");
-      expect(content).toContain(
-        "Data disimpan aman ke profil pasien dan disesuaikan dengan identitas terverifikasi Anda.",
-      );
-      expect(content).not.toContain("Belum ditetapkan");
-      expect(content).toContain("Simpan");
-      expect(content).toContain("Batal");
-    });
-
-    it("should lock name input when KYC is verified", () => {
-      const content = fs.readFileSync(personalDataFile, "utf-8");
-      expect(content).toContain("editable={!isKycVerified}");
-      expect(content).toContain("editable={false}");
-    });
   });
 
   describe("Screen 71: AC2 · Kata sandi & keamanan", () => {
@@ -80,13 +54,13 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
     });
 
     it("should strictly enforce Universal Rule of 14px (zero text-xs)", () => {
-      const content = fs.readFileSync(securitySettingsFile, "utf-8");
+      const content = readScreenSource(securitySettingsFile, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe AC2 sections, login methods, and device management", () => {
-      const content = fs.readFileSync(securitySettingsFile, "utf-8");
+      const content = readScreenSource(securitySettingsFile, "utf-8");
       expect(content).toContain("Keamanan");
       expect(content).toContain("MASUK");
       expect(content).toContain("Ubah kata sandi");
@@ -118,13 +92,13 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
     });
 
     it("should strictly enforce Universal Rule of 14px (zero text-xs)", () => {
-      const content = fs.readFileSync(changePasswordFile, "utf-8");
+      const content = readScreenSource(changePasswordFile, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe AC3 password input fields, rules, and actions", () => {
-      const content = fs.readFileSync(changePasswordFile, "utf-8");
+      const content = readScreenSource(changePasswordFile, "utf-8");
       expect(content).toContain("Ubah kata sandi");
       expect(content).toContain("Kata sandi saat ini");
       expect(content).toContain("Masukkan kata sandi saat ini");
@@ -134,10 +108,10 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
       expect(content).toContain("Ulangi kata sandi baru");
       expect(content).toContain("Ketik ulang");
       expect(content).toContain(
-        "Aturan kata sandi dari server. Pesan salah tampil di bawah kolom yang bermasalah.",
+        "Periksa petunjuk di bawah kolom kata sandi.",
       );
       expect(content).toContain(
-        "Keluar dari perangkat lain setelah diubah",
+        "Semua sesi di perangkat lain otomatis keluar setelah kata sandi diubah.",
       );
       expect(content).toContain("Lupa kata sandi saat ini?");
       expect(content).toContain("Simpan Kata Sandi");
@@ -156,13 +130,13 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
     });
 
     it("should strictly enforce Universal Rule of 14px (zero text-xs)", () => {
-      const content = fs.readFileSync(deleteAccountFile, "utf-8");
+      const content = readScreenSource(deleteAccountFile, "utf-8");
       expect(content).not.toMatch(/text-xs/);
       expect(content).not.toMatch(/size="xs"/);
     });
 
     it("should contain exact Wireframe AC4 irreversible warning, PDP legal retention, and actions", () => {
-      const content = fs.readFileSync(deleteAccountFile, "utf-8");
+      const content = readScreenSource(deleteAccountFile, "utf-8");
       expect(content).toContain("Hapus akun");
       expect(content).toContain("Hapus akunmu?");
       expect(content).toContain(
@@ -192,29 +166,29 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
 
     it("should have security screen file at app/(patient)/patient/security.tsx", () => {
       expect(fs.existsSync(securityRoutePath)).toBe(true);
-      const content = fs.readFileSync(securityRoutePath, "utf-8");
+      const content = readScreenSource(securityRoutePath, "utf-8");
       expect(content).toContain("SecuritySettingsView");
       expect(content).toContain("ChangePasswordView");
       expect(content).toContain("DeleteAccountView");
     });
 
     it("should have patient profile link pointing to ROUTES.PATIENT.SECURITY", () => {
-      const content = fs.readFileSync(profileRoutePath, "utf-8");
+      const content = readScreenSource(profileRoutePath, "utf-8");
       expect(content).toContain("ROUTES.PATIENT.SECURITY");
       expect(content).toContain("Kata sandi & keamanan");
     });
 
     it("should have edit-profile.tsx render PersonalDataView as canonical Screen 70 view", () => {
-      const content = fs.readFileSync(editProfileRoutePath, "utf-8");
+      const content = readScreenSource(editProfileRoutePath, "utf-8");
       expect(content).toContain("PersonalDataView");
       expect(content).toContain("ROUTES.PATIENT.PROFILE");
       expect(content).toContain("useUpdatePatientProfile");
     });
 
-    it("should register patient/security in patient layout and public guest whitelist", () => {
-      const content = fs.readFileSync(patientLayoutPath, "utf-8");
+    it("should register patient/security in patient layout without public preview", () => {
+      const content = readScreenSource(patientLayoutPath, "utf-8");
       expect(content).toContain('<Stack.Screen name="patient/security" />');
-      expect(content).toContain('(leafSegment as string) === "security"');
+      expect(content).not.toContain("isPublicGuestRoute");
     });
   });
 });

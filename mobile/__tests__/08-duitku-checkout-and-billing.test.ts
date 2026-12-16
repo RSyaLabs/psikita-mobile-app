@@ -1,13 +1,6 @@
 import fs from "fs";
 import path from "path";
-import {
-  paymentService,
-  mintServerPaymentContext,
-  isServerPaymentContext,
-  createBillingOrderIdempotencyKey,
-  paymentMethodsSchema,
-  billingOrderResponseSchema,
-} from "../src/api/payment.service";
+import { paymentService, mintServerPaymentContext, isServerPaymentContext, createBillingOrderIdempotencyKey, paymentMethodsSchema } from "../src/api/payment.service";
 import { setAuthTokens, ApiError } from "../src/api/client";
 import { secureStorage } from "../src/utils/storage";
 
@@ -139,7 +132,7 @@ describe("08. Duitku Payment Catalog, Server Checkout & Billing Suite (RLN-20 & 
       consultationId: "01J7XYZCONSULTATION00000001",
       patientId: "01J7XYZPATIENT0000000000001",
       payerType: "SELF_PAY",
-      orderType: "INITIAL_ASSESSMENT",
+      orderType: "INITIAL",
       durationMinutes: 60,
       grossAmount: 150000,
       discountAmount: 0,
@@ -191,6 +184,21 @@ describe("08. Duitku Payment Catalog, Server Checkout & Billing Suite (RLN-20 & 
       expect(response.currency).toBe("IDR");
     });
 
+    it("rejects a different order type or consultation before minting payment context", async () => {
+      for (const mismatch of [{ orderType: "EXTENSION" }, { consultationId: "another-session" }]) {
+        global.fetch = jest.fn().mockResolvedValue({
+          ok: true,
+          status: 201,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ ...mockBillingOrderResponse, ...mismatch }),
+        });
+        await expect(paymentService.createBillingOrder(mockBillingOrderResponse.consultationId, {
+          orderType: "INITIAL", durationMinutes: 60, payerType: "SELF_PAY",
+          idempotencyKey: "billing-order:mismatch",
+        })).rejects.toThrow("INVALID_RESPONSE");
+      }
+    });
+
     it("should mint and validate server payment context correctly", () => {
       const minted = mintServerPaymentContext({
         consultationId: "01J7XYZCONSULTATION00000001",
@@ -229,7 +237,7 @@ describe("08. Duitku Payment Catalog, Server Checkout & Billing Suite (RLN-20 & 
       });
 
       let sentPaymentPayload = "";
-      global.fetch = jest.fn().mockImplementation((url, init) => {
+      global.fetch = jest.fn().mockImplementation((_url, init) => {
         sentPaymentPayload = String(init?.body);
         return Promise.resolve({
           ok: true,

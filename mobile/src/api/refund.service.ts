@@ -34,7 +34,7 @@ const refundQuoteSchema = z
   ])
   .nullable()
   .optional()
-  .transform((q) => q ?? { amount: 0, currency: "IDR", netRefund: 0 });
+  .transform((q) => q ?? null);
 
 const refundCaseStatusSchema = z.enum([
   "REQUESTED",
@@ -50,7 +50,7 @@ const refundCaseStatusSchema = z.enum([
   "CANCELLED",
 ]);
 
-export const refundCaseViewSchema = z
+const refundCaseViewSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().min(1),
@@ -78,7 +78,7 @@ export const refundCaseViewSchema = z
   })
   .passthrough();
 
-export const refundCaseListSchema = z.object({
+const refundCaseListSchema = z.object({
   schemaVersion: z.literal(1),
   items: z.array(refundCaseViewSchema),
   limit: z.number().int().positive(),
@@ -115,7 +115,7 @@ export const refundDestinationsSchema = z.object({
 });
 
 export const requestRefundCaseSchema = z.object({
-  paymentId: z.string().min(26).max(26), // ULID standard
+  paymentId: z.string().ulid(),
   idempotencyKey: z
     .string()
     .min(1)

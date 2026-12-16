@@ -4,12 +4,7 @@ import { View, Pressable, ScrollView, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
 import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
 import { createAlertDialog } from "@gluestack-ui/core/alert-dialog/creator";
-import {
-  tva,
-  withStyleContext,
-  useStyleContext,
-  type VariantProps,
-} from "@gluestack-ui/utils/nativewind-utils";
+import { tva, withStyleContext, type VariantProps } from "@gluestack-ui/utils/nativewind-utils";
 import { cssInterop } from "nativewind";
 
 const SCOPE = "ALERT_DIALOG";
@@ -61,9 +56,7 @@ const alertDialogFooterStyle = tva({
   base: "flex-row justify-end items-center gap-3",
 });
 
-const alertDialogCloseButtonStyle = tva({
-  base: "z-10 rounded-md p-1 data-[hover=true]:bg-muted",
-});
+
 
 type IAlertDialogProps = React.ComponentPropsWithoutRef<typeof UIAlertDialog> &
   VariantProps<typeof alertDialogStyle> & { className?: string };

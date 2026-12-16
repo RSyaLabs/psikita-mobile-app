@@ -3,12 +3,7 @@ import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { createRadio } from "@gluestack-ui/core/radio/creator";
 import { UIIcon } from "@gluestack-ui/core/icon/creator";
-import {
-  tva,
-  withStyleContext,
-  useStyleContext,
-  type VariantProps,
-} from "@gluestack-ui/utils/nativewind-utils";
+import { tva, withStyleContext, type VariantProps } from "@gluestack-ui/utils/nativewind-utils";
 import { cssInterop } from "nativewind";
 
 const SCOPE = "RADIO";

@@ -1,113 +1,13 @@
-import { z } from "zod";
-import { SERVER_ROLES } from "@/constants/enums";
 import { apiRequest } from "./client";
-import { zodAdapter, noContentAdapter } from "./response";
+import { noContentAdapter, isRecord } from "./response";
+import type { PasswordLoginDto, PasswordRegisterDto, GoogleLoginDto, RequestOtpDto, VerifyOtpDto, TokenResponseDto, RegisterResponseDto } from "@/types/api";
 import {
-  PasswordLoginDto,
-  PasswordRegisterDto,
-  GoogleLoginDto,
-  RequestOtpDto,
-  VerifyOtpDto,
-  TokenResponseDto,
-  RegisterResponseDto,
-} from "@/types/api";
-
-const tokenUserSchema = z
-  .object({
-    id: z.string().trim().min(1),
-    username: z.string().optional(),
-    email: z.string().trim().min(1),
-    role: z.enum(SERVER_ROLES),
-    isActive: z.boolean().refine((isActive) => isActive, {
-      message: "User must be active",
-    }),
-  })
-  .transform((user) => ({ ...user, username: user.username ?? user.email }));
-
-/**
- * staging-openapi.json TokenResponseDto documents exactly two properties,
- * accessToken and refreshToken, both required. It documents no `user`.
- *
- * `user` was previously required here, which meant this schema could never
- * accept a conforming response: every successful login died in parseApiData
- * as a 502 INVALID_RESPONSE. That is why the integration suite reported a
- * credential problem when the real problem was the contract mismatch.
- *
- * The `user` field stays optional because a deployed server may add it, and
- * nothing may depend on it. Its absence costs nothing: the access token is a
- * JWT whose payload carries `role`, captured from staging and documented in
- * utils/jwt.ts.
- *
- * Two corrections, because the wrong version of both has been asserted here
- * before and both were believed downstream:
- *
- * 1. This comment used to point at docs/CONTRACT_GAP_ROLE.md, which does not
- *    exist in this repository.
- * 2. It used to say the contract exposes no endpoint returning the caller's
- *    role. It does, in three places: RegisteredUserDto on registration,
- *    UserListItemDto on the user list, and GET /patient/me and
- *    GET /practitioner/me, the last two of which this client already calls.
- *
- * What the contract genuinely lacks is narrower. There is no role-agnostic "who
- * am I", so the client has to guess which /me to call, and there is no admin
- * equivalent at all, which means an admin's role cannot be discovered from the
- * client by any route. Token claims are what make admin routing work today.
- */
-const tokenResponseSchema = z.object({
-  accessToken: z.string().refine((token) => token.trim().length > 0),
-  refreshToken: z.string().min(1),
-  user: tokenUserSchema.optional(),
-});
-
-const registeredUserSchema = z.object({
-  id: z.string(),
-  username: z.string().optional(),
-  email: z.string(),
-  role: z.string(),
-  isActive: z.boolean(),
-  createdAt: z.string().optional(),
-});
-
-const registerResponseSchema = z
-  .union([
-    z.object({
-      id: z.string(),
-      username: z.string(),
-      email: z.string(),
-      role: z.string(),
-      isActive: z.boolean(),
-      createdAt: z.string().optional(),
-    }),
-    z.object({ message: z.string(), user: registeredUserSchema }),
-  ])
-  .transform((value) => {
-    if ("id" in value) return value;
-    return {
-      id: value.user.id,
-      username: value.user.username ?? value.user.email,
-      email: value.user.email,
-      role: value.user.role,
-      isActive: value.user.isActive,
-      createdAt: value.user.createdAt,
-    };
-  });
-
-const otpResponseSchema = z.object({ message: z.string() });
-const tokenResponseAdapter = zodAdapter(tokenResponseSchema);
-const registerResponseAdapter = zodAdapter(registerResponseSchema);
-const otpResponseAdapter = zodAdapter(otpResponseSchema);
-
-const deleteAccountResponseSchema = z.object({
-  message: z.string(),
-  scheduledDeletionAt: z.string().optional(),
-});
-const userSessionsResponseSchema = z.object({
-  userId: z.string(),
-  sessions: z.array(z.string()),
-  count: z.number(),
-});
-const deleteAccountResponseAdapter = zodAdapter(deleteAccountResponseSchema);
-const userSessionsResponseAdapter = zodAdapter(userSessionsResponseSchema);
+  tokenResponseAdapter,
+  registerResponseAdapter,
+  otpResponseAdapter,
+  deleteAccountResponseAdapter,
+  userSessionsResponseAdapter,
+} from "./adapters/auth";
 
 export const authService = {
   /**
@@ -115,7 +15,7 @@ export const authService = {
    */
   async loginWithPassword(dto: PasswordLoginDto): Promise<TokenResponseDto> {
     const payload = {
-      username: (dto as any).username || (dto as any).usernameOrEmail,
+      username: dto.username || dto.usernameOrEmail,
       password: dto.password,
     };
     const res = await apiRequest<TokenResponseDto>("/auth/password/login", {
@@ -240,8 +140,8 @@ export const authService = {
       adapter: (v) => {
         const rawList = Array.isArray(v)
           ? v
-          : v && typeof v === "object" && Array.isArray((v as any).identities)
-            ? (v as any).identities
+          : isRecord(v) && Array.isArray(v.identities)
+            ? v.identities
             : [];
         return {
           identities: rawList
@@ -345,7 +245,7 @@ export const authService = {
     await apiRequest<void>("/user/password", {
       method: "PUT",
       body: JSON.stringify({
-        password: dto.newPassword || (dto as any).password,
+        password: dto.newPassword,
       }),
       adapter: noContentAdapter,
     });

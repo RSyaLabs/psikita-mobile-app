@@ -1,3 +1,4 @@
+import { useEditorExit } from "@/features/session-results/useEditorExit";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import {
@@ -24,6 +25,15 @@ export interface CarePlanTask {
 export interface CarePlanEditorViewProps {
   initialTasks?: CarePlanTask[];
   initialValidUntil?: string;
+  initialPendingTitle?: string;
+  initialPendingFrequency?: string;
+  initialDirty?: boolean;
+  onDraftChange?: (data: {
+    tasks: CarePlanTask[];
+    validUntil: string;
+    pendingTitle: string;
+    pendingFrequency: string;
+  }) => void;
   onSavePlan: (data: { tasks: CarePlanTask[]; validUntil: string }) => void;
   onCancel: () => void;
 }
@@ -47,7 +57,7 @@ export function buildCarePlanSavePayload(params: {
         {
           id: `${Date.now()}`,
           title: trimmedTitle,
-          frequency: params.pendingFrequency.trim() || "Setiap hari",
+          frequency: params.pendingFrequency.trim(),
         },
       ]
     : params.tasks;
@@ -60,35 +70,69 @@ export function buildCarePlanSavePayload(params: {
 export function CarePlanEditorView({
   initialTasks = [],
   initialValidUntil = "",
+  initialPendingTitle = "",
+  initialPendingFrequency = "",
+  initialDirty = false,
+  onDraftChange,
   onSavePlan,
   onCancel,
 }: CarePlanEditorViewProps) {
   const [tasks, setTasks] = useState<CarePlanTask[]>(initialTasks);
   const [validUntil, setValidUntil] = useState(initialValidUntil);
-  const [showAddForm, setShowAddForm] = useState(initialTasks.length === 0);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskFrequency, setNewTaskFrequency] = useState("");
+  const [showAddForm, setShowAddForm] = useState(
+    initialTasks.length === 0 || Boolean(initialPendingTitle.trim() || initialPendingFrequency.trim()),
+  );
+  const [newTaskTitle, setNewTaskTitle] = useState(initialPendingTitle);
+  const [newTaskFrequency, setNewTaskFrequency] = useState(initialPendingFrequency);
+  const tasksChanged = JSON.stringify(tasks) !== JSON.stringify(initialTasks);
+  const requestExit = useEditorExit(
+    initialDirty ||
+      tasksChanged ||
+      validUntil !== initialValidUntil ||
+      Boolean(newTaskTitle.trim() || newTaskFrequency.trim()),
+    onCancel,
+  );
+  const emitDraft = (
+    nextTasks: CarePlanTask[],
+    nextValidUntil: string,
+    nextTitle: string,
+    nextFrequency: string,
+  ) => {
+    onDraftChange?.({
+      tasks: nextTasks,
+      validUntil: nextValidUntil,
+      pendingTitle: nextTitle,
+      pendingFrequency: nextFrequency,
+    });
+  };
+  const missingFrequency = Boolean(newTaskTitle.trim() && !newTaskFrequency.trim());
+  const missingTaskTitle = Boolean(newTaskFrequency.trim() && !newTaskTitle.trim());
 
   const handleAddTask = () => {
-    if (!newTaskTitle.trim()) return;
-    setTasks((prev) => [
-      ...prev,
+    if (!newTaskTitle.trim() || missingFrequency) return;
+    const nextTasks = [
+      ...tasks,
       {
         id: Date.now().toString(),
         title: newTaskTitle.trim(),
-        frequency: newTaskFrequency.trim() || "Setiap hari",
+        frequency: newTaskFrequency.trim(),
       },
-    ]);
+    ];
+    setTasks(nextTasks);
     setNewTaskTitle("");
     setNewTaskFrequency("");
     setShowAddForm(false);
+    emitDraft(nextTasks, validUntil, "", "");
   };
 
   const handleDeleteTask = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    const nextTasks = tasks.filter((t) => t.id !== id);
+    setTasks(nextTasks);
+    emitDraft(nextTasks, validUntil, newTaskTitle, newTaskFrequency);
   };
 
   const handleSavePlan = () => {
+    if (missingTaskTitle || missingFrequency) return;
     onSavePlan(
       buildCarePlanSavePayload({
         tasks,
@@ -101,16 +145,16 @@ export function CarePlanEditorView({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
       {/* Header */}
       <HStack className="items-center px-4 py-3 border-b border-border bg-card gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali"
-          onPress={onCancel}
-          className="w-11 h-11 items-center justify-center -ml-2"
+          accessibilityLabel="Batal edit rencana perawatan"
+          onPress={requestExit}
+          className="w-12 h-12 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
@@ -126,7 +170,7 @@ export function CarePlanEditorView({
         keyboardShouldPersistTaps="handled"
       >
         <Text size="sm" className="text-muted-foreground leading-relaxed">
-          Opsional. Pasien melihatnya sebagai daftar tugas.
+          Opsional. Tulis petunjuk untuk pasien di bagian Saran untuk pasien.
         </Text>
 
         {/* Section: Tugas */}
@@ -159,7 +203,7 @@ export function CarePlanEditorView({
                       accessibilityRole="button"
                       accessibilityLabel={`Hapus ${task.title}`}
                       onPress={() => handleDeleteTask(task.id)}
-                      className="w-11 h-11 items-center justify-center"
+                      className="w-12 h-12 items-center justify-center"
                     >
                       <X size={18} color="#262130" />
                     </Pressable>
@@ -174,40 +218,52 @@ export function CarePlanEditorView({
             <VStack space="xs" className="border border-border rounded-2xl p-3.5 bg-card gap-2.5">
               <Input className="h-11 rounded-xl border border-border px-3 bg-background">
                 <InputField
+                  accessibilityLabel="Nama tugas"
                   placeholder="Nama tugas (mis. Latihan grounding)"
                   value={newTaskTitle}
-                  onChangeText={setNewTaskTitle}
+                  onChangeText={(text) => {
+                    setNewTaskTitle(text);
+                    emitDraft(tasks, validUntil, text, newTaskFrequency);
+                  }}
                   className="text-foreground text-sm"
                 />
               </Input>
               <Input className="h-11 rounded-xl border border-border px-3 bg-background">
                 <InputField
+                  accessibilityLabel="Frekuensi tugas"
                   placeholder="Frekuensi (mis. 1x sehari)"
                   value={newTaskFrequency}
-                  onChangeText={setNewTaskFrequency}
+                  onChangeText={(text) => {
+                    setNewTaskFrequency(text);
+                    emitDraft(tasks, validUntil, newTaskTitle, text);
+                  }}
                   className="text-foreground text-sm"
                 />
               </Input>
+              {(missingTaskTitle || missingFrequency) && (
+                <Text size="sm" className="text-destructive" accessibilityLiveRegion="polite">
+                  {missingTaskTitle ? "Isi nama tugas untuk menyimpan frekuensinya." : "Isi frekuensi tugas."}
+                </Text>
+              )}
               <HStack space="xs" className="gap-2 pt-1">
                 <Button
-                  isDisabled={!newTaskTitle.trim()}
-                  className={`flex-1 h-11 rounded-xl ${
-                    newTaskTitle.trim() ? "bg-foreground" : "bg-muted opacity-60"
-                  }`}
+                  variant="outline"
+                  isDisabled={!newTaskTitle.trim() || missingFrequency}
+                  className="flex-1 h-12 rounded-xl border-border"
                   onPress={handleAddTask}
                 >
                   <ButtonText
                     className={`font-semibold ${
-                      newTaskTitle.trim() ? "text-background" : "text-muted-foreground"
+                      newTaskTitle.trim() ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     Tambahkan Tugas
                   </ButtonText>
                 </Button>
-                {tasks.length > 0 && (
+                {tasks.length > 0 && !newTaskTitle.trim() && !newTaskFrequency.trim() && (
                   <Button
                     variant="outline"
-                    className="h-11 border-border rounded-xl px-4"
+                    className="h-12 border-border rounded-xl px-4"
                     onPress={() => setShowAddForm(false)}
                   >
                     <ButtonText className="text-foreground font-semibold">
@@ -225,7 +281,7 @@ export function CarePlanEditorView({
             >
               <Plus size={18} color="#262130" />
               <ButtonText className="text-foreground font-semibold">
-                + Tambah Tugas
+                Tambah Tugas
               </ButtonText>
             </Button>
           )}
@@ -243,8 +299,12 @@ export function CarePlanEditorView({
                 <Pressable
                   key={preset}
                   accessibilityRole="button"
-                  onPress={() => setValidUntil(preset)}
-                  className={`px-3 py-1.5 rounded-full border ${
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setValidUntil(preset);
+                    emitDraft(tasks, preset, newTaskTitle, newTaskFrequency);
+                  }}
+                  className={`min-h-[48px] justify-center px-3 rounded-full border ${
                     selected
                       ? "border-2 border-foreground bg-muted"
                       : "border-border bg-card active:bg-muted"
@@ -259,32 +319,26 @@ export function CarePlanEditorView({
           </HStack>
           <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
             <InputField
-              placeholder="Contoh: 2026-12-15 atau 30 hari ke depan"
+              placeholder="Format YYYY-MM-DD atau 30 hari ke depan"
               value={validUntil}
-              onChangeText={setValidUntil}
+              onChangeText={(text) => {
+                setValidUntil(text);
+                emitDraft(tasks, text, newTaskTitle, newTaskFrequency);
+              }}
               className="text-foreground text-sm"
             />
           </Input>
         </VStack>
       </ScrollView>
 
-      {/* Footer Buttons */}
-      <VStack className="p-4 border-t border-border bg-card gap-2">
+      <VStack className="px-4 py-2 border-t border-border bg-card">
         <Button
+          isDisabled={missingTaskTitle || missingFrequency}
           className="h-[52px] bg-foreground rounded-xl"
           onPress={handleSavePlan}
         >
           <ButtonText className="text-background font-semibold">
             Simpan Rencana
-          </ButtonText>
-        </Button>
-        <Button
-          variant="outline"
-          className="h-11 border-transparent rounded-xl"
-          onPress={onCancel}
-        >
-          <ButtonText className="text-foreground font-semibold">
-            Batal
           </ButtonText>
         </Button>
       </VStack>

@@ -37,7 +37,7 @@ const SUPPORTED_BANKS = [
 ];
 
 export function BankAccountFormView({
-  initialBankCode = "014",
+  initialBankCode = "",
   initialAccountNumber = "",
   initialAccountName = "",
   isVerified = false,
@@ -94,10 +94,11 @@ export function BankAccountFormView({
               return (
                 <Pressable
                   key={b.code}
+                  disabled={isVerified}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityState={{ selected: isSelected, disabled: isVerified }}
                   accessibilityLabel={b.name}
-                  onPress={() => setBankCode(b.code)}
+                  onPress={() => { if (!isVerified) setBankCode(b.code); }}
                   className={`flex-row items-center p-3.5 rounded-2xl min-h-[56px] border-2 gap-3 ${
                     isSelected
                       ? "border-foreground bg-muted"
@@ -125,6 +126,7 @@ export function BankAccountFormView({
           </Text>
           <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
             <InputField
+              editable={!isVerified}
               placeholder="Contoh: 8274012345"
               value={accountNumber}
               onChangeText={setAccountNumber}
@@ -141,6 +143,7 @@ export function BankAccountFormView({
           </Text>
           <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
             <InputField
+              editable={!isVerified}
               placeholder="Nama lengkap sesuai buku tabungan & KTP"
               value={accountName}
               onChangeText={setAccountName}
@@ -163,12 +166,12 @@ export function BankAccountFormView({
       {/* Footer Buttons */}
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
-          isDisabled={isSaving}
+          isDisabled={isVerified || isSaving || !bankCode || !accountNumber.trim() || !accountName.trim()}
           className="h-[52px] bg-foreground rounded-xl"
           onPress={() => onSave({ bankCode, accountNumber, accountName })}
         >
           <ButtonText className="text-background font-semibold">
-            {isSaving ? "Menyimpan..." : "Simpan Rekening"}
+            {isVerified ? "Rekening Terverifikasi" : isSaving ? "Menyimpan..." : "Simpan Rekening"}
           </ButtonText>
         </Button>
         <Button

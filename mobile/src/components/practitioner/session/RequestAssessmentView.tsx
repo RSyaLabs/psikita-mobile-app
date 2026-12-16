@@ -20,22 +20,19 @@ export interface AssessmentInstrument {
 
 export interface RequestAssessmentViewProps {
   instruments?: AssessmentInstrument[];
-  onSendAssessment: (instrumentId: string) => void;
+  onSendAssessment: (instrumentId: string) => void | Promise<void>;
   onCancel: () => void;
 }
-
-const DEFAULT_INSTRUMENTS: AssessmentInstrument[] = [
-  { id: "PHQ9", name: "PHQ-9 (Depresi)", duration: "9 pertanyaan" },
-  { id: "DASS21", name: "DASS-21 (Depresi, Cemas, Stres)", duration: "21 pertanyaan" },
-];
 
 export function RequestAssessmentView({
   instruments,
   onSendAssessment,
   onCancel,
 }: RequestAssessmentViewProps) {
-  const list = instruments && instruments.length > 0 ? instruments : DEFAULT_INSTRUMENTS;
-  const [selectedId, setSelectedId] = useState<string>(list[0]?.id ?? "PHQ9");
+  const sending = React.useRef(false);
+  const [busy, setBusy] = useState(false);
+  const list = instruments ?? [];
+  const [selectedId, setSelectedId] = useState<string>(list[0]?.id ?? "");
 
   React.useEffect(() => {
     if (list.length > 0 && !list.some((item) => item.id === selectedId)) {
@@ -74,6 +71,7 @@ export function RequestAssessmentView({
             PILIH INSTRUMEN
           </Heading>
           <VStack space="sm" className="gap-2.5">
+            {!list.length && <Text>Belum ada instrumen yang tersedia.</Text>}
             {list.map((inst) => {
               const isSelected = selectedId === inst.id;
               return (
@@ -119,10 +117,21 @@ export function RequestAssessmentView({
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSendAssessment(selectedId)}
+          isDisabled={busy || !list.some(item => item.id === selectedId)}
+          onPress={async () => {
+            if (sending.current || !list.some(item => item.id === selectedId)) return;
+            sending.current = true;
+            setBusy(true);
+            try {
+              await onSendAssessment(selectedId);
+            } finally {
+              sending.current = false;
+              setBusy(false);
+            }
+          }}
         >
           <ButtonText className="text-background font-semibold">
-            Kirim ke Pasien
+            {busy ? "Mengirim…" : "Kirim ke Pasien"}
           </ButtonText>
         </Button>
         <Button

@@ -72,12 +72,10 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
         "utf-8",
       );
       expect(content).toContain("Detail pencairan");
-      expect(content).toContain("Sesi termasuk");
-      expect(content).toContain("Potongan");
-      expect(content).toContain("Rekening");
-      expect(content).toContain("Dihitung");
-      expect(content).toContain("Diproses");
-      expect(content).toContain("Diterima");
+      expect(content).toContain("{statusLabel}");
+      expect(content).toContain("{deductionsAmount}");
+      expect(content).toContain("{amount}");
+      expect(content).not.toContain("Menunggu bank");
       expect(content).toContain("Nominal tidak sesuai? Hubungi Support");
       expect(content).toContain("Kembali");
     });
@@ -92,7 +90,8 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
       expect(content).toContain("Pajak &amp; persetujuan");
       expect(content).toContain("Dibutuhkan sebelum pencairan.");
       expect(content).toContain("NPWP");
-      expect(content).toContain("Status pajak");
+      expect(content).not.toContain("TK/0 - Tidak Kawin");
+      expect(content).toContain("initialAgreed = false");
       expect(content).toContain("Saya menyetujui perjanjian pencairan");
       expect(content).toContain(
         "Pemotongan pajak pencairan diterapkan otomatis sesuai ketentuan PPh Pasal 21 yang berlaku.",

@@ -1,5 +1,5 @@
 import React from "react";
-import { ShieldCheck, Wallet, QrCode, Building2, CreditCard } from "lucide-react-native";
+import { ShieldCheck, Wallet, QrCode, Building2, CreditCard, Store } from "lucide-react-native";
 import {
   Box,
   Text,
@@ -9,14 +9,12 @@ import {
   HStack,
   Pressable,
 } from "@/components/ui";
-import { PaymentMethodGroupDto, PaymentMethodItemDto } from "@/types/api";
+import { PaymentMethodGroupDto } from "@/types/api";
 
 export interface PaymentMethodSelectorProps {
   groups?: PaymentMethodGroupDto[];
   selectedKey?: string;
-  selectedMethod?: "gopay" | "qris" | "shopeepay" | "dana" | "va-bca" | "va-mandiri" | string;
   onSelectMethod?: (method: string) => void;
-  onSelectKey?: (method: PaymentMethodItemDto) => void;
   paymentEnabled: boolean;
   isLoading?: boolean;
   lockedChannelKey?: string;
@@ -31,6 +29,8 @@ function getMethodIcon(type: string) {
       return <QrCode size={20} color="#4A3B6B" />;
     case "E_WALLET":
       return <Wallet size={20} color="#4A3B6B" />;
+    case "RETAIL":
+      return <Store size={20} color="#4A3B6B" />;
     case "CREDIT_CARD":
       return <CreditCard size={20} color="#4A3B6B" />;
     default:
@@ -41,15 +41,13 @@ function getMethodIcon(type: string) {
 export function PaymentMethodSelector({
   groups,
   selectedKey,
-  selectedMethod,
   onSelectMethod,
-  onSelectKey,
   paymentEnabled,
   isLoading,
   lockedChannelKey,
   lockedMessage,
 }: PaymentMethodSelectorProps) {
-  const currentKey = lockedChannelKey || selectedKey || selectedMethod;
+  const currentKey = lockedChannelKey || selectedKey;
   const activeGroups = groups ?? [];
 
   return (
@@ -121,8 +119,7 @@ export function PaymentMethodSelector({
                   }}
                   disabled={isItemDisabled}
                   onPress={() => {
-                    onSelectKey?.(method);
-                    onSelectMethod?.(method.key as any);
+                    onSelectMethod?.(method.key);
                   }}
                   className={`p-4 rounded-xl border flex-row items-center justify-between active:opacity-90 mb-1.5 ${
                     isSelected
@@ -133,7 +130,7 @@ export function PaymentMethodSelector({
                   <HStack space="md" className="items-center flex-1 mr-2">
                     {getMethodIcon(method.methodType)}
                     <VStack space="xs" className="flex-1">
-                      <HStack space="xs" className="items-center">
+                      <HStack space="xs" className="items-center flex-wrap">
                         <Text size="sm" bold className="text-foreground">
                           {method.name}
                         </Text>
@@ -143,7 +140,11 @@ export function PaymentMethodSelector({
                             className="bg-muted border-border px-2 py-0.5 rounded-full"
                           >
                             <BadgeText className="text-sm text-muted-foreground font-medium">
-                              {method.disabledReason || "Tidak tersedia sekarang"}
+                              {method.disabledReason === "AMOUNT_OUT_OF_RANGE"
+                                ? "Tidak tersedia untuk nominal ini"
+                                : method.disabledReason === "FEE_UNDER_REVIEW"
+                                  ? "Biaya sedang ditinjau"
+                                  : "Belum tersedia. Pilih metode lain."}
                             </BadgeText>
                           </Badge>
                         )}
@@ -152,8 +153,8 @@ export function PaymentMethodSelector({
                         size="sm"
                         className="text-muted-foreground font-medium"
                       >
-                        {method.fee.amount > 0
-                          ? `Biaya layanan Rp ${method.fee.amount.toLocaleString("id-ID")}`
+                        {method.feeBearer === "PATIENT" && method.fee.amount > 0
+                          ? `Biaya pembayaran Rp ${method.fee.amount.toLocaleString("id-ID")}`
                           : "Termasuk dalam harga"}
                       </Text>
                     </VStack>

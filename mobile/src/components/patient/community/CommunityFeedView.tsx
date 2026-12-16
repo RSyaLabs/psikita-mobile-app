@@ -1,19 +1,9 @@
 import React from "react";
-import {
-  Box,
-  Text,
-  Heading,
-  Card,
-  VStack,
-  HStack,
-  Pressable,
-  Button,
-  ButtonText,
-  ScrollView,
-} from "@/components/ui";
-import { Plus, ChevronRight, AlertCircle, Heart } from "lucide-react-native";
+import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
+import { Plus, AlertCircle } from "lucide-react-native";
 import { PostDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
+import { formatCommunityDate } from "./formatCommunityDate";
 
 export interface CommunityFeedViewProps {
   posts: PostDto[];
@@ -28,7 +18,6 @@ export interface CommunityFeedViewProps {
 
 export function CommunityFeedView({
   posts,
-  isLoading = false,
   activeFilter = "semua",
   onFilterChange,
   onSelectPost,
@@ -41,7 +30,7 @@ export function CommunityFeedView({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 132 }}
       showsVerticalScrollIndicator={false}
     >
       <VStack space="md" className="max-w-[640px] w-full self-center">
@@ -62,9 +51,9 @@ export function CommunityFeedView({
               haptics.medium();
               onCreatePost();
             }}
-            className="flex-row items-center justify-center min-h-[44px] px-4 rounded-full bg-primary border-[1.5px] border-primary active:opacity-80"
+            className="flex-row items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-primary border-[1.5px] border-primary active:opacity-80"
           >
-            <Plus size={16} color="#FFFFFF" className="mr-1.5" />
+            <Plus size={16} color="#FFFFFF" />
             <Text size="sm" className="text-sm font-semibold text-white">
               Posting
             </Text>
@@ -134,7 +123,7 @@ export function CommunityFeedView({
         {/* Post List */}
         <VStack space="sm" className="gap-3">
           {displayPosts.map((post) => {
-            const isCrisisPost = post.id === "post-3" || post.content.toLowerCase().includes("krisis") || post.content.toLowerCase().includes("darurat");
+            const isCrisisPost = post.id === "post-3";
             const categoryLabel = (post.category || "PENGALAMAN").toUpperCase();
 
             return (
@@ -157,7 +146,7 @@ export function CommunityFeedView({
                   <HStack className="items-center gap-2.5 flex-1">
                     <Box className="w-8 h-8 rounded-full border-[1.5px] border-dashed border-[#555555] bg-muted/30 items-center justify-center">
                       <Text size="sm" bold className="text-sm text-foreground">
-                        {(post.authorName || "P").charAt(0).toUpperCase()}
+                        {(post.authorName || "Anonim").charAt(0).toUpperCase()}
                       </Text>
                     </Box>
                     <VStack className="flex-1">
@@ -165,7 +154,7 @@ export function CommunityFeedView({
                         {post.authorName || "Anonim"}
                       </Text>
                       <Text size="sm" className="text-sm text-muted-foreground">
-                        {post.createdAt || "Baru saja"}
+                        {formatCommunityDate(post.createdAt)}
                       </Text>
                     </VStack>
                   </HStack>

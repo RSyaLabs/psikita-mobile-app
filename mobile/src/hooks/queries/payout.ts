@@ -4,7 +4,6 @@ import {
   payoutService,
   type PractitionerEarningsDto,
   type PractitionerTaxProfileDto,
-  type PractitionerStatementItemDto,
 } from "@/api/payout.service";
 import {
   PayoutBankAccountStatusDto,
@@ -43,16 +42,6 @@ export function useMyTaxProfileQuery(options?: { enabled?: boolean }) {
   return useQuery<PractitionerTaxProfileDto>({
     queryKey: queryKeys.payout.taxProfile(),
     queryFn: ({ signal }) => payoutService.getMyTaxProfile(signal),
-    enabled: options?.enabled ?? true,
-    staleTime: 60 * 1000,
-    retry: shouldRetryPayoutRead,
-  });
-}
-
-export function useMyStatementsQuery(options?: { enabled?: boolean }) {
-  return useQuery<PractitionerStatementItemDto[]>({
-    queryKey: queryKeys.payout.statements(),
-    queryFn: ({ signal }) => payoutService.getMyStatements(signal),
     enabled: options?.enabled ?? true,
     staleTime: 60 * 1000,
     retry: shouldRetryPayoutRead,

@@ -1,24 +1,13 @@
 import React from "react";
-import {
-  Box,
-  Text,
-  Heading,
-  VStack,
-  HStack,
-  Pressable,
-  ScrollView,
-  Button,
-  ButtonText,
-} from "@/components/ui";
-import { ChevronLeft, ChevronRight, MessageSquare, UserCheck, AlertCircle } from "lucide-react-native";
+import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
+import { ChevronLeft } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
 export interface ScreeningResultViewProps {
   testCode: string;
   testTitle: string;
   categoryLabel: string;
-  totalScore: number;
-  maxScore: number;
+  totalScore?: number | null;
   dateStr?: string;
   explanation?: string;
   onBack: () => void;
@@ -29,12 +18,10 @@ export interface ScreeningResultViewProps {
 }
 
 export function ScreeningResultView({
-  testCode,
   testTitle,
   categoryLabel,
   totalScore,
-  maxScore,
-  dateStr = "-",
+  dateStr,
   explanation,
   onBack,
   onViewFeedTopic,
@@ -42,9 +29,7 @@ export function ScreeningResultView({
   onOpenCrisisHelp,
   onBackToCatalog,
 }: ScreeningResultViewProps) {
-  const defaultExplanation =
-    explanation ||
-    "Skor Anda menunjukkan adanya indikasi tingkat emosional yang perlu diperhatikan. Beristirahat cukup, berbagi cerita di ruang aman, atau berkonsultasi dengan profesional dapat membantu memulihkan keseimbangan pikiran.";
+  const defaultExplanation = explanation || "Skrining ini bukan diagnosis. Diskusikan hasilnya dengan praktisi bila kamu memerlukan penjelasan.";
 
   return (
     <VStack className="flex-1 bg-background">
@@ -81,7 +66,7 @@ export function ScreeningResultView({
               {categoryLabel}
             </Heading>
             <Text size="sm" className="text-sm text-muted-foreground">
-              Skor {totalScore} dari {maxScore} · {dateStr}
+              {[totalScore != null ? `Skor ${totalScore}` : undefined, dateStr].filter(Boolean).join(" · ")}
             </Text>
           </Box>
 
@@ -93,7 +78,7 @@ export function ScreeningResultView({
           {/* Clinical Disclaimer Notice Box */}
           <Box className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-card/60">
             <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Teks hasil dari server. Bukan diagnosis.
+              Hasil ini tidak menggantikan diagnosis dari praktisi.
             </Text>
           </Box>
 
@@ -130,7 +115,7 @@ export function ScreeningResultView({
               {/* Option 2: Consult Doctor */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Bicara dengan psikolog"
+                accessibilityLabel="Mulai konsultasi"
                 onPress={() => {
                   haptics.medium();
                   onConsultDoctor();
@@ -139,7 +124,7 @@ export function ScreeningResultView({
               >
                 <VStack space="xs" className="flex-1 pr-2">
                   <Text size="sm" bold className="text-sm font-semibold text-foreground">
-                    Bicara dengan psikolog
+                    Mulai konsultasi
                   </Text>
                   <Text size="sm" className="text-sm text-muted-foreground">
                     Cari yang sesuai

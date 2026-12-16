@@ -189,12 +189,19 @@ export const queryKeys = {
         "notes",
         privacyToken(consultationId),
       ] as const,
-    referral: (consultationId: string) =>
-      [
-        ...queryKeys.consultations.all,
-        "referral",
-        privacyToken(consultationId),
-      ] as const,
+    referral: (consultationId: string, referralId?: string) =>
+      referralId
+        ? ([
+            ...queryKeys.consultations.all,
+            "referral",
+            privacyToken(consultationId),
+            privacyToken(referralId),
+          ] as const)
+        : ([
+            ...queryKeys.consultations.all,
+            "referral",
+            privacyToken(consultationId),
+          ] as const),
     iceServers: (roomId: string) =>
       [
         ...queryKeys.consultations.all,
@@ -236,7 +243,6 @@ export const queryKeys = {
   },
   cdss: {
     all: ["cdss"] as const,
-    alerts: () => [...queryKeys.cdss.all, "alerts"] as const,
     patientAlerts: (patientId: string) =>
       [...queryKeys.cdss.all, "patient", privacyToken(patientId), "alerts"] as const,
   },

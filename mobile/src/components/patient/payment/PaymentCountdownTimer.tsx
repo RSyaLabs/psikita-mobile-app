@@ -4,45 +4,38 @@ import { Box, Text, HStack, Badge, BadgeText } from "@/components/ui";
 
 export interface PaymentCountdownTimerProps {
   deadlineText?: string;
-  initialSeconds?: number;
+  deadlineMs?: number;
   onExpire?: () => void;
 }
 
 export function PaymentCountdownTimer({
   deadlineText = "-",
-  initialSeconds = 900,
+  deadlineMs,
   onExpire,
 }: PaymentCountdownTimerProps) {
-  const safeInitial =
-    typeof initialSeconds === "number" && Number.isFinite(initialSeconds)
-      ? Math.max(0, Math.floor(initialSeconds))
-      : 0;
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(safeInitial);
-  const expiredCalledRef = useRef(false);
+  const [now, setNow] = useState(Date.now);
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
-
+  const expired = useRef<number>();
   useEffect(() => {
-    setSecondsRemaining(safeInitial);
-    expiredCalledRef.current = false;
-  }, [safeInitial]);
-
-  useEffect(() => {
-    if (secondsRemaining <= 0) {
-      if (!expiredCalledRef.current) {
-        expiredCalledRef.current = true;
+    if (deadlineMs == null || !Number.isFinite(deadlineMs)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function tick(deadline: number) {
+      const time = Date.now();
+      setNow(time);
+      if (time < deadline) {
+        timer = setTimeout(() => tick(deadline), Math.min(1000, deadline - time));
+      } else if (expired.current !== deadline) {
+        expired.current = deadline;
         onExpireRef.current?.();
       }
-      return;
     }
+    tick(deadlineMs);
+    return () => clearTimeout(timer);
+  }, [deadlineMs]);
 
-    const interval = setInterval(() => {
-      setSecondsRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [secondsRemaining > 0]);
-
+  if (deadlineMs == null || !Number.isFinite(deadlineMs)) return null;
+  const secondsRemaining = Math.max(0, Math.ceil((deadlineMs - now) / 1000));
   const hours = Math.floor(secondsRemaining / 3600);
   const minutes = Math.floor((secondsRemaining % 3600) / 60);
   const seconds = secondsRemaining % 60;
@@ -66,7 +59,7 @@ export function PaymentCountdownTimer({
         className="bg-muted px-2.5 py-1 rounded-full border border-border"
       >
         <BadgeText className="text-sm font-bold text-foreground">
-          Sisa [{formattedTimer}]
+          Sisa {formattedTimer}
         </BadgeText>
       </Badge>
     </Box>

@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from "react";
+import { usePatientPrescriptions } from "@/features/prescription/usePatientPrescriptions";
+import { actionErrorMessage } from "@/utils/action-error-message";
+import React from "react";
 import { ActivityIndicator } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
@@ -8,9 +10,6 @@ import {
   Pill,
   QrCode,
   AlertTriangle,
-  MapPin,
-  Download,
-  ChevronRight,
 } from "lucide-react-native";
 import {
   Box,
@@ -20,28 +19,13 @@ import {
   VStack,
   HStack,
   Pressable,
-  Button,
-  ButtonText,
-  ButtonIcon,
   ScrollView,
-  Progress,
-  ProgressFilledTrack,
 } from "@/components/ui";
-import { PharmacyPartnerModal } from "@/components/modals";
 import { AppIcon } from "@/components/common/AppIcon";
 import type { PatientConsultationResultDto } from "@/api/patient.service";
-import { usePatientResults } from "@/hooks/useApiQueries";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants";
 import { safeNavigateBack } from "@/utils/navigation";
-
-const PRESCRIPTION_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: "Aktif",
-  CLAIMED: "Diklaim",
-  USED: "Sudah Ditebus",
-  EXPIRED: "Kedaluwarsa",
-  REVOKED: "Dicabut",
-};
 
 function formatDateLabel(rawDate?: string | null): string {
   if (!rawDate) return "-";
@@ -57,14 +41,16 @@ function formatDateLabel(rawDate?: string | null): string {
 function PrescriptionResultCard({
   result,
   isPrimary,
+  code,
+  onOpen,
+  isDetail,
 }: {
   result: PatientConsultationResultDto;
   isPrimary?: boolean;
+  code?: string;
+  onOpen: () => void;
+  isDetail: boolean;
 }) {
-  const statusLabel = result.prescriptionStatus
-    ? (PRESCRIPTION_STATUS_LABELS[result.prescriptionStatus] ?? result.prescriptionStatus)
-    : "Tersedia";
-
   return (
     <Card
       className={
@@ -89,7 +75,7 @@ function PrescriptionResultCard({
               }`}
               numberOfLines={1}
             >
-              {result.prescriptionCode || `Konsultasi ${result.consultationId}`}
+              Resep digital
             </Text>
           </HStack>
           <Box
@@ -103,7 +89,7 @@ function PrescriptionResultCard({
                 isPrimary ? "text-primary-foreground" : "text-foreground"
               }`}
             >
-              {statusLabel}
+              Aktif
             </Text>
           </Box>
         </HStack>
@@ -115,7 +101,7 @@ function PrescriptionResultCard({
               isPrimary ? "text-primary-foreground/95" : "text-foreground"
             }`}
           >
-            {result.practitionerName}
+            {result.practitionerName || "Praktisi"}
           </Text>
           <Text
             size="sm"
@@ -139,12 +125,17 @@ function PrescriptionResultCard({
               isPrimary ? "text-primary-foreground/95" : "text-foreground"
             }`}
           >
-            {result.patientFacingAdvice ||
-              "Tunjukkan kode resep di bawah ini kepada apoteker untuk penebusan obat."}
+            {result.patientFacingAdvice}
           </Text>
         </Box>
 
-        {result.prescriptionCode && (
+        {!code ? (
+          <Pressable accessibilityRole="button" onPress={onOpen} className="py-3">
+            <Text bold className={isPrimary ? "text-primary-foreground" : "text-primary"}>
+              {isDetail ? "Kode belum tersedia. Coba lagi" : "Lihat kode tebus"}
+            </Text>
+          </Pressable>
+        ) : (
           <Box
             className={`rounded-2xl p-3 ${
               isPrimary ? "bg-primary-foreground/10" : "bg-muted"
@@ -160,7 +151,7 @@ function PrescriptionResultCard({
                   bold
                   className={isPrimary ? "text-primary-foreground" : "text-foreground"}
                 >
-                  Kode tebus apotek: {result.prescriptionCode}
+                  Kode tebus apotek: {code}
                 </Text>
                 <Text
                   size="sm"
@@ -181,22 +172,9 @@ function PrescriptionResultCard({
 
 export default function PrescriptionScreen() {
   const router = useRouter();
-  const [showPharmacyModal, setShowPharmacyModal] = useState(false);
-
-  // Pasien membaca kode resep melalui endpoint patient-safe GET /patient/me/results
-  const { data: results, isLoading, isError, error } = usePatientResults();
-
-  const prescriptionResults = useMemo(() => {
-    const withCode = (results ?? []).filter((item) =>
-      Boolean(item.prescriptionCode && item.prescriptionCode.trim().length > 0),
-    );
-    return [...withCode].sort((a, b) => {
-      const aActive = a.prescriptionStatus === "ACTIVE" ? 1 : 0;
-      const bActive = b.prescriptionStatus === "ACTIVE" ? 1 : 0;
-      if (aActive !== bActive) return bActive - aActive;
-      return new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime();
-    });
-  }, [results]);
+  const { consultationId } = useLocalSearchParams<{ consultationId?: string }>();
+  const { scoped, id, prescriptionResults, code, isLoading, isError, error, retry } =
+    usePatientPrescriptions(consultationId);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -243,13 +221,18 @@ export default function PrescriptionScreen() {
               Gagal Memuat Resep
             </Heading>
             <Text size="sm" className="text-muted-foreground text-center mt-1">
-              {error?.message || "Silakan coba beberapa saat lagi."}
+              {actionErrorMessage(error, "Resep belum bisa dimuat. Silakan coba beberapa saat lagi.")}
             </Text>
+            {(!scoped || id) ? (
+              <Pressable accessibilityRole="button" onPress={retry} className="py-3">
+                <Text bold>Coba lagi</Text>
+              </Pressable>
+            ) : null}
           </Box>
         ) : prescriptionResults.length === 0 ? (
           <Box className="bg-card rounded-3xl p-8 items-center justify-center border border-border my-6">
             <Box className="w-14 h-14 rounded-2xl bg-muted items-center justify-center mb-3">
-              <Pill size={24} className="text-secondary" />
+              <Pill size={24} color="#75618E" />
             </Box>
             <Heading size="sm" bold className="text-foreground text-center">
               Belum Ada Resep Digital Aktif
@@ -258,8 +241,7 @@ export default function PrescriptionScreen() {
               size="sm"
               className="text-muted-foreground text-center mt-1 leading-relaxed"
             >
-              Resep obat digital akan otomatis diterbitkan oleh dokter/psikiater
-              setelah konsultasi selesai.
+              Resep aktif dari psikiater akan muncul di sini.
             </Text>
           </Box>
         ) : (
@@ -267,6 +249,12 @@ export default function PrescriptionScreen() {
             <PrescriptionResultCard
               key={item.consultationId}
               result={item}
+              code={code}
+              isDetail={scoped}
+              onOpen={scoped ? retry : () => router.push({
+                pathname: ROUTES.PATIENT.PRESCRIPTION,
+                params: { consultationId: item.consultationId },
+              })}
               isPrimary={idx === 0}
             />
           ))
@@ -282,71 +270,8 @@ export default function PrescriptionScreen() {
           </HStack>
         </Card>
 
-        {/* Pharmacy Card */}
-        <Card className="bg-card rounded-2xl p-4 border border-border mb-3.5">
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              setShowPharmacyModal(true);
-            }}
-            className="flex-row items-center justify-between active:opacity-80"
-          >
-            <HStack space="md" className="items-center flex-1 mr-2">
-              <AppIcon icon={MapPin} size={20} tone="primary" />
-              <VStack space="xs">
-                <Text size="sm" bold className="text-foreground">
-                  Apotek pilihan belum tersedia
-                </Text>
-                <Text size="sm" className="text-muted-foreground font-medium">
-                  Detail apotek belum tersedia
-                </Text>
-              </VStack>
-            </HStack>
-            <AppIcon icon={ChevronRight} size={18} tone="muted" />
-          </Pressable>
-        </Card>
-
-        {/* Save CTA */}
-        <Button
-          size="lg"
-          isDisabled
-          onPress={() => haptics.error()}
-          accessibilityLabel="Simpan resep belum tersedia"
-          className="!opacity-100 w-full h-[50px] bg-muted rounded-xl flex-row items-center justify-center gap-2 mb-3.5"
-        >
-          <ButtonIcon as={Download} className="text-muted-foreground" />
-          <ButtonText className="text-muted-foreground font-semibold text-sm">
-            Simpan resep belum tersedia
-          </ButtonText>
-        </Button>
-
-        {/* Adherence Card */}
-        <Card className="bg-card rounded-2xl p-4 border border-border">
-          <VStack space="xs">
-            <Text size="sm" bold className="text-foreground">
-              Kepatuhan minum obat
-            </Text>
-            <Progress
-              value={0}
-              className="w-full h-2 bg-muted rounded-full my-1"
-            >
-              <ProgressFilledTrack className="bg-secondary" />
-            </Progress>
-            <Text size="sm" className="text-muted-foreground">
-              Data kepatuhan belum tersedia
-            </Text>
-          </VStack>
-        </Card>
       </ScrollView>
 
-      {/* Modals */}
-      <PharmacyPartnerModal
-        isOpen={showPharmacyModal}
-        onClose={() => setShowPharmacyModal(false)}
-        onOpenMaps={() => {
-          setShowPharmacyModal(false);
-        }}
-      />
     </SafeAreaView>
   );
 }

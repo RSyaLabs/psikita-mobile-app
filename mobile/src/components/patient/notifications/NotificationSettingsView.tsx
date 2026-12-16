@@ -1,160 +1,72 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, Pressable, ScrollView, Switch } from "react-native";
+import React from "react";
 import { ChevronLeft } from "lucide-react-native";
-import { haptics } from "@/utils/haptics";
-import { secureStorage } from "@/utils/storage";
-import { AppIcon } from "@/components/common/AppIcon";
+import { Alert, View, Text, Pressable, ScrollView, Switch } from "react-native";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { changePreference, loadPreferences, optionalInApp } from "@/features/notifications/service";
 
-const STORAGE_KEY = "seraphany_notification_prefs";
+const labels = new Map([
+  ["PAYMENT", "Pembayaran"], ["CONSULTATION", "Konsultasi"], ["CHAT", "Pesan"],
+  ["ASSESSMENT", "Asesmen"], ["FINANCIAL", "Keuangan"], ["SYSTEM", "Akun dan layanan"],
+  ["PROMOTION", "Promosi"], ["COMMUNITY", "Komunitas"],
+]);
 
-export interface NotificationSettingsState {
-  paymentAndSession: boolean;
-  consultationResult: boolean;
-  sessionReminder: boolean;
-  carePlanReminder: boolean;
-  educationAndTips: boolean;
-}
-
-interface NotificationSettingsViewProps {
-  onBack?: () => void;
-  initialSettings?: NotificationSettingsState;
-  onSettingsChange?: (settings: NotificationSettingsState) => void;
-}
-
-const DEFAULT_SETTINGS: NotificationSettingsState = {
-  paymentAndSession: true,
-  consultationResult: true,
-  sessionReminder: true,
-  carePlanReminder: false,
-  educationAndTips: false,
-};
-
-const SECTIONS = [
-  {
-    title: "PENTING",
-    items: [
-      { key: "paymentAndSession" as const, title: "Status pembayaran & sesi", subtitle: "Wajib untuk layanan", testID: "switch-payment-session", locked: true },
-      { key: "consultationResult" as const, title: "Hasil konsultasi tersedia", subtitle: "Rekomendasi tetap aktif", testID: "switch-consultation-result", locked: false },
-    ],
-  },
-  {
-    title: "PENGINGAT",
-    items: [
-      { key: "sessionReminder" as const, title: "Pengingat jadwal sesi", subtitle: "Dikirim 1 jam sebelum sesi dimulai", testID: "switch-session-reminder", locked: false },
-      { key: "carePlanReminder" as const, title: "Pengingat rencana perawatan", subtitle: "Notifikasi berkala sesuai jadwal kontrol", testID: "switch-care-plan-reminder", locked: false },
-    ],
-  },
-  {
-    title: "LAINNYA",
-    items: [
-      { key: "educationAndTips" as const, title: "Edukasi & tips", subtitle: "Maksimal 2 ringkasan per minggu", testID: "switch-education-tips", locked: false },
-    ],
-  },
-];
-
-export function NotificationSettingsView({
-  onBack,
-  initialSettings = DEFAULT_SETTINGS,
-  onSettingsChange,
-}: NotificationSettingsViewProps) {
-  const [settings, setSettings] = useState<NotificationSettingsState>(initialSettings);
-
-  useEffect(() => {
-    let active = true;
-    secureStorage
-      .getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!active || !raw) return;
-        const parsed = JSON.parse(raw) as Partial<NotificationSettingsState>;
-        setSettings((prev) => ({
-          ...prev,
-          consultationResult:
-            typeof parsed.consultationResult === "boolean"
-              ? parsed.consultationResult
-              : prev.consultationResult,
-          sessionReminder:
-            typeof parsed.sessionReminder === "boolean"
-              ? parsed.sessionReminder
-              : prev.sessionReminder,
-          carePlanReminder:
-            typeof parsed.carePlanReminder === "boolean"
-              ? parsed.carePlanReminder
-              : prev.carePlanReminder,
-          educationAndTips:
-            typeof parsed.educationAndTips === "boolean"
-              ? parsed.educationAndTips
-              : prev.educationAndTips,
-          paymentAndSession: true,
-        }));
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const updateSetting = (key: keyof NotificationSettingsState, value: boolean) => {
-    if (key === "paymentAndSession") return;
-    haptics.selection();
-    const updated = { ...settings, [key]: value };
-    setSettings(updated);
-    void secureStorage.setItem(STORAGE_KEY, JSON.stringify(updated)).catch(() => undefined);
-    onSettingsChange?.(updated);
-  };
-
+export function NotificationSettingsView({ onBack, practitioner, children }: {
+  onBack: () => void;
+  practitioner?: boolean;
+  children?: React.ReactNode;
+}) {
+  const { user } = useAuth();
+  const query = useQuery({
+    queryKey: ["notificationPreferences", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: ({ signal }) => loadPreferences(signal),
+    retry: false,
+  });
+  const update = useMutation({
+    mutationFn: changePreference,
+    onSettled: () => query.refetch(),
+    onError: () => Alert.alert("Pengaturan belum tersimpan", "Silakan coba lagi."),
+  });
   return (
-    <ScrollView
-      className="flex-1 bg-[#FAF8F5]"
-      contentContainerStyle={{ padding: 24, gap: 18 }}
-      showsVerticalScrollIndicator={false}
-      testID="notification-settings-scroll"
-    >
-      <View className="flex-row items-center gap-1 -ml-3">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Kembali"
-          testID="btn-notification-settings-back"
-          onPress={() => { haptics.light(); onBack?.(); }}
-          className="w-11 h-11 items-center justify-center rounded-full active:bg-stone-200/50"
-        >
-          <AppIcon icon={ChevronLeft} size={24} tone="foreground" />
-        </Pressable>
-        <Text className="text-[17px] font-bold text-[#222222]">Notifikasi</Text>
-      </View>
-
-      {SECTIONS.map((sec) => (
-        <View key={sec.title} className="gap-2.5">
-          <Text className="text-sm font-bold tracking-wider text-[#555555]">{sec.title}</Text>
-          <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
-            {sec.items.map((item, idx) => (
-              <View key={item.key}>
-                {idx > 0 && <View className="border-t border-dashed border-[#999999]" />}
-                <View className="flex-row items-center justify-between min-h-[60px] px-4 py-2.5">
-                  <View className="flex-1 mr-3">
-                    <Text className="text-[15px] font-bold text-[#222222]">{item.title}</Text>
-                    <Text className="text-sm text-[#555555] mt-0.5">{item.subtitle}</Text>
-                  </View>
-                  <Switch
-                    testID={item.testID}
-                    accessibilityLabel={item.title}
-                    value={item.locked ? true : settings[item.key]}
-                    disabled={item.locked ? true : false}
-                    onValueChange={(val) => updateSetting(item.key, val)}
-                    trackColor={{ false: "#D1D5DB", true: item.locked ? "#75618E" : "#4A3B6B" }}
-                    thumbColor="#FFFFFF"
-                  />
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Kembali"
+        className="flex-row items-center gap-1 py-2 self-start"
+        onPress={onBack}
+      >
+        <ChevronLeft size={20} color="#262130" />
+        <Text className="text-base font-medium text-[#262130]">Kembali</Text>
+      </Pressable>
+      <Text className="text-xl font-bold">Pengaturan notifikasi</Text>
+      {query.isLoading && <Text>Memuat pengaturan…</Text>}
+      {query.isError && <Pressable onPress={() => void query.refetch()} className="py-3">
+        <Text>Pengaturan belum tersedia. Coba lagi.</Text>
+      </Pressable>}
+      {query.data?.preferences.map(row => {
+        const title = practitioner && row.category === "PRACTITIONER_VERIFICATION"
+          ? "Verifikasi praktisi" : labels.get(row.category);
+        if (!title) return null;
+        return (
+          <View key={row.category} className="bg-white rounded-xl p-4">
+            <Text className="font-bold">{title}</Text>
+            {(["pushEnabled", "inAppEnabled"] as const).map(field => {
+              const locked = field === "inAppEnabled" && !optionalInApp.has(row.category);
+              const label = field === "pushEnabled" ? "Di perangkat" : "Dalam aplikasi";
+              return (
+                <View key={field} className="flex-row items-center justify-between min-h-[48px]">
+                  <Text>{label}{locked ? " (wajib)" : ""}</Text>
+                  <Switch accessibilityLabel={title + " " + label} value={row[field]}
+                    disabled={locked || update.isPending || query.isFetching || query.isError}
+                    onValueChange={enabled => update.mutate({ category: row.category, field, enabled })} />
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
-        </View>
-      ))}
-
-      <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3 bg-stone-50/60">
-        <Text className="text-sm leading-relaxed text-[#333333]">
-          {'Layar kunci hanya menampilkan "Ada pembaruan", tanpa detail medis.'}
-        </Text>
-      </View>
+        );
+      })}
+      {children}
     </ScrollView>
   );
 }

@@ -21,7 +21,7 @@ export interface EditScheduleHoursViewProps {
 
 export const EditScheduleHoursView = React.memo(function EditScheduleHoursView({
   dayName = "Senin",
-  initialActive = true,
+  initialActive = false,
   initialStart = "09.00",
   initialEnd = "17.00",
   onBack,
@@ -42,7 +42,7 @@ export const EditScheduleHoursView = React.memo(function EditScheduleHoursView({
     <VStack className="flex-1 bg-background">
       <HStack className="items-center px-4 py-3.5 border-b border-border bg-card">
         <Pressable onPress={() => { haptics.selection(); onBack(); }} accessibilityRole="button" accessibilityLabel="Kembali" className="w-10 h-10 items-center justify-center -ml-2 rounded-full active:bg-muted">
-          <ChevronLeft size={24} className="text-foreground" />
+          <ChevronLeft size={24} color="#262130" />
         </Pressable>
         <Text size="lg" bold className="text-foreground ml-1">Jam praktik: {dayName}</Text>
       </HStack>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiError, asRecordOrUndefined } from "@/api/response";
+import { ApiError } from "@/api/response";
 import {
   clearTrustedConsultationContexts,
   isTrustedConsultationContext,
@@ -20,8 +20,7 @@ const ACTIVE_CONSULTATION_STATUSES = [
   "CANCELLED",
 ] as const;
 
-type ActiveConsultationStatus =
-  (typeof ACTIVE_CONSULTATION_STATUSES)[number];
+
 
 const activeConsultationSchema = z
   .object({
@@ -38,33 +37,6 @@ function hasTrustedContextOrigin(value: unknown): boolean {
     isTrustedConsultationContext(value) ||
     isTrustedMatchingConsultationContext(value)
   );
-}
-
-
-function normalizeExpectedId(value: string | undefined): string | undefined {
-  const normalized = value?.trim();
-  return normalized || undefined;
-}
-
-/**
- * Read a context already attached by a response adapter. This function never
- * creates or re-brands a context from route/UI data.
- */
-export function activeConsultationContextFromResponse(
-  value: unknown,
-  expectedConsultationId?: string,
-): ActiveConsultationContext | undefined {
-  const candidate = isActiveConsultationContext(value)
-    ? value
-    : asRecordOrUndefined(value)?.activeConsultation;
-  if (!isActiveConsultationContext(candidate)) {
-    return undefined;
-  }
-
-  const expected = normalizeExpectedId(expectedConsultationId);
-  return expected && candidate.consultationId !== expected
-    ? undefined
-    : candidate;
 }
 
 /** Invalidate all context brands when the authenticated identity changes. */

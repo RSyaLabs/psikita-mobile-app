@@ -1,3 +1,4 @@
+import { patientRegistration, patientContactUpdate, samePhone } from "@/features/profile/patient/contact";
 import { z } from "zod";
 import { apiRequest } from "./client";
 import {
@@ -5,7 +6,7 @@ import {
   withQueryParams,
   type PaginatedResult,
 } from "./response";
-import { requireServerId } from "./response";
+import { ApiError, requireServerId } from "./response";
 import {
   PatientResponseDto,
   CreatePatientDto,
@@ -13,14 +14,14 @@ import {
 } from "@/types/api";
 
 const patientApiSchema = z.object({
-  patientId: z.string(),
+  patientId: z.string().trim().min(1),
   status: z.enum(["PENDING_MANUAL_REVIEW", "ACTIVE", "REJECTED", "SUSPENDED"]),
   fullName: z.string(),
   birthDate: z.string(),
   gender: z.enum(["MALE", "FEMALE"]),
   phoneNumber: z.string(),
   address: z.string(),
-  medicalRecordNumber: z.string(),
+  medicalRecordNumber: z.string().nullish().transform(value => value ?? undefined),
   nik: z.string().optional(),
   bpjsNumber: z.string().optional(),
   faskes1: z.string().optional(),
@@ -66,21 +67,27 @@ export interface PatientConsultationResultDto {
   prescriptionExpiresAt?: string | null;
 }
 
+// Core 4.2 supplies this generic message for records without patient advice.
+const missingAdvice = "Konsultasi telah selesai. Terapkan saran yang telah didiskusikan selama sesi.";
+
 const patientReferralSummarySchema = z
   .object({
     referralId: z.string().optional(),
     status: z.string().optional(),
     destinationFacilityName: z.string().nullish(),
     letterUrl: z.string().nullish(),
-  })
-  .passthrough();
+    letterDocumentUrl: z.string().nullish(),
+  }).transform(({ letterDocumentUrl, ...summary }) => ({
+    ...summary,
+    letterUrl: letterDocumentUrl === undefined ? summary.letterUrl : letterDocumentUrl,
+  }));
 
 const patientConsultationResultSchema = z
   .object({
-    consultationId: z.string(),
+    consultationId: z.string().trim().min(1),
     sessionDate: z.string(),
-    practitionerName: z.string(),
-    patientFacingAdvice: z.string().default(""),
+    practitionerName: z.string().trim().transform(name => name === "Psikolog / Psikiater PsiKita" ? "" : name),
+    patientFacingAdvice: z.string().trim().min(1).transform(value => value === missingAdvice ? "" : value),
     referral: patientReferralSummarySchema.nullish(),
     referrals: z.array(patientReferralSummarySchema).optional(),
     prescriptionCode: z.string().nullish(),
@@ -88,8 +95,7 @@ const patientConsultationResultSchema = z
       .enum(["ACTIVE", "CLAIMED", "USED", "EXPIRED", "REVOKED"])
       .nullish(),
     prescriptionExpiresAt: z.string().nullish(),
-  })
-  .passthrough();
+  });
 
 const patientConsultationResultAdapter = (
   value: unknown,
@@ -100,38 +106,51 @@ const patientConsultationResultListAdapter = (
 ): PatientConsultationResultDto[] => {
   const items = Array.isArray(value)
     ? value
-    : value && Array.isArray((value as { data?: unknown }).data)
-      ? (value as { data: unknown[] }).data
-      : [];
-  return items.map(patientConsultationResultAdapter);
+    : z.object({ data: z.array(z.unknown()) }).parse(value).data;
+  const results: PatientConsultationResultDto[] = [];
+  for (const item of items) {
+    const parsed = patientConsultationResultSchema.safeParse(item);
+    if (parsed.success) results.push(parsed.data);
+  }
+  if (items.length && !results.length) throw new Error("Hasil konsultasi belum dapat dibaca.");
+  return results;
 };
 
 export const patientService = {
   /**
    * Profil Pasien saat ini (me)
    */
-  async getMyProfile(signal?: AbortSignal): Promise<PatientResponseDto> {
-    return apiRequest<PatientResponseDto>("/patient/me", {
-      adapter: patientDtoAdapter,
-      signal,
-    });
+  async getMyProfile(signal?: AbortSignal): Promise<PatientResponseDto | null> {
+    try {
+      return await apiRequest<PatientResponseDto>("/patient/me", {
+        adapter: patientDtoAdapter,
+        signal,
+      });
+    } catch (error) {
+      // A newly activated account has no clinical profile until onboarding.
+      if (error instanceof ApiError && error.statusCode === 404 && error.error === "PATIENT_NOT_FOUND") {
+        return null;
+      }
+      throw error;
+    }
   },
 
   /**
    * Buat Profil Pasien Baru
    */
   async createProfile(dto: CreatePatientDto): Promise<PatientResponseDto> {
-    const payload = { ...dto };
-    if ((!payload.firstName || !payload.lastName) && payload.fullName) {
-      const parts = payload.fullName.trim().split(/\s+/);
-      payload.firstName = payload.firstName || parts[0] || "Pasien";
-      payload.lastName = payload.lastName || parts.slice(1).join(" ") || parts[0] || "Baru";
-    }
-
+    const payload = patientRegistration.parse(dto);
     return apiRequest<PatientResponseDto>("/patient", {
       method: "POST",
       body: JSON.stringify(payload),
-      adapter: patientDtoAdapter,
+      adapter: value => {
+        const patient = patientDtoAdapter(value);
+        if ((payload.medicalRecordNumber && patient.medicalRecordNumber !== payload.medicalRecordNumber) ||
+            !samePhone(patient.phoneNumber, payload.phoneNumber)) {
+          throw new Error("Data pendaftaran belum terkonfirmasi.");
+        }
+        return patient;
+      },
     });
   },
 
@@ -143,16 +162,19 @@ export const patientService = {
     dto: UpdatePatientDto,
   ): Promise<PatientResponseDto> {
     const id = requireServerId(patientId, "patientId");
-    const payload: UpdatePatientDto = { ...dto };
-    if (dto.fullName && (!payload.firstName || !payload.lastName)) {
-      const parts = dto.fullName.trim().split(/\s+/);
-      payload.firstName = parts[0] || "Pasien";
-      payload.lastName = parts.slice(1).join(" ") || parts[0] || "SeraPhany";
-    }
+    const payload = patientContactUpdate.parse(dto);
     return apiRequest<PatientResponseDto>(`/patient/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: JSON.stringify(payload),
-      adapter: patientDtoAdapter,
+      adapter: value => {
+        const patient = patientDtoAdapter(value);
+        if (patient.id !== id ||
+            (payload.phoneNumber && !samePhone(patient.phoneNumber, payload.phoneNumber)) ||
+            (payload.address && patient.address !== payload.address)) {
+          throw new Error("Perubahan profil belum terkonfirmasi.");
+        }
+        return patient;
+      },
     });
   },
 
@@ -215,7 +237,11 @@ export const patientService = {
       `/patient/me/results/${encodeURIComponent(id)}`,
       {
         signal,
-        adapter: patientConsultationResultAdapter,
+        adapter: value => {
+          const result = patientConsultationResultAdapter(value);
+          if (result.consultationId !== id) throw new Error("Hasil tidak sesuai dengan sesi.");
+          return result;
+        },
       },
     );
   },

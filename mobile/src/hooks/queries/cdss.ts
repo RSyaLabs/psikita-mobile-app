@@ -9,6 +9,6 @@ export function useCdssPatientAlerts(patientId?: string) {
     queryFn: ({ signal }) =>
       patientId ? callWithSignal(cdssService.getPatientAlerts, signal, patientId) : Promise.resolve([]),
     enabled: !!patientId,
-    staleTime: 30 * 1000,
+    refetchOnMount: "always",
   });
 }

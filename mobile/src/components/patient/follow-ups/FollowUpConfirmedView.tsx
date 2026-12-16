@@ -26,11 +26,11 @@ export interface FollowUpConfirmedViewProps {
 }
 
 export function FollowUpConfirmedView({
-  practitionerName = "Psikolog Pendamping",
+  practitionerName = "Praktisi",
   scheduledTime = "Menunggu konfirmasi jadwal",
-  consultationFormat = "Konsultasi Chat",
-  totalPaid = "-",
-  rescheduleDeadline = "2 jam",
+  consultationFormat,
+  totalPaid,
+  rescheduleDeadline,
   onAddToCalendar,
   onViewMySchedule,
   onBackToHome,
@@ -60,14 +60,14 @@ export function FollowUpConfirmedView({
             Jadwal lanjutan terkonfirmasi
           </Heading>
           <Text className="text-base text-muted-foreground text-center mt-0.5">
-            Pembayaran berhasil.
+            Lihat jadwal Anda untuk rincian sesi.
           </Text>
         </VStack>
 
         {/* Order Summary DL List Card */}
         <Box className="border border-border bg-card rounded-2xl overflow-hidden shadow-xs">
           <HStack className="items-center justify-between p-4">
-            <Text className="text-sm text-muted-foreground">Psikolog</Text>
+            <Text className="text-sm text-muted-foreground">Praktisi</Text>
             <Text className="text-base font-semibold text-foreground text-right">
               {practitionerName}
             </Text>
@@ -82,6 +82,7 @@ export function FollowUpConfirmedView({
             </Text>
           </HStack>
 
+          {consultationFormat && <>
           <Box className="border-t border-dashed border-border mx-4" />
 
           <HStack className="items-center justify-between p-4">
@@ -91,6 +92,8 @@ export function FollowUpConfirmedView({
             </Text>
           </HStack>
 
+          </>}
+          {totalPaid && <>
           <Box className="border-t border-dashed border-border mx-4" />
 
           <HStack className="items-center justify-between p-4">
@@ -99,6 +102,7 @@ export function FollowUpConfirmedView({
               {totalPaid}
             </Text>
           </HStack>
+          </>}
         </Box>
 
         {/* Add to Calendar Action Button */}
@@ -109,21 +113,22 @@ export function FollowUpConfirmedView({
             onAddToCalendar?.();
           }}
           accessibilityRole="button"
-          accessibilityLabel="Tambahkan ke Kalender"
+          accessibilityLabel="Bagikan jadwal"
           className="h-12 rounded-xl border border-border bg-card active:bg-muted"
         >
           <ButtonIcon as={Calendar} color="#4A3B6B" className="mr-2" />
           <ButtonText className="text-base font-semibold text-foreground">
-            Tambahkan ke Kalender
+            Bagikan jadwal
           </ButtonText>
         </Button>
 
-        {/* Reschedule Notice Callout */}
+        {rescheduleDeadline && (
         <Box className="border border-dashed border-[#75618E] bg-[#FAF8F5] rounded-2xl p-4">
           <Text className="text-sm text-foreground leading-relaxed">
             Kamu bisa mengubah jadwal sampai {rescheduleDeadline} sebelum sesi.
           </Text>
         </Box>
+        )}
 
         {/* Bottom Actions */}
         <VStack space="xs" className="mt-auto pt-4">

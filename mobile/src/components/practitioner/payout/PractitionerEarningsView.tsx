@@ -26,11 +26,11 @@ export interface PractitionerEarningsViewProps {
 }
 
 export function PractitionerEarningsView({
-  transferredAmount = "Rp 0",
-  recordedAmount = "Rp 0",
-  withheldAmount = "Rp 0",
-  eligibleAmount = "Rp 0",
-  paidAmount = "Rp 0",
+  transferredAmount = "—",
+  recordedAmount = "—",
+  withheldAmount = "—",
+  eligibleAmount = "—",
+  paidAmount = "—",
   bankStatusLabel = "Belum diatur ›",
   taxStatusLabel = "Belum dilengkapi ›",
   payoutAgreed = false,
@@ -175,13 +175,13 @@ export function PractitionerEarningsView({
             accessibilityRole="button"
             accessibilityLabel="Persetujuan pencairan"
             onPress={onOpenTaxProfile}
-            className="flex-row items-center justify-between p-4 min-h-[56px] active:bg-muted/50"
+            className="flex-row items-center justify-between p-4 min-h-[56px] gap-2 active:bg-muted/50"
           >
-            <Text size="sm" bold className="text-foreground">
+            <Text size="sm" bold className="text-foreground flex-1 pr-2">
               Persetujuan pencairan
             </Text>
-            <Text size="sm" bold className="text-foreground">
-              {payoutAgreed ? "✓ Disetujui" : "Belum disetujui ›"}
+            <Text size="sm" bold className="text-foreground flex-shrink-0">
+              {payoutAgreed ? "✓ Disetujui" : "Tinjau persetujuan ›"}
             </Text>
           </Pressable>
         </Box>

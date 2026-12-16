@@ -10,7 +10,7 @@ import {
   Button,
   ButtonText,
 } from "@/components/ui";
-import { ChevronLeft, PhoneCall, ShieldAlert } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { Linking } from "react-native";
 import { haptics } from "@/utils/haptics";
 
@@ -139,7 +139,7 @@ export function CrisisHelpView({
               className="min-h-[52px] rounded-xl bg-primary"
             >
               <ButtonText className="text-base font-semibold text-white">
-                Bicara dengan psikolog
+                Mulai konsultasi
               </ButtonText>
             </Button>
 

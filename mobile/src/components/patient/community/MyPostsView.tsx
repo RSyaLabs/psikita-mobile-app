@@ -10,9 +10,10 @@ import {
   Button,
   ButtonText,
 } from "@/components/ui";
-import { ChevronLeft, Plus, Trash2, Edit3, Eye } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { PostDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
+import { formatCommunityDate } from "./formatCommunityDate";
 
 export interface MyPostsViewProps {
   posts: PostDto[];
@@ -26,7 +27,6 @@ export interface MyPostsViewProps {
 
 export function MyPostsView({
   posts,
-  isLoading = false,
   onBack,
   onViewPost,
   onEditPost,
@@ -94,7 +94,7 @@ export function MyPostsView({
                       </Text>
                     </Box>
                     <Text size="sm" className="text-sm text-muted-foreground">
-                      {post.createdAt || "Baru saja"}
+                      {formatCommunityDate(post.createdAt)}
                     </Text>
                   </HStack>
 

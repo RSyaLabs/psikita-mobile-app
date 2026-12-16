@@ -7,8 +7,6 @@ import {
   Text,
   Card,
   Box,
-  Badge,
-  BadgeText,
   Pressable,
   Button,
   ButtonText,
@@ -35,35 +33,9 @@ export function TriageSuccessStep({
           Jawabanmu sudah kami terima
         </Heading>
         <Text size="sm" className="text-muted-foreground text-center leading-relaxed px-4">
-          Kami mulai mencarikan psikolog yang sesuai dengan kebutuhan dan preferensimu.
+          Kami sedang mencari praktisi berdasarkan jawabanmu.
         </Text>
       </VStack>
-
-      {/* Ringkasan Awal Card (Wireframe Screen 27) */}
-      <Card className="bg-card rounded-xl p-4 border border-border/80 shadow-xs gap-3">
-        <Text size="sm" bold className="text-foreground uppercase tracking-wider">
-          RINGKASAN AWAL
-        </Text>
-        <VStack space="xs" className="bg-muted/60 p-3.5 rounded-xl border border-border/60">
-          <Text size="sm" bold className="text-foreground">
-            Layanan: Konsultasi Klinis & Konseling Personal
-          </Text>
-          <Text size="sm" className="text-muted-foreground font-medium">
-            Orientasi: Dukungan Regulasi Emosi & Manajemen Stres
-          </Text>
-          <Badge
-            variant="outline"
-            className="bg-primary/10 border-primary/20 rounded-md px-2 py-0.5 self-start mt-1"
-          >
-            <BadgeText className="text-sm font-bold text-primary">
-              Prioritas Matching Standar
-            </BadgeText>
-          </Badge>
-        </VStack>
-        <Text size="sm" className="text-muted-foreground font-medium leading-relaxed italic">
-          Ini bukan diagnosis klinis resmi. Hasil lengkap dan saran perawatan akan diberikan oleh psikolog di akhir sesi.
-        </Text>
-      </Card>
 
       {/* Mini Stepper (Wireframe Screen 27) */}
       <Card className="bg-card rounded-xl p-4 border border-border/80 shadow-xs gap-3">
@@ -78,7 +50,7 @@ export function TriageSuccessStep({
             <Box className="w-2 h-2 rounded-full bg-primary" />
           </Box>
           <Text size="sm" className="text-primary font-bold">
-            Mencari psikolog • sedang berlangsung
+            Mencari praktisi • sedang berlangsung
           </Text>
         </HStack>
       </Card>

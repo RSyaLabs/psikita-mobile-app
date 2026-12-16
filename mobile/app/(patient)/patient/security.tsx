@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { actionErrorMessage } from "@/utils/action-error-message";
+import React, { useCallback, useState, useEffect } from "react";
+import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
+import { Alert, BackHandler } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   SecuritySettingsView,
@@ -9,7 +10,7 @@ import {
 } from "@/components/patient/account";
 import { useAuth } from "@/hooks/useAuth";
 import { authService } from "@/api/auth.service";
-import { ApiError } from "@/api/client";
+
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
 import { haptics } from "@/utils/haptics";
@@ -25,21 +26,20 @@ function resolveSecurityStep(step?: string, view?: string): SecurityStep {
 
 export default function SecurityScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ step?: SecurityStep; view?: string; guest?: string }>();
+  const params = useLocalSearchParams<{ step?: SecurityStep; view?: string }>();
   const [step, setStep] = useState<SecurityStep>(() =>
     resolveSecurityStep(params.step, params.view),
   );
   const { user, signOut } = useAuth();
   const [activeSessionCount, setActiveSessionCount] = useState<number | undefined>(undefined);
   const [isBusy, setIsBusy] = useState(false);
-  const isGuest = params.guest === "true";
 
   useEffect(() => {
     setStep(resolveSecurityStep(params.step, params.view));
   }, [params.step, params.view]);
 
   useEffect(() => {
-    if (isGuest || !user) return;
+    if (!user) return;
     let mounted = true;
     authService
       .getMySessions()
@@ -51,16 +51,27 @@ export default function SecurityScreen() {
     return () => {
       mounted = false;
     };
-  }, [isGuest, user]);
+  }, [user]);
 
   const handleBack = () => {
     if (step !== "main") setStep("main");
     else safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      if (step === "main") return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setStep("main");
+        return true;
+      });
+      return () => sub.remove();
+    }, [step]),
+  );
+
   const executeLogoutCurrentSession = async () => {
-    if (isGuest) {
-      haptics.success();
+    if (!user) {
+      haptics.error();
       Alert.alert("Belum Masuk Akun", "Silakan masuk akun terlebih dahulu untuk keluar.");
       return;
     }
@@ -72,9 +83,7 @@ export default function SecurityScreen() {
     } catch (err: unknown) {
       haptics.error();
       const message =
-        err instanceof ApiError
-          ? err.message
-          : "Terjadi kendala saat mengakhiri sesi perangkat.";
+        actionErrorMessage(err, "Terjadi kendala saat mengakhiri sesi perangkat.");
       Alert.alert("Gagal Mengakhiri Sesi", message);
     } finally {
       setIsBusy(false);
@@ -122,10 +131,9 @@ export default function SecurityScreen() {
   const handleChangePasswordSubmit = async (data: {
     currentPass: string;
     newPass: string;
-    logoutOtherDevices: boolean;
   }) => {
-    if (isGuest) {
-      haptics.success();
+    if (!user) {
+      haptics.error();
       Alert.alert("Belum Masuk Akun", "Masuk ke akun Anda untuk memperbarui kata sandi.", [
         { text: "OK", onPress: () => setStep("main") },
       ]);
@@ -144,9 +152,7 @@ export default function SecurityScreen() {
     } catch (err: unknown) {
       haptics.error();
       const message =
-        err instanceof ApiError
-          ? err.message
-          : "Gagal memperbarui kata sandi. Periksa koneksi Anda.";
+        actionErrorMessage(err, "Gagal memperbarui kata sandi. Periksa koneksi Anda.");
       Alert.alert("Gagal Mengubah Kata Sandi", message);
     } finally {
       setIsBusy(false);
@@ -154,7 +160,7 @@ export default function SecurityScreen() {
   };
 
   const handleConfirmDelete = async (_password: string) => {
-    if (isGuest) {
+    if (!user) {
       haptics.error();
       Alert.alert("Belum Masuk Akun", "Penghapusan akun hanya tersedia pada akun terdaftar.", [
         { text: "Mengerti", onPress: () => setStep("main") },
@@ -163,11 +169,11 @@ export default function SecurityScreen() {
     }
     setIsBusy(true);
     try {
-      const res = await authService.deleteMyAccount();
+      await authService.deleteMyAccount();
       haptics.success();
       showPlatformAlert(
         "Penghapusan Akun Dijadwalkan",
-        res.message || "Akunmu dijadwalkan untuk penghapusan permanen dalam 30 hari.",
+        "Permintaan penghapusan akun Anda sudah diterima.",
         [
           {
             text: "Mengerti",
@@ -184,9 +190,7 @@ export default function SecurityScreen() {
     } catch (err: unknown) {
       haptics.error();
       const message =
-        err instanceof ApiError
-          ? err.message
-          : "Gagal memproses penghapusan akun. Silakan coba lagi.";
+        actionErrorMessage(err, "Gagal memproses penghapusan akun. Silakan coba lagi.");
       Alert.alert("Gagal Menghapus Akun", message);
     } finally {
       setIsBusy(false);

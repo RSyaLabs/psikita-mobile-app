@@ -47,9 +47,7 @@ const avatarFallbackTextStyle = tva({
   },
 });
 
-const avatarGroupStyle = tva({
-  base: "group/avatar-group flex-row-reverse relative avatar-group",
-});
+
 
 const avatarBadgeStyle = tva({
   base: "absolute h-3 w-3 rounded-full border-2 border-background right-0 bottom-0 bg-green-500",

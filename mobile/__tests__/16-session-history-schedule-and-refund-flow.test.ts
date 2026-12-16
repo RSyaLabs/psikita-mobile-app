@@ -56,16 +56,16 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
       expect(content).toContain("Hasil tersedia");
     });
 
-    it("should display session DL card with date, duration, format, and total paid", () => {
+    it("should display session DL card with date, duration and available format", () => {
       expect(content).toContain("Tanggal");
       expect(content).toContain("Durasi");
       expect(content).toContain("Format");
-      expect(content).toContain("Total dibayar");
+
     });
 
     it("should provide action buttons: view results, schedule follow-up, and problem link", () => {
       expect(content).toContain("testID=\"btn-lihat-hasil\"");
-      expect(content).toContain("Lihat Hasil & Rencana Perawatan");
+      expect(content).toContain("Lihat hasil konsultasi");
       expect(content).toContain("testID=\"btn-jadwalkan-lanjutan\"");
       expect(content).toContain("Jadwalkan Sesi Lanjutan");
       expect(content).toContain("testID=\"btn-ajukan-refund\"");
@@ -74,7 +74,7 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
 
     it("should display healthcare continuity notice about same psychologist", () => {
       expect(content).toContain(
-        "Tidak ada tombol cari ulang: sesi lanjutan memakai psikolog yang sama.",
+        "Sesi lanjutan dijadwalkan dengan praktisi yang sama.",
       );
     });
   });
@@ -90,7 +90,12 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
 
     it("should display confirmed schedule card with Terkonfirmasi badge and actions", () => {
       expect(content).toContain("testID=\"confirmed-schedule-card\"");
-      expect(content).toContain("Terkonfirmasi");
+      const history = fs.readFileSync(path.join(root, "src/features/history/HistoryScreen.tsx"), "utf8");
+      expect(history).toContain('f.status === "CONFIRMED"');
+      expect(history).toContain('statusLabel: "Terkonfirmasi"');
+      expect(content).toContain("{session.statusLabel}");
+      expect(content).toContain("session.canReschedule &&");
+      expect(content).not.toContain('|| "Terkonfirmasi"');
       expect(content).toContain("testID=\"btn-masuk-sesi\"");
       expect(content).toContain("Masuk Sesi");
       expect(content).toContain("testID=\"btn-ubah-jadwal\"");
@@ -100,7 +105,7 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
     it("should display reschedule policy card (2 hours notice policy)", () => {
       expect(content).toContain("MENGUBAH JADWAL");
       expect(content).toContain(
-        "Bisa diubah sampai 2 jam sebelum sesi, maksimal 2 kali. Setelah itu hubungi support.",
+        "Pilih jadwal pengganti dari waktu yang tersedia untuk sesi lanjutan.",
       );
     });
 
@@ -132,25 +137,16 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
       );
     });
 
-    it("should provide 4 distinct radio reason options with proper accessibility", () => {
-      expect(content).toContain("ALASAN");
-      expect(content).toContain("Sesi tidak berlangsung");
-      expect(content).toContain("Masalah teknis saat sesi");
-      expect(content).toContain("Psikolog tidak hadir");
-      expect(content).toContain("Lainnya");
-      expect(content).toContain("accessibilityRole=\"radio\"");
-    });
-
-    it("should provide textarea for short description", () => {
-      expect(content).toContain("Ceritakan singkat");
-      expect(content).toContain("testID=\"input-refund-details\"");
-      expect(content).toContain("Jelaskan kendala atau alasan pengajuan Anda");
-      expect(content).not.toContain("[Jelaskan apa yang terjadi]");
+    it("does not collect details absent from the refund contract", () => {
+      expect(content).not.toContain("input-refund-details");
+      expect(content).not.toContain("REFUND_REASONS");
+      expect(content).toContain("onSubmit()");
+      expect(content).toContain("disabled={isSubmitting}");
     });
 
     it("should display server price disclaimer notice", () => {
       expect(content).toContain(
-        "Nominal dan kelayakan ditentukan server. Tidak ada nominal di layar ini.",
+        "Anda dapat melihat nominal setelah permintaan ditinjau.",
       );
     });
 
@@ -171,25 +167,21 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
       expect(content).toContain("Status pengajuan");
     });
 
-    it("should display status summary card with Sedang ditinjau badge and reference", () => {
+    it("should display status summary card with current status and reference", () => {
       expect(content).toContain("testID=\"refund-summary-card\"");
-      expect(content).toContain("Sedang ditinjau");
+      expect(content).toContain("{statusLabel}");
       expect(content).toContain("Diajukan");
       expect(content).toContain("Nomor");
     });
 
-    it("should render 4 vertical timeline steps with accurate states", () => {
-      expect(content).toContain("Pengajuan diterima");
-      expect(content).toContain("Sedang ditinjau");
-      expect(content).toContain("Biasanya 1x24 jam kerja");
-      expect(content).toContain("Keputusan");
-      expect(content).toContain("Kami kabari lewat notifikasi");
-      expect(content).toContain("Dana dikembalikan");
-      expect(content).toContain("Jika disetujui");
+    it("does not promise a transfer or a fixed review time", () => {
+      expect(content).not.toContain("Biasanya 1x24 jam kerja");
+      expect(content).not.toContain("Dana dikembalikan");
+      expect(content).toContain("Perbarui status");
     });
 
     it("should display requested amount DL card", () => {
-      expect(content).toContain("Nilai yang diajukan");
+      expect(content).toContain("Estimasi dana bersih");
     });
 
     it("should keep technical estimation jargon out of RefundStatusView", () => {

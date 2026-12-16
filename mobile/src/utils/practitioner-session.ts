@@ -15,7 +15,7 @@ export interface PractitionerLobbySessionItem {
   timeLabel: string;
   statusLabel: string;
   filter: LobbySessionFilter;
-  actionType: "session" | "result";
+  actionType: "session" | "result" | "summary";
 }
 
 /**
@@ -28,27 +28,18 @@ export function toLocalDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function isConsultationResultSubmitted(
-  c?: Pick<
-    ConsultationResponseDto,
-    "status" | "resultStatus" | "note" | "patientFacingAdvice"
-  > | null,
-): boolean {
-  if (!c || c.status !== "FINISHED") return false;
-  const rs = c.resultStatus?.trim().toUpperCase();
-  if (rs === "SUBMITTED" || rs === "RESULT_SUBMITTED") return true;
-  if (rs === "PENDING_RESULT" || rs === "PENDING") return false;
-  return Boolean(c.note || c.patientFacingAdvice);
+type SessionResult = Pick<ConsultationResponseDto, "status" | "resultStatus">;
+
+export function isConsultationResultSubmitted(c?: SessionResult | null): boolean {
+  return c?.status === "FINISHED" && c.resultStatus === "RESULT_SUBMITTED";
 }
 
-export function isConsultationPendingResult(
-  c?: Pick<
-    ConsultationResponseDto,
-    "status" | "resultStatus" | "note" | "patientFacingAdvice"
-  > | null,
-): boolean {
-  if (!c || c.status !== "FINISHED") return false;
-  return !isConsultationResultSubmitted(c);
+export function isConsultationPendingResult(c?: SessionResult | null): boolean {
+  return c?.status === "FINISHED" && c.resultStatus === "PENDING_RESULT";
+}
+
+export function canEditSessionResult(c?: SessionResult | null): boolean {
+  return c?.status === "ACTIVE" || isConsultationPendingResult(c);
 }
 
 /**
@@ -87,7 +78,14 @@ export function computePractitionerSessionTiming(
     return { statusLabel: "Dibatalkan", elapsed: "-", remaining: "-" };
   }
 
-  const durationMin = consultation.durationMinutes ?? 60;
+  const durationMin = consultation.durationMinutes;
+  if (!durationMin || !Number.isFinite(durationMin) || durationMin < 0) {
+    return {
+      statusLabel: consultation.status === "WAITING" ? "Menunggu mulai" : "Durasi belum tersedia",
+      elapsed: "-",
+      remaining: "-",
+    };
+  }
   if (consultation.startedAt) {
     const startMs = new Date(consultation.startedAt).getTime();
     if (!Number.isNaN(startMs)) {
@@ -113,7 +111,7 @@ export function computePractitionerSessionTiming(
         ? "Menunggu mulai"
         : `${durationMin} menit`,
     elapsed: "-",
-    remaining: `${durationMin}:00`,
+    remaining: formatSessionDuration(durationMin * 60),
   };
 }
 
@@ -175,9 +173,10 @@ export function buildPractitionerLobbySessions(
           ? "Dibatalkan"
           : needsResult
             ? "Perlu isi hasil"
-            : "Selesai",
+            : isConsultationResultSubmitted(c) ? "Selesai" : "Periksa status hasil",
       filter: needsResult ? "today" : "completed",
-      actionType: needsResult ? "result" : "session",
+      actionType: needsResult ? "result"
+        : c.status === "FINISHED" && isConsultationResultSubmitted(c) ? "summary" : "session",
     };
   });
 }
@@ -216,19 +215,16 @@ export function resolvePrescriptionOptionFromDiagnosis(
 export function resolveTargetReviewDateIso(
   validUntil: string,
   nowMs: number = Date.now(),
-): string {
-  const trimmed = validUntil.trim();
-  if (!trimmed) {
-    return new Date(nowMs + 30 * 86400000).toISOString();
+): string | undefined {
+  const value = validUntil.trim();
+  const relative = value.match(/^(\d+)\s*hari(?:\s+ke\s+depan)?$/i);
+  if (relative) {
+    const days = Number(relative[1]);
+    const due = new Date(nowMs + days * 86400000);
+    return days > 0 && Number.isFinite(due.getTime()) ? due.toISOString() : undefined;
   }
-  const daysMatch = trimmed.match(/^(\d+)\s*hari(?:\s+ke\s+depan)?$/i);
-  if (daysMatch) {
-    const days = Math.max(1, Number(daysMatch[1]));
-    return new Date(nowMs + days * 86400000).toISOString();
-  }
-  const parsed = new Date(trimmed);
-  if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toISOString();
-  }
-  return new Date(nowMs + 30 * 86400000).toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const due = new Date(value);
+  if (!Number.isFinite(due.getTime()) || due.getTime() <= nowMs) return undefined;
+  return due.toISOString().startsWith(value) ? due.toISOString() : undefined;
 }

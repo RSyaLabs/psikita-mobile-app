@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView } from "react-native";
-import { ChevronLeft, Check } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 import { PASSWORD_REQUIREMENT_HINT, validateStrongPassword } from "@/utils/validation";
 import { AppIcon } from "@/components/common/AppIcon";
 
 interface ChangePasswordViewProps {
   onBack?: () => void;
-  onSubmit?: (data: { currentPass: string; newPass: string; logoutOtherDevices: boolean }) => void;
+  onSubmit?: (data: { currentPass: string; newPass: string }) => void;
   onForgotPassword?: () => void;
   onCancel?: () => void;
   isLoading?: boolean;
@@ -23,7 +23,6 @@ export function ChangePasswordView({
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
-  const [logoutOthers, setLogoutOthers] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = () => {
@@ -45,7 +44,7 @@ export function ChangePasswordView({
     }
     setErrorMsg(null);
     haptics.medium();
-    onSubmit?.({ currentPass, newPass, logoutOtherDevices: logoutOthers });
+    onSubmit?.({ currentPass, newPass });
   };
 
   return (
@@ -53,6 +52,7 @@ export function ChangePasswordView({
       className="flex-1 bg-[#FAF8F5]"
       contentContainerStyle={{ padding: 24, gap: 18 }}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       testID="change-password-scroll"
     >
       <View className="flex-row items-center gap-1 -ml-3">
@@ -119,29 +119,9 @@ export function ChangePasswordView({
 
       <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3 bg-stone-50/60">
         <Text className="text-sm leading-relaxed text-[#333333]">
-          Aturan kata sandi dari server. Pesan salah tampil di bawah kolom yang bermasalah.
+          Periksa petunjuk di bawah kolom kata sandi. Semua sesi di perangkat lain otomatis keluar setelah kata sandi diubah.
         </Text>
       </View>
-
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: logoutOthers }}
-        accessibilityLabel="Keluar dari perangkat lain setelah diubah"
-        testID="checkbox-logout-others"
-        onPress={() => { haptics.selection(); setLogoutOthers(!logoutOthers); }}
-        className="flex-row items-center gap-3 min-h-[56px] border-[1.5px] border-[#333333] rounded-xl px-4 bg-white active:bg-stone-50"
-      >
-        <View
-          className={`w-6 h-6 border-[1.5px] border-[#333333] rounded items-center justify-center ${
-            logoutOthers ? "bg-[#222222]" : "bg-white"
-          }`}
-        >
-          {logoutOthers && <AppIcon icon={Check} size={16} tone="white" />}
-        </View>
-        <Text className="flex-1 text-[15px] text-[#222222]">
-          Keluar dari perangkat lain setelah diubah
-        </Text>
-      </Pressable>
 
       <Pressable
         accessibilityRole="button"

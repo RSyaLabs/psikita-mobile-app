@@ -17,9 +17,9 @@ import { haptics } from "@/utils/haptics";
 
 export interface PaymentInstructionEwalletProps {
   walletName?: "ShopeePay" | "DANA" | string;
-  amount?: number;
+  amount: number;
   deadlineText?: string;
-  initialSeconds?: number;
+  deadlineMs?: number;
   onExpire?: () => void;
   isReady?: boolean;
   onOpenApp: () => void;
@@ -29,12 +29,12 @@ export interface PaymentInstructionEwalletProps {
 }
 
 export function PaymentInstructionEwallet({
-  walletName = "ShopeePay",
-  amount = 151500,
+  walletName = "Dompet digital",
+  amount,
   deadlineText = "-",
-  initialSeconds,
+  deadlineMs,
   onExpire,
-  isReady = true,
+  isReady = false,
   onOpenApp,
   onChangeWallet,
   onPaid,
@@ -65,7 +65,7 @@ export function PaymentInstructionEwallet({
           {/* Countdown Timer */}
           <PaymentCountdownTimer
             deadlineText={deadlineText}
-            initialSeconds={initialSeconds}
+            deadlineMs={deadlineMs}
             onExpire={onExpire}
           />
 

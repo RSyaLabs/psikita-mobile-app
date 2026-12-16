@@ -1,18 +1,10 @@
 import React, { useState } from "react";
-import { TextInput, View } from "react-native";
-import {
-  Box,
-  Text,
-  Heading,
-  Card,
-  VStack,
-  HStack,
-  Pressable,
-  ScrollView,
-} from "@/components/ui";
-import { ChevronLeft, Send, ArrowRight } from "lucide-react-native";
+import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
+import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
+import { ChevronLeft, Send } from "lucide-react-native";
 import { PostDto, PostReplyDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
+import { formatCommunityDate } from "./formatCommunityDate";
 
 export interface CommunityDetailViewProps {
   post: PostDto;
@@ -20,7 +12,7 @@ export interface CommunityDetailViewProps {
   currentUserId?: string;
   isSendingReply?: boolean;
   onBack: () => void;
-  onSendReply: (content: string) => void;
+  onSendReply: (content: string) => void | boolean | Promise<void | boolean>;
   onEditPost?: (post: PostDto) => void;
   onDeletePost?: (postId: string) => void;
   onConsultDoctor: () => void;
@@ -44,18 +36,24 @@ export function CommunityDetailView({
   const displayReplies = replies ?? [];
   const categoryLabel = (post.category || "PENGALAMAN").toUpperCase();
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!replyInput.trim() || isSendingReply) {
       haptics.error();
       return;
     }
     haptics.medium();
-    onSendReply(replyInput.trim());
-    setReplyInput("");
+    const res = await onSendReply(replyInput.trim());
+    if (res !== false) {
+      setReplyInput("");
+    }
   };
 
   return (
-    <VStack className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1 bg-background"
+    >
+      <VStack className="flex-1 bg-background">
       {/* Top Header */}
       <HStack className="items-center gap-2 px-5 pt-3 pb-2 border-b border-border bg-card">
         <Pressable
@@ -78,6 +76,7 @@ export function CommunityDetailView({
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <VStack space="md" className="max-w-[640px] w-full self-center gap-4">
           {/* Main Article Post Card (Screen 58 · FD2) */}
@@ -87,7 +86,7 @@ export function CommunityDetailView({
               <HStack className="items-center gap-2.5 flex-1">
                 <Box className="w-9 h-9 rounded-full border-[1.5px] border-dashed border-[#555555] bg-muted/40 items-center justify-center">
                   <Text size="sm" bold className="text-sm text-foreground">
-                    {(post.authorName || "P").charAt(0).toUpperCase()}
+                    {(post.authorName || "Anonim").charAt(0).toUpperCase()}
                   </Text>
                 </Box>
                 <VStack className="flex-1">
@@ -95,7 +94,7 @@ export function CommunityDetailView({
                     {post.authorName || "Anonim"}
                   </Text>
                   <Text size="sm" className="text-sm text-muted-foreground">
-                    {post.createdAt || "Baru saja"}
+                    {formatCommunityDate(post.createdAt)}
                   </Text>
                 </VStack>
               </HStack>
@@ -169,7 +168,7 @@ export function CommunityDetailView({
                     {reply.authorName || "Anonim"}
                   </Text>
                   <Text size="sm" className="text-sm text-muted-foreground">
-                    · {reply.createdAt || "Baru saja"}
+                    · {formatCommunityDate(reply.createdAt)}
                   </Text>
                 </HStack>
                 <Text size="sm" className="text-sm text-foreground leading-relaxed">
@@ -193,11 +192,11 @@ export function CommunityDetailView({
               Butuh bicara dengan profesional?
             </Heading>
             <Text size="sm" className="text-sm text-muted-foreground leading-relaxed">
-              Diskusi di sini tidak menggantikan konsultasi. Kamu bisa mulai dengan psikolog kapan saja.
+              Diskusi di sini tidak menggantikan konsultasi. Kamu bisa mulai konsultasi dari sini.
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Bicara dengan psikolog"
+              accessibilityLabel="Mulai konsultasi"
               onPress={() => {
                 haptics.medium();
                 onConsultDoctor();
@@ -205,7 +204,7 @@ export function CommunityDetailView({
               className="flex-row items-center gap-1.5 pt-1"
             >
               <Text size="sm" bold className="text-sm font-semibold text-foreground">
-                Bicara dengan psikolog ›
+                Mulai konsultasi ›
               </Text>
             </Pressable>
           </Box>
@@ -247,6 +246,7 @@ export function CommunityDetailView({
           </Text>
         </Box>
       </View>
-    </VStack>
+      </VStack>
+    </KeyboardAvoidingView>
   );
 }

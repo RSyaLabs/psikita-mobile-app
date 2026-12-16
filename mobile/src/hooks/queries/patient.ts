@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { ApiError } from "@/api/client";
 import {
   useQuery,
   useQueries,
@@ -63,8 +65,11 @@ export function useUpdatePatientProfile() {
       patientId: string;
       dto: UpdatePatientDto;
     }) => patientService.updateProfile(patientId, dto),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.patient.me() });
+    onSuccess: async profile => {
+      const key = queryKeys.patient.me();
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      const current = queryClient.getQueryData<{ id: string }>(key);
+      if (current?.id === profile.id) queryClient.setQueryData(key, profile);
     },
   });
 }
@@ -73,9 +78,19 @@ export function useUpdatePatientProfile() {
  * Hook to retrieve all finished consultation results (advice, referrals, prescription codes)
  * via GET /patient/me/results.
  */
-export function usePatientResults(options?: { enabled?: boolean }) {
-  return useQuery({
+export function usePatientResults(options?: { enabled?: boolean; waitForId?: string }) {
+  const watchedId = options?.enabled === false ? undefined : options?.waitForId;
+  const fastUntil = useMemo(() => watchedId ? Date.now() + 60_000 : 0, [watchedId]);
+  return useQuery<Awaited<ReturnType<typeof patientService.getMyResults>>>({
     queryKey: queryKeys.patient.results(),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchIntervalInBackground: false,
+    refetchInterval: query => {
+      if (!watchedId || query.state.data?.some(item => item.consultationId === watchedId)) return false;
+      if (query.state.status === "error") return 30_000;
+      return Date.now() < fastUntil ? 3_000 : 15_000;
+    },
     enabled: options?.enabled ?? true,
     queryFn: ({ signal }) => patientService.getMyResults(signal),
   });
@@ -87,6 +102,10 @@ export function usePatientResults(options?: { enabled?: boolean }) {
 export function usePatientResultDetail(consultationId?: string) {
   return useQuery({
     queryKey: queryKeys.patient.resultDetail(consultationId ?? ""),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    retry: false,
     queryFn: ({ signal }) =>
       patientService.getResultDetail(consultationId!, signal),
     enabled: Boolean(consultationId),
@@ -96,6 +115,10 @@ export function usePatientResultDetail(consultationId?: string) {
 /**
  * Retrieve patient profile by ID (used by practitioners in session/cases/diagnosis).
  */
+function retryPatientDetail(failureCount: number, error: unknown) {
+  return failureCount === 0 && error instanceof ApiError && error.statusCode === 503;
+}
+
 export function usePatient(patientId?: string) {
   const normalizedId = patientId?.trim() || "";
   return useQuery({
@@ -103,7 +126,7 @@ export function usePatient(patientId?: string) {
     queryFn: ({ signal }) => patientService.getById(normalizedId, signal),
     enabled: Boolean(normalizedId),
     staleTime: 10 * 60 * 1000,
-    retry: false,
+    retry: retryPatientDetail,
   });
 }
 
@@ -126,7 +149,7 @@ export function usePatientsMap(patientIds: Array<string | undefined | null>) {
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         patientService.getById(id, signal),
       staleTime: 10 * 60 * 1000,
-      retry: false,
+      retry: retryPatientDetail,
     })),
   });
 

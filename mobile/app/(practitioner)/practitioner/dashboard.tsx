@@ -1,6 +1,9 @@
+import { useIsFocused } from "@react-navigation/native";
+import { ErrorState, LoadingState } from "@/components/common";
+import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState } from "react";
 import { Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   PractitionerDashboardView,
@@ -16,7 +19,7 @@ import {
   usePayoutBankAccountQuery,
   usePatientsMap,
 } from "@/hooks/useApiQueries";
-import { ApiError } from "@/api/client";
+
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
@@ -24,23 +27,24 @@ import { isConsultationPendingResult } from "@/utils/practitioner-session";
 
 export default function PractitionerDashboardScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ guest?: string }>();
-  const isGuest = params.guest === "true";
+  const focused = useIsFocused();
   const { user } = useAuth();
   const [showNotifModal, setShowNotifModal] = useState(false);
-  const {
-    data: profile,
-    isFetched: isProfileFetched,
-  } = usePractitionerProfile({ enabled: !isGuest });
-  const { data: consultations } = useConsultations({ enabled: !isGuest });
+  const profileQuery = usePractitionerProfile({});
+  const { data: profile, isSuccess: isProfileFetched } = profileQuery;
+  const verified = Boolean(profile?.id && profile.verificationStatus === "VERIFIED");
+  const sessions = useConsultations({ enabled: verified });
+  const consultations = sessions.data;
   const offersQuery = useMatchingOffers({
-    enabled: !isGuest && profile?.verificationStatus === "VERIFIED",
+    enabled: focused && verified && profile?.availabilityStatus === "AVAILABLE",
   });
-  const { data: bankData } = usePayoutBankAccountQuery({ enabled: !isGuest });
+  const { data: bankData } = usePayoutBankAccountQuery({
+    enabled: profile?.verificationStatus === "VERIFIED",
+  });
   const changeAvailabilityMutation = useChangeAvailability();
 
   const verificationBanner: PractitionerVerificationBanner | undefined =
-    !isGuest && isProfileFetched
+    isProfileFetched
       ? !profile?.id
         ? {
             status: "UNREGISTERED",
@@ -68,7 +72,25 @@ export default function PractitionerDashboardScreen() {
                 ctaLabel: "Perbaiki Profil & Kredensial",
                 onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
               }
-            : undefined
+            : profile.availabilityStatus === "SUSPENDED"
+              ? {
+                  status: "REJECTED",
+                  title: "Akun Praktik Ditangguhkan",
+                  subtitle:
+                    "Sementara Anda tidak menerima penawaran kasus baru. Periksa profil atau hubungi tim dukungan.",
+                  ctaLabel: "Buka Profil Praktisi",
+                  onPress: () => router.push(ROUTES.PRACTITIONER.PROFILE as any),
+                }
+              : profile.availabilityStatus === "ON_LEAVE"
+                ? {
+                    status: "PENDING",
+                    title: "Status Praktik Sedang Cuti",
+                    subtitle:
+                      "Aktifkan kesiapan praktik di menu Akun saat siap menerima sesi baru kembali.",
+                    ctaLabel: "Atur Ketersediaan",
+                    onPress: () => router.push(`${ROUTES.PRACTITIONER.PROFILE}?view=ketersediaan` as any),
+                  }
+                : undefined
       : undefined;
 
   const isOnline = profile?.availabilityStatus === "AVAILABLE";
@@ -97,11 +119,8 @@ export default function PractitionerDashboardScreen() {
         : "Rekening belum diatur";
 
   const handleToggleOnline = (val: boolean) => {
-    if (isGuest) {
-      haptics.light();
-      return;
-    }
-    if (!profile?.id) {
+
+    if (!profile?.id || !verified || profile.availabilityStatus === "SUSPENDED") {
       haptics.error();
       Alert.alert(
         "Profil Belum Aktif",
@@ -120,9 +139,7 @@ export default function PractitionerDashboardScreen() {
           haptics.error();
           Alert.alert(
             "Gagal Mengubah Status",
-            err instanceof ApiError
-              ? err.message
-              : "Gagal memperbarui status ketersediaan. Silakan coba lagi.",
+            actionErrorMessage(err, "Gagal memperbarui status ketersediaan. Silakan coba lagi."),
           );
         },
       },
@@ -131,11 +148,23 @@ export default function PractitionerDashboardScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "bottom"]}>
+      {profileQuery.isError ? (
+        <ErrorState fullScreen label="Profil belum bisa dimuat" onRetry={() => void profileQuery.refetch()} />
+      ) : profileQuery.isPending ? (
+        <LoadingState fullScreen label="Memeriksa status praktisi" />
+      ) : verified && (sessions.isError || sessions.isPending) ? (
+        <SafeAreaView style={{ flex: 1 }} edges={[]}>
+          {sessions.isFetching || sessions.isPending
+            ? <LoadingState fullScreen label="Memuat sesi dan hasil konsultasi" />
+            : <ErrorState fullScreen label="Status sesi belum bisa dimuat" description="Coba lagi untuk memeriksa hasil yang belum terkirim." onRetry={() => void sessions.refetch()} />}
+        </SafeAreaView>
+      ) : (
       <PractitionerDashboardView
+        showPracticeActions={verified}
         doctorName={doctorName}
         isAvailable={isOnline}
         availabilityHint={
-          !isGuest && profile?.verificationStatus !== "VERIFIED"
+          profile?.verificationStatus !== "VERIFIED"
             ? "Status siap menerima kasus aktif setelah verifikasi mitra disetujui."
             : "Kasus baru hanya masuk saat ini aktif."
         }
@@ -161,7 +190,7 @@ export default function PractitionerDashboardScreen() {
               ? "Buka Sesi Aktif"
               : "Lihat Daftar Kasus"
         }
-        offerCount={isGuest ? undefined : (offersQuery.data?.length ?? 0)}
+        offerCount={offersQuery.data?.length}
         nextSessionLabel={
           nextActiveOrWaiting
             ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Terjadwal"} · ${getPatientName(nextActiveOrWaiting.patientId, nextActiveOrWaiting.patientName)}`
@@ -215,6 +244,8 @@ export default function PractitionerDashboardScreen() {
         }}
       />
 
+      )}
+
       {/* Persistent Bottom Tab Bar */}
       <PractitionerTabBar activeTab="beranda" />
 
@@ -222,7 +253,7 @@ export default function PractitionerDashboardScreen() {
       <PractitionerNotifModal
         isOpen={showNotifModal}
         onClose={() => setShowNotifModal(false)}
-        queueCount={isGuest ? undefined : (offersQuery.data?.length ?? 0)}
+        queueCount={offersQuery.data?.length}
         onOpenWarRoom={() => {
           setShowNotifModal(false);
           router.push(ROUTES.PRACTITIONER.WAR_ROOM as any);

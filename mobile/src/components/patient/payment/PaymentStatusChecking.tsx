@@ -17,14 +17,14 @@ import { haptics } from "@/utils/haptics";
 
 export interface PaymentStatusCheckingProps {
   onCheckStatus: () => void;
-  onViewInvoice: () => void;
+  onViewInstructions: () => void;
   onBack?: () => void;
   isChecking?: boolean;
 }
 
 export function PaymentStatusChecking({
   onCheckStatus,
-  onViewInvoice,
+  onViewInstructions,
   onBack,
   isChecking = false,
 }: PaymentStatusCheckingProps) {
@@ -147,14 +147,14 @@ export function PaymentStatusChecking({
             <Pressable
               onPress={() => {
                 haptics.selection();
-                onViewInvoice();
+                onViewInstructions();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Lihat Invoice"
+              accessibilityLabel="Lihat petunjuk pembayaran"
               className="min-h-[44px] items-center justify-center active:opacity-80"
             >
               <Text size="sm" bold className="text-foreground font-semibold">
-                Lihat Invoice
+                Lihat petunjuk pembayaran
               </Text>
             </Pressable>
           </VStack>

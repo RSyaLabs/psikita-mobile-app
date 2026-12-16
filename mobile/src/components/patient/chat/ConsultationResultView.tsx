@@ -17,11 +17,10 @@ export interface ConsultationResultViewProps {
   dateLabel?: string;
   practitionerName?: string;
   doctorNotes?: string;
-  carePlanItems?: string[];
+  documents?: React.ReactNode;
   followUpDeadline?: string;
   showFollowUpSection?: boolean;
   onBack: () => void;
-  onViewFullCarePlan?: () => void;
   onViewFollowUpDetail?: () => void;
   onSelectFollowUpSchedule?: () => void;
   onOpenCrisisHelp?: () => void;
@@ -29,13 +28,12 @@ export interface ConsultationResultViewProps {
 
 export function ConsultationResultView({
   dateLabel = "-",
-  practitionerName = "Psikolog Sesi",
-  doctorNotes = "Belum ada catatan klinis dari psikolog.",
-  carePlanItems = [],
+  practitionerName = "Praktisi",
+  doctorNotes = "Belum ada saran dari praktisi.",
+  documents,
   followUpDeadline = "-",
   showFollowUpSection = true,
   onBack,
-  onViewFullCarePlan,
   onViewFollowUpDetail,
   onSelectFollowUpSchedule,
   onOpenCrisisHelp,
@@ -51,7 +49,7 @@ export function ConsultationResultView({
               onBack();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Kembali ke Beranda"
+            accessibilityLabel="Kembali"
             className="w-11 h-11 items-center justify-center -ml-2 rounded-xl active:bg-muted"
           >
             <ArrowLeft size={22} color="#262130" />
@@ -77,11 +75,10 @@ export function ConsultationResultView({
           </Text>
         </VStack>
 
-        {/* Section 1: Saran dari Psikolog */}
         <Box className="border border-border rounded-2xl p-4 bg-card">
           <VStack space="xs">
             <Text className="text-sm font-bold tracking-wider text-muted-foreground uppercase">
-              SARAN DARI PSIKOLOG
+              SARAN DARI PRAKTISI
             </Text>
             <Text className="text-[15px] text-foreground leading-relaxed mt-1">
               {doctorNotes}
@@ -89,62 +86,17 @@ export function ConsultationResultView({
           </VStack>
         </Box>
 
-        {/* Section 2: Rencana Perawatan */}
-        {carePlanItems.length > 0 && (
-          <VStack space="xs">
-            <Text className="text-sm font-bold tracking-wider text-muted-foreground uppercase">
-              RENCANA PERAWATAN
-            </Text>
-
-            <Box className="border border-border rounded-2xl bg-card overflow-hidden mt-1">
-              {carePlanItems.map((item, idx) => (
-                <HStack
-                  key={idx}
-                  space="sm"
-                  className={`p-4 items-start ${
-                    idx > 0 ? "border-t border-dashed border-border" : ""
-                  }`}
-                >
-                  <Text className="text-[15px] text-primary font-bold leading-relaxed">
-                    •
-                  </Text>
-                  <Text className="text-[15px] text-foreground leading-relaxed flex-1">
-                    {item}
-                  </Text>
-                </HStack>
-              ))}
-            </Box>
-
-            {onViewFullCarePlan && (
-              <Pressable
-                onPress={() => {
-                  haptics.selection();
-                  onViewFullCarePlan();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Lihat rencana lengkap"
-                className="min-h-[44px] flex-row items-center py-2 active:opacity-70"
-              >
-                <Text className="text-[15px] font-semibold text-primary">
-                  Lihat rencana lengkap
-                </Text>
-                <ChevronRight size={16} color="#4A3B6B" />
-              </Pressable>
-            )}
-          </VStack>
-        )}
-
-        {/* Section 3: Saran Sesi Lanjutan */}
+        {documents}
         {showFollowUpSection && (
           <Box className="border-[2.5px] border-primary rounded-2xl p-5 bg-card">
             <VStack space="xs">
               <Heading size="md" bold className="text-foreground text-lg">
-                Psikolog menyarankan sesi lanjutan
+                Praktisi menyarankan sesi lanjutan
               </Heading>
               <Text className="text-sm text-muted-foreground leading-relaxed mt-1">
                 {followUpDeadline && followUpDeadline !== "-"
-                  ? `Dengan psikolog yang sama. Jadwal bisa dipesan sampai ${followUpDeadline}.`
-                  : "Dengan psikolog yang sama. Pilih jadwal sesi lanjutan bila disarankan."}
+                  ? `Dengan praktisi yang sama. Jadwal bisa dipesan sampai ${followUpDeadline}.`
+                  : "Dengan praktisi yang sama. Pilih jadwal sesi lanjutan bila disarankan."}
               </Text>
 
               {onViewFollowUpDetail && (
@@ -191,9 +143,9 @@ export function ConsultationResultView({
             }}
             accessibilityRole="button"
             accessibilityLabel="Merasa memburuk? Lihat bantuan segera"
-            className="min-h-[44px] flex-row items-center py-1 active:opacity-70"
+            className="min-h-[44px] flex-row items-center gap-2 py-1 active:opacity-70"
           >
-            <AlertCircle size={18} color="#4A3B6B" className="mr-1.5" />
+            <AlertCircle size={18} color="#4A3B6B" />
             <Text className="text-sm font-semibold text-primary">
               Merasa memburuk? Lihat bantuan segera
             </Text>

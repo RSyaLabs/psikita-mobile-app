@@ -3,8 +3,6 @@ import type { PractitionerType } from "@/constants/enums";
 import {
   ShieldCheck,
   CheckCircle2,
-  FileCheck,
-  Upload,
   ArrowRight,
 } from "lucide-react-native";
 import {
@@ -34,8 +32,6 @@ export interface RegisterStepLegalProps {
   onChangeStrNumber: (val: string) => void;
   sippNumber: string;
   onChangeSippNumber: (val: string) => void;
-  docsUploaded: string | null;
-  onOpenDocsModal: () => void;
   agreedToEthic: boolean;
   onToggleEthic: () => void;
   isSubmitting: boolean;
@@ -49,27 +45,15 @@ export function RegisterStepLegal({
   onChangeStrNumber,
   sippNumber,
   onChangeSippNumber,
-  docsUploaded,
-  onOpenDocsModal,
   agreedToEthic,
   onToggleEthic,
   isSubmitting,
   onSubmit,
   onBack,
 }: RegisterStepLegalProps) {
-  // Gate only on the credentials the backend actually receives.
-  // practitionerRegisterSchema owns the rule; it encodes the same minimum
-  // lengths the admin verification pass checks.
-  //
-  // documentsUploaded and agreedToEthic are deliberately NOT blocking:
-  // CreatePractitionerDto (types/api.ts:413) has no document or attestation
-  // field, and UploadDocsModal's picker is disabled with zero call sites for
-  // onSelectDocs, so requiring them made this wizard impossible to complete
-  // while the backend received nothing either way. Revisit once the DTO
-  // carries them.
   const credentialsComplete =
-    practitionerRegisterSchema.shape.strNumber.safeParse(strNumber).success &&
-    practitionerRegisterSchema.shape.sippNumber.safeParse(sippNumber).success;
+    (practitionerType !== "PSYCHIATRIST" || practitionerRegisterSchema.shape.strNumber.safeParse(strNumber.trim()).success) &&
+    practitionerRegisterSchema.shape.sippNumber.safeParse(sippNumber.trim()).success;
 
   return (
     <VStack space="lg">
@@ -81,7 +65,7 @@ export function RegisterStepLegal({
         <Text size="sm" className="text-muted-foreground">
           {practitionerType === "PSYCHIATRIST"
             ? "STR KKI dan SIP Dokter Spesialis Jiwa aktif dari Dinkes."
-            : "STR KTKI dan SIPP dari Dinkes/HIMPSI."}
+            : "Masukkan nomor SIPP aktif."}
         </Text>
       </VStack>
 
@@ -90,27 +74,14 @@ export function RegisterStepLegal({
         space="md"
         className="bg-card p-4 rounded-3xl border border-border"
       >
-        {/* Nomor STR */}
-        <FormControl>
-          <FormControlLabel>
-            <FormControlLabelText className="text-sm font-semibold text-foreground">
-              Nomor STR Aktif (
-              {practitionerType === "PSYCHIATRIST" ? "KKI" : "KTKI Kemenkes"})
-            </FormControlLabelText>
-          </FormControlLabel>
-          <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
-            <InputField
-              placeholder="cth: 1234567890123456"
-              value={strNumber}
-              onChangeText={onChangeStrNumber}
-              className="text-sm text-foreground placeholder:text-muted-foreground"
-            />
-          </Input>
-          <Text size="sm" className="text-muted-foreground font-medium text-sm mt-1">
-            Nomor registrasi nasional yang tercatat di portal Kemenkes Satu
-            Sehat SDMK.
-          </Text>
-        </FormControl>
+        {practitionerType === "PSYCHIATRIST" && (
+          <FormControl>
+            <FormControlLabel><FormControlLabelText>Nomor STR aktif</FormControlLabelText></FormControlLabel>
+            <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
+              <InputField value={strNumber} onChangeText={onChangeStrNumber} placeholder="Nomor STR" />
+            </Input>
+          </FormControl>
+        )}
 
         {/* Nomor SIP / SIPP */}
         <FormControl>
@@ -134,54 +105,6 @@ export function RegisterStepLegal({
             />
           </Input>
         </FormControl>
-
-        {/* Compact Unified Upload Dropzone */}
-        <VStack space="xs">
-          <Text size="sm" className="text-sm font-semibold text-foreground">
-            Berkas Bukti Fisik (PDF Scan STR & SIP)
-          </Text>
-          <Pressable
-            onPress={() => {
-              haptics.medium();
-              onOpenDocsModal();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Unggah berkas STR dan SIP"
-            className={`rounded-2xl p-4 border border-dashed items-center justify-center gap-1.5 active:bg-muted/50 ${
-              docsUploaded
-                ? "bg-secondary/10 border-secondary"
-                : "bg-background border-border"
-            }`}
-          >
-            {docsUploaded ? (
-              <>
-                <FileCheck size={24} className="text-secondary" />
-                <Text
-                  size="sm"
-                  className="font-bold text-primary text-center"
-                >
-                  {docsUploaded}
-                </Text>
-                <Text size="sm" className="text-muted-foreground font-medium text-sm">
-                  Berkas terverifikasi siap kirim • Ketuk untuk ubah
-                </Text>
-              </>
-            ) : (
-              <>
-                <Upload size={22} color="#4B4656" />
-                <Text size="sm" className="font-semibold text-foreground text-sm">
-                  Pilih Berkas STR & SIP (PDF)
-                </Text>
-                <Text
-                  size="sm"
-                  className="text-muted-foreground font-medium text-sm text-center"
-                >
-                  PDF/Foto scan resmi • Maksimal 5 MB per berkas
-                </Text>
-              </>
-            )}
-          </Pressable>
-        </VStack>
 
         {/* Ethical & Security Checkbox */}
         <Pressable
@@ -216,7 +139,7 @@ export function RegisterStepLegal({
         </Pressable>
       </VStack>
 
-      {/* Anti-Abuse Sandbox Notice */}
+      {/* Verification notice */}
       <Card className="bg-primary/5 rounded-2xl p-3 border border-primary/20">
         <HStack space="sm" className="items-start">
           <ShieldCheck size={18} color="#4A3B6B" style={{ marginTop: 2 }} />
@@ -250,7 +173,7 @@ export function RegisterStepLegal({
           ) : (
             <>
               <ButtonText className="text-primary-foreground font-semibold text-sm">
-                Kirim Dokumen untuk Verifikasi
+                Kirim pengajuan verifikasi
               </ButtonText>
               <ButtonIcon as={ArrowRight} className="text-primary-foreground" />
             </>

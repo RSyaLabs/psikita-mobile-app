@@ -10,6 +10,7 @@ export interface PractitionerAccountHubViewProps {
   avatarUrl?: string;
   verificationStatus?: "VERIFIED" | "PENDING" | "REJECTED";
   strExpiryDate?: string;
+  canEditAvailability?: boolean;
   isReady?: boolean;
   bankStatus?: string;
   onOpenProfessionalProfile: () => void;
@@ -24,11 +25,12 @@ export interface PractitionerAccountHubViewProps {
 
 export const PractitionerAccountHubView = React.memo(function PractitionerAccountHubView({
   fullName = "Mitra Praktisi",
-  title = "Psikiater Klinis",
+  title = "Praktisi",
   avatarUrl,
-  verificationStatus = "VERIFIED",
+  verificationStatus,
   strExpiryDate = "-",
-  isReady = true,
+  canEditAvailability = verificationStatus === "VERIFIED",
+  isReady = false,
   bankStatus = "Menunggu verifikasi",
   onOpenProfessionalProfile,
   onOpenAvailability,
@@ -70,36 +72,38 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                     <Text
                       size="sm"
                       className={
-                        verificationStatus === "REJECTED"
-                          ? "text-destructive font-medium"
-                          : verificationStatus === "PENDING"
-                            ? "text-amber-600 font-medium"
-                            : "text-emerald-600 font-medium"
+                        verificationStatus === "VERIFIED"
+                          ? "text-emerald-600 font-medium"
+                          : verificationStatus === "REJECTED"
+                            ? "text-destructive font-medium"
+                            : "text-amber-600 font-medium"
                       }
                     >
-                      {verificationStatus === "REJECTED"
-                        ? "Perlu perbaikan"
-                        : verificationStatus === "PENDING"
-                          ? "Menunggu verifikasi"
-                          : "Disetujui"}
+                      {verificationStatus === "VERIFIED"
+                        ? "Disetujui"
+                        : verificationStatus === "REJECTED"
+                          ? "Perlu perbaikan"
+                          : verificationStatus === "PENDING"
+                            ? "Menunggu verifikasi"
+                            : "Belum diverifikasi"}
                     </Text>
                   </VStack>
                 </HStack>
                 <Box
                   className={`w-6 h-6 rounded-full items-center justify-center ${
-                    verificationStatus === "REJECTED"
-                      ? "bg-destructive/15"
-                      : verificationStatus === "PENDING"
-                        ? "bg-amber-500/15"
-                        : "bg-emerald-500/15"
+                    verificationStatus === "VERIFIED"
+                      ? "bg-emerald-500/15"
+                      : verificationStatus === "REJECTED"
+                        ? "bg-destructive/15"
+                        : "bg-amber-500/15"
                   }`}
                 >
-                  {verificationStatus === "REJECTED" ? (
-                    <AlertCircle size={14} color="#DC2626" />
-                  ) : verificationStatus === "PENDING" ? (
-                    <Clock size={14} color="#D97706" />
-                  ) : (
+                  {verificationStatus === "VERIFIED" ? (
                     <Check size={14} color="#059669" />
+                  ) : verificationStatus === "REJECTED" ? (
+                    <AlertCircle size={14} color="#DC2626" />
+                  ) : (
+                    <Clock size={14} color="#D97706" />
                   )}
                 </Box>
               </Box>
@@ -128,7 +132,7 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
           <VStack space="xs">
             <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider px-1 font-semibold">PRAKTIK</Text>
             <Box className="border border-border bg-card rounded-2xl overflow-hidden">
-              <Pressable onPress={() => { haptics.selection(); onOpenAvailability(); }} accessibilityRole="button" accessibilityLabel="Atur ketersediaan dan jam praktik" className="p-4 flex-row items-center justify-between active:bg-muted">
+              {canEditAvailability && <Pressable onPress={() => { haptics.selection(); onOpenAvailability(); }} accessibilityRole="button" accessibilityLabel="Atur ketersediaan dan jam praktik" className="p-4 flex-row items-center justify-between active:bg-muted">
                 <HStack space="sm" className="items-center flex-1 pr-2">
                   <Box className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
                     <Clock size={18} color="#4A3B6B" />
@@ -139,7 +143,7 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                   </VStack>
                 </HStack>
                 <ChevronRight size={18} color="#75618E" />
-              </Pressable>
+              </Pressable>}
 
               <Pressable onPress={() => { haptics.selection(); onOpenBankAccount(); }} accessibilityRole="button" accessibilityLabel="Pengaturan rekening bank" className="p-4 flex-row items-center justify-between border-t border-dashed border-border active:bg-muted">
                 <HStack space="sm" className="items-center flex-1 pr-2">
@@ -148,7 +152,16 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                   </Box>
                   <VStack className="flex-1">
                     <Text size="md" bold className="text-foreground">Rekening bank</Text>
-                    <Text size="sm" className="text-amber-600 font-medium">{bankStatus}</Text>
+                    <Text
+                      size="sm"
+                      className={
+                        bankStatus === "Terverifikasi"
+                          ? "text-emerald-600 font-medium"
+                          : "text-amber-600 font-medium"
+                      }
+                    >
+                      {bankStatus}
+                    </Text>
                   </VStack>
                 </HStack>
                 <ChevronRight size={18} color="#75618E" />

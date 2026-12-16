@@ -1,5 +1,5 @@
 import React from "react";
-import { FileText, MapPin, Clock, User } from "lucide-react-native";
+import { FileText, MapPin } from "lucide-react-native";
 import {
   Card,
   VStack,
@@ -13,8 +13,8 @@ import { AppIcon } from "@/components/common/AppIcon";
 interface ReferralHospitalCardProps {
   hospitalName?: string;
   department?: string;
-  doctorName?: string;
-  validityPeriod?: string;
+  statusLabel: string;
+  reasonText?: string;
   diagnosisIcd?: string;
   referralNumber?: string;
 }
@@ -22,10 +22,10 @@ interface ReferralHospitalCardProps {
 export function ReferralHospitalCard({
   hospitalName = "Rujukan rumah sakit belum tersedia",
   department = "Poliklinik belum tersedia",
-  doctorName = "Dokter penunjuk belum tersedia",
-  validityPeriod = "Masa berlaku belum tersedia",
-  diagnosisIcd = "Kode diagnosis belum tersedia",
-  referralNumber = "Nomor rujukan belum tersedia",
+  statusLabel,
+  reasonText,
+  diagnosisIcd,
+  referralNumber,
 }: ReferralHospitalCardProps) {
   return (
     <Card className="bg-card rounded-3xl p-5 mb-3.5 border border-border">
@@ -39,14 +39,16 @@ export function ReferralHospitalCard({
               <Text size="sm" bold className="text-foreground">
                 Surat Rujukan Digital
               </Text>
-              <Text size="sm" className="text-muted-foreground font-medium">
-                No: {referralNumber}
-              </Text>
+              {!!referralNumber && (
+                <Text size="sm" className="text-muted-foreground font-medium">
+                  Nomor rujukan {referralNumber}
+                </Text>
+              )}
             </VStack>
           </HStack>
           <Box className="bg-primary/10 px-3 py-1 rounded-full">
             <Text size="sm" bold className="text-primary font-bold">
-              Aktif
+              {statusLabel}
             </Text>
           </Box>
         </HStack>
@@ -67,41 +69,26 @@ export function ReferralHospitalCard({
           </Text>
         </VStack>
 
-        {/* Doctor & Date */}
-        <HStack space="md" className="justify-between pt-2 border-t border-border">
-          <VStack space="xs" className="flex-1 pr-2">
-            <Text size="sm" className="text-muted-foreground font-medium">
-              Dokter Perujuk
+        {/* Referral Reason & Optional Server-Provided ICD-10 */}
+        <Box className="bg-muted rounded-2xl p-3.5 border border-border gap-2">
+          <Box>
+            <Text size="sm" className="text-muted-foreground font-medium mb-1">
+              Alasan Rujukan
             </Text>
-            <HStack space="xs" className="items-center">
-              <AppIcon icon={User} size={15} tone="muted" />
-              <Text size="sm" bold className="text-foreground font-semibold flex-1">
-                {doctorName}
-              </Text>
-            </HStack>
-          </VStack>
-
-          <VStack space="xs" className="flex-1 items-end pl-2">
-            <Text size="sm" className="text-muted-foreground font-medium">
-              Masa Berlaku
+            <Text size="sm" bold className="text-foreground font-bold">
+              {reasonText || "Alasan rujukan belum tersedia"}
             </Text>
-            <HStack space="xs" className="items-center justify-end">
-              <AppIcon icon={Clock} size={15} tone="muted" />
-              <Text size="sm" bold className="text-foreground font-semibold text-right shrink">
-                {validityPeriod}
+          </Box>
+          {Boolean(diagnosisIcd) && (
+            <Box className="pt-2 border-t border-border">
+              <Text size="sm" className="text-muted-foreground font-medium mb-1">
+                Diagnosis ICD-10
               </Text>
-            </HStack>
-          </VStack>
-        </HStack>
-
-        {/* ICD-10 Diagnosis Box */}
-        <Box className="bg-muted rounded-2xl p-3.5 border border-border">
-          <Text size="sm" className="text-muted-foreground font-medium mb-1">
-            Diagnosa Indikasi Rujukan
-          </Text>
-          <Text size="sm" bold className="text-foreground font-bold">
-            {diagnosisIcd}
-          </Text>
+              <Text size="sm" bold className="text-foreground font-bold">
+                {diagnosisIcd}
+              </Text>
+            </Box>
+          )}
         </Box>
       </VStack>
     </Card>

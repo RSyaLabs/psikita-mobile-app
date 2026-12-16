@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft, Phone, Video, ChevronRight } from "lucide-react-native";
+import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import { Box, HStack, VStack, Heading, Text, Pressable } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
@@ -9,18 +9,14 @@ export interface ChatHeaderBarProps {
   statusText?: string;
   onBack: () => void;
   onOpenOvertime?: () => void;
-  onVoiceCall?: () => void;
-  onVideoCall?: () => void;
 }
 
 export function ChatHeaderBar({
-  practitionerName = "Psikolog Sesi",
+  practitionerName = "Praktisi",
   timeRemaining = "--:--",
   statusText,
   onBack,
   onOpenOvertime,
-  onVoiceCall,
-  onVideoCall,
 }: ChatHeaderBarProps) {
   return (
     <Box className="bg-card px-4 py-3 border-b border-border">
@@ -62,48 +58,22 @@ export function ChatHeaderBar({
                   haptics.selection();
                   onOpenOvertime();
                 }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel="Perpanjang Sesi"
-                className="flex-row items-center active:opacity-70 mt-0.5"
+                className="min-h-[36px] flex-row items-center gap-1 py-1 active:opacity-70"
               >
-                <Text className="text-sm text-[#75618E] font-medium leading-none">
+                <Text numberOfLines={1} className="text-sm text-[#75618E] font-medium flex-shrink">
                   {statusText ?? `Sesi berlangsung · sisa ${timeRemaining}`}
                 </Text>
                 <ChevronRight size={14} color="#75618E" />
               </Pressable>
             ) : (
-              <Text className="text-sm text-[#75618E] font-medium leading-none mt-0.5">
+              <Text numberOfLines={1} className="text-sm text-[#75618E] font-medium mt-0.5">
                 {statusText ?? `Sesi berlangsung · sisa ${timeRemaining}`}
               </Text>
             )}
           </VStack>
-        </HStack>
-
-        {/* Right: Audio & Video Call Action Buttons */}
-        <HStack space="xs" className="items-center flex-shrink-0">
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              onVoiceCall?.();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Panggilan suara"
-            className="w-11 h-11 items-center justify-center border border-border rounded-xl active:bg-muted"
-          >
-            <Phone size={19} color="#262130" />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              onVideoCall?.();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Panggilan video"
-            className="w-11 h-11 items-center justify-center border border-border rounded-xl active:bg-muted"
-          >
-            <Video size={20} color="#262130" />
-          </Pressable>
         </HStack>
       </HStack>
     </Box>

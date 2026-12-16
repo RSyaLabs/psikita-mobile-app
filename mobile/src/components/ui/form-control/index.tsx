@@ -59,17 +59,11 @@ const formControlLabelTextStyle = tva({
   base: "font-medium text-foreground text-sm md:text-sm",
 });
 
-const formControlErrorStyle = tva({
-  base: "flex flex-row justify-start items-center gap-1 mt-1",
-});
 
-const formControlErrorTextStyle = tva({
-  base: "text-destructive text-sm font-normal",
-});
 
-const formControlErrorIconStyle = tva({
-  base: "text-destructive fill-none h-3.5 w-3.5",
-});
+
+
+
 
 type IFormControlProps = React.ComponentProps<typeof UIFormControl> &
   VariantProps<typeof formControlStyle> & {

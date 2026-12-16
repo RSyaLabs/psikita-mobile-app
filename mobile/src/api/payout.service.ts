@@ -80,7 +80,7 @@ export type PractitionerTaxProfileDto = z.infer<
   typeof practitionerTaxProfileSchema
 >;
 
-export const practitionerStatementItemSchema = z.object({
+const practitionerStatementItemSchema = z.object({
   id: z.string(),
   practitionerId: z.string().optional(),
   period: z.string(),

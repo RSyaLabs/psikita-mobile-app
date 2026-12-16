@@ -11,32 +11,22 @@ import {
   Text,
   VStack,
 } from "@/components/ui";
-import { ArrowLeft, Check, Circle } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 
 export interface PayoutDetailViewProps {
-  amount?: string;
-  statusLabel?: string;
-  period?: string;
-  referenceNumber?: string;
-  includedSessionsCount?: number;
-  deductionsAmount?: string;
-  bankAccountMasked?: string;
-  calculatedAt?: string;
-  estimatedAt?: string;
+  amount: string;
+  statusLabel: string;
+  period: string;
+  deductionsAmount: string;
   onContactSupport?: () => void;
   onBack: () => void;
 }
 
 export function PayoutDetailView({
-  amount = "Rp 0",
-  statusLabel = "Menunggu",
-  period = "-",
-  referenceNumber = "-",
-  includedSessionsCount = 0,
-  deductionsAmount = "Rp 0",
-  bankAccountMasked = "-",
-  calculatedAt = "-",
-  estimatedAt = "-",
+  amount,
+  statusLabel,
+  period,
+  deductionsAmount,
   onContactSupport,
   onBack,
 }: PayoutDetailViewProps) {
@@ -73,7 +63,7 @@ export function PayoutDetailView({
             {amount}
           </Heading>
           <Text size="sm" className="text-muted-foreground">
-            Periode {period} · Ref {referenceNumber}
+            {period}
           </Text>
         </Card>
 
@@ -81,77 +71,11 @@ export function PayoutDetailView({
         <Box className="border border-border rounded-2xl bg-card overflow-hidden">
           <HStack className="justify-between items-center p-3.5">
             <Text size="sm" className="text-muted-foreground">
-              Sesi termasuk
-            </Text>
-            <Text size="sm" bold className="text-foreground">
-              {includedSessionsCount} sesi
-            </Text>
-          </HStack>
-          <Box className="border-t border-dashed border-border" />
-          <HStack className="justify-between items-center p-3.5">
-            <Text size="sm" className="text-muted-foreground">
               Potongan
             </Text>
             <Text size="sm" bold className="text-foreground">
               {deductionsAmount}
             </Text>
-          </HStack>
-          <Box className="border-t border-dashed border-border" />
-          <HStack className="justify-between items-center p-3.5">
-            <Text size="sm" className="text-muted-foreground">
-              Rekening
-            </Text>
-            <Text size="sm" bold className="text-foreground">
-              {bankAccountMasked}
-            </Text>
-          </HStack>
-        </Box>
-
-        {/* Timeline Steps */}
-        <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-          {/* Step 1: Dihitung */}
-          <HStack className="items-start gap-3 p-3.5">
-            <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center mt-0.5">
-              <Check size={14} color="#ffffff" strokeWidth={3} />
-            </Box>
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Dihitung
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                {calculatedAt}
-              </Text>
-            </VStack>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Step 2: Diproses */}
-          <HStack className="items-start gap-3 p-3.5">
-            <Box className="w-6 h-6 rounded-full border-2 border-foreground items-center justify-center mt-0.5" />
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Diproses
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Menunggu bank
-              </Text>
-            </VStack>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          {/* Step 3: Diterima */}
-          <HStack className="items-start gap-3 p-3.5 opacity-60">
-            <Circle size={22} color="#75618E" className="mt-0.5" />
-            <VStack space="xs" className="flex-1">
-              <Text size="sm" bold className="text-foreground">
-                Diterima
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                {estimatedAt}
-              </Text>
-            </VStack>
           </HStack>
         </Box>
       </ScrollView>

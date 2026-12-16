@@ -1,5 +1,12 @@
-import React, { useState, useEffect } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { followUpService } from "@/api/followup.service";
+import { useExpiryRefresh } from "@/shared/hooks/useExpiryRefresh";
+import { followUpLabel, followUpForSession, sessionRecommendations, selectFollowUp } from "@/features/follow-up/scheduling";
+import { PatientDocuments } from "@/features/session-results/PatientDocuments";
+import { useIsFocused } from "@react-navigation/native";
+import React, { useCallback, useState, useEffect } from "react";
+import { BackHandler } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Box, Button, ButtonText, Heading, Text as UiText } from "@/components/ui";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   SessionCompletedView,
@@ -8,48 +15,87 @@ import {
 import { CrisisHelpModal } from "@/components/modals";
 import { ROUTES } from "@/constants/routes";
 import {
-  useActiveConsultation,
-  useConsultationNotes,
-  useCarePlan,
+  usePatientResults,
   usePatientConsultations,
-  usePatientResultDetail,
-  usePractitioner,
   useMyFollowUps,
 } from "@/hooks/useApiQueries";
 import { haptics } from "@/utils/haptics";
+import {
+  exitToSafePatientRoute,
+  safeNavigateBack,
+  useOptionalNavigationRoutes,
+} from "@/utils/navigation";
 
 export default function SessionSummaryScreen() {
   const router = useRouter();
   const {
     consultationId: routeConsultationId,
     step: initialStep,
-    guest,
+    fromPayment,
   } = useLocalSearchParams<{
     consultationId?: string;
     step?: string;
-    guest?: string;
+    fromPayment?: string;
   }>();
 
-  const isGuest = guest === "true";
-  const consultationId = Array.isArray(routeConsultationId)
-    ? routeConsultationId[0]
-    : routeConsultationId;
-
-  const consultation = useActiveConsultation(consultationId);
-  const context = consultation.context;
-  const targetConsultationId = context?.consultationId || consultationId || "";
-
-  const notesQuery = useConsultationNotes(targetConsultationId, { enabled: false });
-  const { data: carePlan } = useCarePlan(targetConsultationId, { enabled: false });
-  const { data: myConsultations } = usePatientConsultations();
-  const { data: resultDetail } = usePatientResultDetail(targetConsultationId);
-  const { data: myFollowUps } = useMyFollowUps();
+  const focused = useIsFocused();
+  const targetConsultationId = typeof routeConsultationId === "string" ? routeConsultationId.trim() : "";
+  const results = usePatientResults({
+    enabled: focused && !!targetConsultationId,
+    waitForId: targetConsultationId,
+  });
+  const resultDetail = results.data?.find(item => item.consultationId === targetConsultationId);
+  const isResultReady = Boolean(resultDetail);
+  const canViewResult = isResultReady;
+  const followUps = useMyFollowUps({ enabled: focused && isResultReady, watchBookings: true });
+  const myFollowUps = followUps.data;
+  const publishedName = resultDetail?.practitionerName.trim();
+  const needsName = !publishedName;
+  const { data: myConsultations } = usePatientConsultations({
+    enabled: focused && !!resultDetail && needsName,
+  });
   const matchedConsultation = myConsultations?.find(
     (c) => c.id === targetConsultationId,
   );
-  const matchingFollowUp = myFollowUps?.find(
-    (f) => f.consultationId === targetConsultationId,
-  );
+  const matchingFollowUp = followUps.isError ? undefined : selectFollowUp(myFollowUps, targetConsultationId, false);
+
+  const savedFollowUp = followUpForSession(myFollowUps, targetConsultationId);
+  useExpiryRefresh(savedFollowUp?.status === "BOOKED" ? savedFollowUp.holdExpiresAt : undefined);
+  const refreshRecommendations = followUps.refetch;
+  useEffect(() => {
+    if (!focused || !isResultReady || savedFollowUp || matchingFollowUp || !refreshRecommendations) return;
+    // Late publication only needs an ISSUED lookup until a recommendation appears.
+    const controller = new AbortController();
+    const check = async () => {
+      try {
+        const issued = await followUpService.hasIssuedRecommendation(targetConsultationId, controller.signal);
+        if (issued && !controller.signal.aborted) void refreshRecommendations({ cancelRefetch: false });
+      } catch {
+        // Let the shared query expose a retry action on a persistent failure.
+        if (!controller.signal.aborted) void refreshRecommendations({ cancelRefetch: false });
+      }
+    };
+    const timers = [5000, 15000, 30000].map(delay => setTimeout(check, delay));
+    return () => {
+      controller.abort();
+      timers.forEach(timer => clearTimeout(timer));
+    };
+  }, [focused, isResultReady, targetConsultationId, savedFollowUp, matchingFollowUp, refreshRecommendations]);
+  const hasRecommendation = sessionRecommendations(myFollowUps, targetConsultationId).length > 0;
+  const followUpStatus = followUps.isError ? "Status belum bisa dimuat"
+    : followUps.isLoading || followUps.isFetching ? "Memeriksa rekomendasi"
+    : sessionRecommendations(myFollowUps, targetConsultationId).length > 1
+      ? "Ada beberapa rekomendasi untuk sesi ini. Periksa kembali."
+      : followUpLabel(savedFollowUp);
+  const showScheduleDetails = !followUps.isError && !savedFollowUp?.requiresAdminReview &&
+    (savedFollowUp?.status === "BOOKED" || savedFollowUp?.status === "CONFIRMED");
+  const openFollowUp = (step: "picker" | "recommendation") => {
+    haptics.selection();
+    router.push({
+      pathname: ROUTES.PATIENT.FOLLOW_UPS,
+      params: { consultationId: targetConsultationId, step },
+    });
+  };
 
   // Toggle between Screen 46 ("completed") and Screen 47 ("result")
   const [activeView, setActiveView] = useState<"completed" | "result">(
@@ -59,73 +105,83 @@ export default function SessionSummaryScreen() {
 
   useEffect(() => {
     setActiveView(initialStep === "result" ? "result" : "completed");
-  }, [initialStep]);
+    setShowCrisisHelp(false);
+  }, [initialStep, targetConsultationId]);
 
-  const note = notesQuery.data?.[0];
-  const practitioner = usePractitioner(
-    context?.practitionerId || matchedConsultation?.practitionerId,
-  );
-  const practitionerName =
-    practitioner.data?.fullName ||
-    matchedConsultation?.practitionerName ||
-    consultation.data?.practitionerName ||
-    (resultDetail?.practitionerName && !/psikita/i.test(resultDetail.practitionerName)
-      ? resultDetail.practitionerName
-      : undefined) ||
-    "Psikolog Sesi";
 
-  const doctorAdvice =
-    resultDetail?.patientFacingAdvice ||
-    note?.soap?.plan ||
-    note?.soapData?.plan ||
-    "Catatan klinis sedang disiapkan oleh praktisi Anda.";
-
-  const mappedCarePlan =
-    carePlan?.interventions?.map((i) => i.title || i.description).filter(Boolean) ?? [];
-  const carePlanList: string[] =
-    mappedCarePlan.length > 0
-      ? mappedCarePlan
-      : carePlan?.goals && carePlan.goals.length > 0
-        ? carePlan.goals
-        : [];
+  const practitionerName = needsName
+    ? matchedConsultation?.practitionerName?.trim() || "Praktisi"
+    : publishedName;
 
   const handleBackToHome = () => {
     haptics.light();
-    router.replace(ROUTES.PATIENT.DASHBOARD as any);
+    router.replace(ROUTES.PATIENT.DASHBOARD);
   };
 
-  const handleSelectFollowUpSchedule = () => {
-    haptics.selection();
-    router.push({
-      pathname: ROUTES.PATIENT.FOLLOW_UPS,
-      params: {
-        consultationId: targetConsultationId,
-        ...(isGuest ? { guest: "true" } : {}),
-      },
-    } as any);
-  };
+  const navigationRoutes = useOptionalNavigationRoutes();
+  const handleSummaryBack = useCallback(() => {
+    if (fromPayment === "true") {
+      exitToSafePatientRoute(router, navigationRoutes, ROUTES.PATIENT.HISTORY, {
+        clearPaymentStack: true,
+        rootAnchor: ROUTES.PATIENT.DASHBOARD,
+      });
+      return;
+    }
+    if (initialStep === "result") {
+      safeNavigateBack(router, ROUTES.PATIENT.HISTORY);
+      return;
+    }
+    setActiveView("completed");
+  }, [fromPayment, initialStep, navigationRoutes, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (showCrisisHelp) {
+        const modalSub = BackHandler.addEventListener("hardwareBackPress", () => {
+          setShowCrisisHelp(false);
+          return true;
+        });
+        return () => modalSub.remove();
+      }
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (activeView === "result" && canViewResult) {
+          handleSummaryBack();
+          return true;
+        }
+        if (fromPayment === "true") {
+          exitToSafePatientRoute(router, navigationRoutes, ROUTES.PATIENT.HISTORY, {
+            clearPaymentStack: true,
+            rootAnchor: ROUTES.PATIENT.DASHBOARD,
+          });
+          return true;
+        }
+        return false;
+      });
+      return () => sub.remove();
+    }, [activeView, canViewResult, fromPayment, handleSummaryBack, navigationRoutes, router, showCrisisHelp]),
+  );
+
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      {activeView === "completed" ? (
+      {activeView === "completed" || !canViewResult ? (
         /* Screen 46: Sesi Selesai */
         <SessionCompletedView
-          isResultReady={Boolean(note || resultDetail || initialStep === "ready")}
+          isResultReady={isResultReady}
+          unavailable={!targetConsultationId || (results.isError && !resultDetail)}
+          onRetry={targetConsultationId && !results.isFetching ? () => void results.refetch() : undefined}
           onBackToHome={handleBackToHome}
-          onViewResult={() => {
-            haptics.selection();
-            setActiveView("result");
-          }}
+          onViewResult={canViewResult ? () => setActiveView("result") : undefined}
         />
       ) : (
         /* Screen 47: Hasil Konsultasi */
         <ConsultationResultView
           dateLabel={(() => {
-            const rawDate = resultDetail?.sessionDate || note?.createdAt;
-            if (!rawDate) return "Sesi Terbaru";
+            const rawDate = resultDetail?.sessionDate;
+            if (!rawDate) return "Tanggal belum tersedia";
             const d = new Date(rawDate);
             return Number.isNaN(d.getTime())
-              ? "Sesi Terbaru"
+              ? "Tanggal belum tersedia"
               : d.toLocaleDateString("id-ID", {
                   day: "numeric",
                   month: "long",
@@ -133,48 +189,33 @@ export default function SessionSummaryScreen() {
                 });
           })()}
           practitionerName={practitionerName}
-          doctorNotes={doctorAdvice}
-          carePlanItems={carePlanList}
-          showFollowUpSection={Boolean(matchingFollowUp) || isGuest}
+          doctorNotes={resultDetail?.patientFacingAdvice || undefined}
+          documents={resultDetail && <>
+            <PatientDocuments result={resultDetail} />
+            {!matchingFollowUp && (hasRecommendation || followUps.isError) && (
+              <Box className="border border-border rounded-2xl p-4 bg-card gap-2">
+                <Heading size="sm">Sesi lanjutan</Heading>
+                <UiText>{followUpStatus}</UiText>
+                {!followUps.isLoading && (
+                  <Button variant="outline" isDisabled={followUps.isFetching} onPress={() => {
+                    if (showScheduleDetails) openFollowUp("recommendation");
+                    else void followUps.refetch();
+                  }}>
+                    <ButtonText>{showScheduleDetails ? "Lihat status jadwal" : "Periksa status"}</ButtonText>
+                  </Button>
+                )}
+              </Box>
+            )}
+          </>}
+          showFollowUpSection={Boolean(matchingFollowUp)}
           followUpDeadline={
-            matchingFollowUp?.recommendedIntervalDays
-              ? `Dalam ${matchingFollowUp.recommendedIntervalDays} hari ke depan`
+            matchingFollowUp?.validUntil
+              ? `${new Date(matchingFollowUp.validUntil).toLocaleDateString("id-ID")}`
               : "-"
           }
-          onBack={() => setActiveView("completed")}
-          onViewFullCarePlan={() => {
-            haptics.selection();
-            router.push({
-              pathname: ROUTES.PATIENT.FOLLOW_UPS,
-              params: {
-                consultationId: targetConsultationId,
-                step: "care-plan",
-                ...(isGuest ? { guest: "true" } : {}),
-              },
-            } as any);
-          }}
-          onViewFollowUpDetail={() => {
-            haptics.selection();
-            router.push({
-              pathname: ROUTES.PATIENT.FOLLOW_UPS,
-              params: {
-                consultationId: targetConsultationId,
-                step: "recommendation",
-                ...(isGuest ? { guest: "true" } : {}),
-              },
-            } as any);
-          }}
-          onSelectFollowUpSchedule={() => {
-            haptics.selection();
-            router.push({
-              pathname: ROUTES.PATIENT.FOLLOW_UPS,
-              params: {
-                consultationId: targetConsultationId,
-                step: "picker",
-                ...(isGuest ? { guest: "true" } : {}),
-              },
-            } as any);
-          }}
+          onBack={handleSummaryBack}
+          onViewFollowUpDetail={() => openFollowUp("recommendation")}
+          onSelectFollowUpSchedule={() => openFollowUp("picker")}
           onOpenCrisisHelp={() => setShowCrisisHelp(true)}
         />
       )}

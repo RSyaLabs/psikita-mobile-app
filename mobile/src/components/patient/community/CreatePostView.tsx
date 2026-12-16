@@ -11,7 +11,7 @@ import {
   ButtonText,
 } from "@/components/ui";
 import { TextInput } from "react-native";
-import { ChevronLeft, CheckCircle2, AlertTriangle } from "lucide-react-native";
+import { ChevronLeft, AlertTriangle } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
 export interface CreatePostViewProps {
@@ -174,7 +174,7 @@ export function CreatePostView({
           {/* Privacy Disclaimer Box */}
           <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
             <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Jangan membagikan data pribadi (nomor telepon, alamat, nama psikolog) atau data medis.
+              Jangan membagikan data pribadi (nomor telepon, alamat, nama praktisi) atau data medis.
             </Text>
           </Box>
 

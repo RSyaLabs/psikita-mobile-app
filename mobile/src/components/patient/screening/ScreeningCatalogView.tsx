@@ -1,16 +1,6 @@
 import React from "react";
-import {
-  Box,
-  Text,
-  Heading,
-  VStack,
-  HStack,
-  Pressable,
-  ScrollView,
-  Button,
-  ButtonText,
-} from "@/components/ui";
-import { ChevronLeft, ChevronRight, Activity, Clock } from "lucide-react-native";
+import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
+import { ChevronLeft } from "lucide-react-native";
 import { PsychometricInstrumentDto } from "@/api/psychometrics.service";
 import { haptics } from "@/utils/haptics";
 
@@ -19,47 +9,17 @@ export interface ScreeningHistoryItem {
   code: string;
   testName: string;
   category: string;
-  score: number;
-  maxScore: number;
   date: string;
 }
 
 export interface ScreeningCatalogViewProps {
   instruments?: PsychometricInstrumentDto[];
   history?: ScreeningHistoryItem[];
-  isGuest?: boolean;
   onBack: () => void;
   onSelectInstrument: (instrument: PsychometricInstrumentDto) => void;
   onViewHistoryItem: (item: ScreeningHistoryItem) => void;
   onOpenCrisisHelp: () => void;
 }
-
-export const FALLBACK_INSTRUMENTS: PsychometricInstrumentDto[] = [
-  {
-    code: "DASS21",
-    title: "DASS-21 (Depresi, Cemas, Stres)",
-    description: "Evaluasi menyeluruh terhadap tingkat depresi, kecemasan, dan stres.",
-    category: "Emosional & Suasana Hati",
-    totalQuestions: 21,
-    estimatedMinutes: 5,
-  },
-  {
-    code: "PHQ9",
-    title: "PHQ-9 (Skrining Depresi)",
-    description: "Kuesioner klinis untuk menilai gejala depresi dalam 2 minggu terakhir.",
-    category: "Depresi",
-    totalQuestions: 9,
-    estimatedMinutes: 3,
-  },
-  {
-    code: "GAD7",
-    title: "GAD-7 (Skrining Kecemasan)",
-    description: "Alat ukur terstandarisasi untuk mendeteksi gangguan kecemasan umum.",
-    category: "Kecemasan",
-    totalQuestions: 7,
-    estimatedMinutes: 2,
-  },
-];
 
 export function ScreeningCatalogView({
   instruments,
@@ -70,7 +30,7 @@ export function ScreeningCatalogView({
   onOpenCrisisHelp,
 }: ScreeningCatalogViewProps) {
   const displayInstruments =
-    instruments && instruments.length > 0 ? instruments : FALLBACK_INSTRUMENTS;
+    instruments ?? [];
   const displayHistory = history;
 
   return (
@@ -123,7 +83,10 @@ export function ScreeningCatalogView({
                       {inst.title}
                     </Text>
                     <Text size="sm" className="text-sm text-muted-foreground">
-                      {inst.totalQuestions} pertanyaan · sekitar {inst.estimatedMinutes} menit
+                      {[
+                        inst.totalQuestions && `${inst.totalQuestions} pertanyaan`,
+                        inst.estimatedMinutes && `sekitar ${inst.estimatedMinutes} menit`,
+                      ].filter(Boolean).join(" · ")}
                     </Text>
                   </VStack>
 

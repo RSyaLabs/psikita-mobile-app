@@ -1,34 +1,34 @@
+import { useIsFocused } from "@react-navigation/native";
+import { useExpiryRefresh } from "@/shared/hooks/useExpiryRefresh";
+import { calendarDays, canPayFollowUp, fitsWindow, followUpLabel, followUpForSession, sessionRecommendations, selectFollowUp, validHold } from "@/features/follow-up/scheduling";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/AsyncState";
+import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState, useEffect } from "react";
 import { Alert, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  CarePlanDetailView,
   FollowUpSchedulePickerView,
   FollowUpConfirmedView,
   FollowUpRecommendationView,
 } from "@/components/patient/follow-ups";
-import { CrisisHelpModal } from "@/components/modals";
 import { ROUTES } from "@/constants/routes";
 import {
-  useCarePlan,
-  useActiveConsultation,
   usePractitioner,
   useMyFollowUps,
   useFollowUpSlots,
   useRescheduleConsultation,
 } from "@/hooks/useApiQueries";
 import { followUpService } from "@/api";
-import { ApiError } from "@/api/client";
+
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
 
-type FollowUpStep = "care-plan" | "picker" | "confirmed" | "recommendation";
+type FollowUpStep = "picker" | "confirmed" | "recommendation";
 
 function resolveFollowUpStep(view?: string, step?: string): FollowUpStep {
   const target = view || step;
   if (
-    target === "care-plan" ||
     target === "confirmed" ||
     target === "recommendation" ||
     target === "picker"
@@ -44,82 +44,62 @@ export default function FollowUpsScreen() {
     consultationId: routeConsultationId,
     step: initialStep,
     view: routeView,
-    guest,
-    date: routeDate,
-    time: routeTime,
     mode: routeMode,
   } = useLocalSearchParams<{
     consultationId?: string;
     step?: string;
     view?: string;
-    guest?: string;
-    date?: string;
-    time?: string;
     mode?: string;
   }>();
 
-  const isGuest = guest === "true";
   const isRescheduleMode = routeMode === "reschedule";
-  const consultationId = Array.isArray(routeConsultationId)
-    ? routeConsultationId[0]
-    : routeConsultationId || "";
-
-  const consultation = useActiveConsultation(consultationId || undefined);
-  const context = consultation.context;
-  const targetConsultationId = context?.consultationId || consultationId;
-
-  const { data: myFollowUps, refetch: refetchFollowUps } = useMyFollowUps();
+  const consultationId = typeof routeConsultationId === "string" ? routeConsultationId.trim() : "";
+  const focused = useIsFocused();
+  const followUps = useMyFollowUps({ enabled: focused, watchBookings: true });
+  const { refetch: refetchFollowUps } = followUps;
   const rescheduleMutation = useRescheduleConsultation();
-  const activeFollowUp =
-    (consultationId
-      ? myFollowUps?.find((f) => f.consultationId === consultationId)
-      : undefined) ?? myFollowUps?.[0];
-  const [selectedSlotDateIso, setSelectedSlotDateIso] = useState<string>(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().slice(0, 10);
-  });
-  const followUpSlotsQuery = useFollowUpSlots(
-    !isGuest ? activeFollowUp?.id : undefined,
-    selectedSlotDateIso,
-  );
-  const { data: carePlan } = useCarePlan(targetConsultationId || undefined, {
-    enabled: false,
-  });
-  const practitioner = usePractitioner(
-    context?.practitionerId || activeFollowUp?.practitionerId,
-  );
-  const practitionerName =
-    practitioner.data?.fullName ||
-    activeFollowUp?.practitionerName ||
-    "Psikolog Pendamping";
-
-  // Map care plan interventions from API into UI tasks
-  const carePlanTasks =
-    carePlan?.interventions && carePlan.interventions.length > 0
-      ? carePlan.interventions.map((item, idx) => ({
-          id: `task-${idx + 1}`,
-          title: item.title,
-          frequency: item.description,
-          completed: idx === 0,
-        }))
-      : undefined;
-
-  // View state: 'care-plan' (Screen 48), 'picker' (Screen 49), 'confirmed' (Screen 50), 'recommendation' (Screen 51)
+  const activeFollowUp = selectFollowUp(followUps.data, consultationId, isRescheduleMode);
+  const sessionFollowUp = followUpForSession(followUps.data, consultationId, isRescheduleMode);
+  useExpiryRefresh(sessionFollowUp?.status === "BOOKED" ? sessionFollowUp.holdExpiresAt : undefined);
+  const displayedFollowUp = activeFollowUp ?? sessionFollowUp;
+  const dates = calendarDays(activeFollowUp);
+  const [chosenDate, setSelectedSlotDateIso] = useState("");
+  const selectedSlotDateIso = dates.includes(chosenDate) ? chosenDate : dates[0] ?? "";
   const [currentStep, setCurrentStep] = useState<FollowUpStep>(() =>
     resolveFollowUpStep(routeView, initialStep),
   );
+  const followUpSlotsQuery = useFollowUpSlots(
+    focused && currentStep === "picker" && selectedSlotDateIso ? activeFollowUp?.id : undefined,
+    selectedSlotDateIso,
+    isRescheduleMode ? activeFollowUp?.practitionerId : undefined,
+  );
+  const practitioner = usePractitioner(displayedFollowUp?.practitionerId);
+  const practitionerName =
+    practitioner.data?.fullName ||
+    displayedFollowUp?.practitionerName ||
+    "Praktisi";
 
   useEffect(() => {
     setCurrentStep(resolveFollowUpStep(routeView, initialStep));
-  }, [routeView, initialStep]);
+    setSelectedSlotDateIso("");
+  }, [routeView, initialStep, consultationId, isRescheduleMode]);
 
-  const [confirmedSchedule, setConfirmedSchedule] = useState({
-    date: routeDate || "Menunggu Jadwal",
-    time: routeTime || "-",
-  });
+  const scheduledDate = displayedFollowUp?.status === "CONFIRMED" && displayedFollowUp.scheduledAt &&
+    displayedFollowUp.consultationId && displayedFollowUp.consultationId !== displayedFollowUp.originConsultationId
+    ? new Date(displayedFollowUp.scheduledAt)
+    : undefined;
+  const scheduledLabel = scheduledDate && !Number.isNaN(scheduledDate.getTime())
+    ? scheduledDate.toLocaleString("id-ID")
+    : undefined;
+  const confirmedScheduleLabel = scheduledLabel;
+  const visibleStep = confirmedScheduleLabel && (!isRescheduleMode || currentStep === "confirmed")
+    ? "confirmed"
+    : currentStep === "confirmed" ? "recommendation" : currentStep;
+  const durationLabel = activeFollowUp?.durationMinutes
+    ? `${activeFollowUp.durationMinutes} menit`
+    : "—";
 
-  const [showCrisisHelp, setShowCrisisHelp] = useState(false);
+  const bookingLock = React.useRef(false);
   const [isBooking, setIsBooking] = useState(false);
 
   const handleBackToResults = () => {
@@ -128,33 +108,30 @@ export default function FollowUpsScreen() {
       router.back();
       return;
     }
-    router.push({
+    if (isRescheduleMode) {
+      router.replace({
+        pathname: ROUTES.PATIENT.HISTORY,
+        params: { step: "upcoming" },
+      } as any);
+      return;
+    }
+    router.replace({
       pathname: ROUTES.PATIENT.SESSION_SUMMARY,
       params: {
-        consultationId: targetConsultationId,
+        consultationId: activeFollowUp?.originConsultationId || consultationId,
         step: "result",
-        ...(isGuest ? { guest: "true" } : {}),
       },
     } as any);
   };
 
   const handleProceedToCheckout = async (
-    selectedDate: string,
-    selectedTime: string,
+    _selectedDate: string,
+    _selectedTime: string,
     isoDate?: string,
   ) => {
-    if (isBooking) return;
+    if (!focused || bookingLock.current || followUpSlotsQuery.isError || followUps.isError) return;
     haptics.selection();
-    if (isGuest) {
-      setConfirmedSchedule({
-        date: selectedDate,
-        time: `${selectedTime} WIB`,
-      });
-      setCurrentStep("confirmed");
-      return;
-    }
-
-    if (!activeFollowUp?.id && !(isRescheduleMode && targetConsultationId)) {
+    if (!activeFollowUp || selectFollowUp(followUps.data, consultationId, isRescheduleMode)?.id !== activeFollowUp.id) {
       Alert.alert(
         "Rekomendasi Belum Tersedia",
         "Belum ada sesi tindak lanjut yang disiapkan oleh praktisi untuk dijadwalkan.",
@@ -162,26 +139,21 @@ export default function FollowUpsScreen() {
       return;
     }
 
+    bookingLock.current = true;
     setIsBooking(true);
     try {
-      const normalizedTime = selectedTime
-        .replace(/WIB|WITA|WIT/gi, "")
-        .trim()
-        .replace(".", ":");
-      const baseDate =
-        isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
-          ? isoDate
-          : /^\d{4}-\d{2}-\d{2}/.test(selectedDate)
-            ? selectedDate.slice(0, 10)
-            : new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      const slotIso = isoDate && isoDate.includes("T")
-        ? isoDate
-        : selectedDate.includes("T")
-          ? selectedDate
-          : `${baseDate}T${normalizedTime}:00+07:00`;
-      if (isRescheduleMode && targetConsultationId) {
+      const selectedSlot = followUpSlotsQuery.data?.find(
+        slot => slot.isAvailable && slot.startTime === isoDate && slot.date === selectedSlotDateIso,
+      );
+      if (!selectedSlot || !fitsWindow(selectedSlot, activeFollowUp, selectedSlotDateIso)) {
+        void followUpSlotsQuery.refetch();
+        Alert.alert("Pilih ulang jadwal", "Waktu yang dipilih sudah tidak tersedia.");
+        return;
+      }
+      const slotIso = selectedSlot.startTime;
+      if (isRescheduleMode && activeFollowUp.consultationId) {
         await rescheduleMutation.mutateAsync({
-          consultationId: targetConsultationId,
+          consultationId: activeFollowUp.consultationId,
           dto: {
             action: "RESCHEDULE",
             newStartTime: new Date(slotIso).toISOString(),
@@ -189,27 +161,128 @@ export default function FollowUpsScreen() {
           },
         });
       } else if (activeFollowUp?.id) {
-        await followUpService.bookFollowUpSlot(activeFollowUp.id, slotIso);
-        await refetchFollowUps();
+        const booking = await followUpService.bookFollowUpSlot(activeFollowUp.id, slotIso);
+        void refetchFollowUps();
+        if (!validHold(booking, activeFollowUp)) {
+          Alert.alert("Pesanan belum tersedia", "Periksa status sesi lanjutan di riwayat sebelum membayar.");
+          router.replace(ROUTES.PATIENT.HISTORY);
+          return;
+        }
+        router.replace({
+          pathname: ROUTES.PATIENT.CHECKOUT,
+          params: {
+            consultationId: booking.consultationId,
+            followUpOrderId: booking.billingOrderId,
+            holdExpiresAt: booking.holdExpiresAt,
+          },
+        });
+        return;
+      }
+      const refreshed = await refetchFollowUps();
+      const confirmed = refreshed.data?.find(item => item.id === activeFollowUp.id);
+      if (refreshed.isError || confirmed?.consultationId !== activeFollowUp.consultationId || confirmed?.status !== "CONFIRMED" ||
+          !confirmed.scheduledAt || Date.parse(confirmed.scheduledAt) !== Date.parse(slotIso)) {
+        Alert.alert("Jadwal belum terkonfirmasi", "Periksa kembali jadwal melalui riwayat.");
+        router.replace(ROUTES.PATIENT.HISTORY);
+        return;
       }
       haptics.success();
-      setConfirmedSchedule({
-        date: selectedDate,
-        time: `${selectedTime} WIB`,
-      });
       setCurrentStep("confirmed");
     } catch (err: unknown) {
+      // A timeout can happen after Core commits the booking. Resolve it before offering another slot.
+      const latest = await refetchFollowUps();
+      const saved = latest.data?.find(item => item.id === activeFollowUp.id &&
+        item.originConsultationId === activeFollowUp.originConsultationId);
+      if (latest.isError || !saved) {
+        Alert.alert("Status jadwal belum pasti", "Periksa Jadwal Mendatang sebelum memesan lagi.");
+        router.replace({ pathname: ROUTES.PATIENT.HISTORY, params: { step: "upcoming" } });
+        return;
+      }
+      if (saved.status === "BOOKED" || saved.status === "CONFIRMED") {
+        if (isRescheduleMode && saved.status === "CONFIRMED" &&
+            (!saved.scheduledAt || !isoDate || Date.parse(saved.scheduledAt) !== Date.parse(isoDate))) {
+          Alert.alert("Perubahan belum terkonfirmasi", "Periksa waktu sesi di Jadwal Mendatang.");
+        }
+        router.replace({ pathname: ROUTES.PATIENT.HISTORY, params: { step: "upcoming" } });
+        return;
+      }
+      if (saved.status === "ISSUED") void followUpSlotsQuery.refetch();
       haptics.error();
       Alert.alert(
-        "Gagal Memesan Jadwal",
-        err instanceof ApiError
-          ? err.message
-          : "Tidak dapat mengunci jadwal sesi lanjutan saat ini.",
+        "Jadwal belum dipesan",
+        actionErrorMessage(err, "Periksa ketersediaan waktu sebelum mencoba kembali."),
       );
     } finally {
+      bookingLock.current = false;
       setIsBooking(false);
     }
   };
+
+  const handleBackToHistory = () => safeNavigateBack(router, ROUTES.PATIENT.HISTORY);
+  if (followUps.isLoading) {
+    return <LoadingState label="Memuat rekomendasi" fullScreen onBack={handleBackToHistory} />;
+  }
+  if (followUps.isError) {
+    return (
+      <ErrorState
+        label="Rekomendasi belum bisa dimuat"
+        onRetry={() => void refetchFollowUps()}
+        fullScreen
+        onBack={handleBackToHistory}
+      />
+    );
+  }
+  if (sessionRecommendations(followUps.data, consultationId, isRescheduleMode).length > 1) {
+    return <ErrorState fullScreen onBack={handleBackToResults}
+      label="Ada beberapa rekomendasi untuk sesi ini. Periksa kembali."
+      onRetry={() => void refetchFollowUps()} />;
+  }
+  if (sessionFollowUp?.requiresAdminReview) {
+    return <EmptyState fullScreen onBack={handleBackToResults}
+      label={followUpLabel(sessionFollowUp)}
+      description="Jadwal belum dapat diubah atau dibayar selama peninjauan."
+      actionLabel="Periksa status" onAction={() => void refetchFollowUps()} />;
+  }
+  if (!isRescheduleMode && sessionFollowUp?.status === "BOOKED") {
+    const canPay = canPayFollowUp(sessionFollowUp);
+    return (
+      <EmptyState
+        fullScreen
+        onBack={handleBackToResults}
+        label={followUpLabel(sessionFollowUp)}
+        description={canPay
+          ? "Slot ditahan sementara. Jadwal dikonfirmasi setelah pembayaran berhasil."
+          : "Jika slot sudah dilepas, pilihan jadwal baru akan muncul di sini."}
+        actionLabel={canPay ? "Lanjutkan pembayaran" : "Periksa status"}
+        onAction={() => {
+          if (canPayFollowUp(sessionFollowUp) && sessionFollowUp.consultationId) {
+            router.push({
+              pathname: ROUTES.PATIENT.CHECKOUT,
+              params: {
+                consultationId: sessionFollowUp.consultationId,
+                followUp: "true",
+                holdExpiresAt: sessionFollowUp.holdExpiresAt ?? undefined,
+              },
+            });
+          } else {
+            void refetchFollowUps();
+          }
+        }}
+      />
+    );
+  }
+  if ((!activeFollowUp || !dates.length) && visibleStep !== "confirmed") {
+    return (
+      <EmptyState
+        label={isRescheduleMode ? "Jadwal belum bisa diubah" : followUpLabel(sessionFollowUp)}
+        description="Belum ada rekomendasi yang bisa dijadwalkan untuk sesi ini."
+        actionLabel="Periksa status"
+        onAction={() => void refetchFollowUps()}
+        fullScreen
+        onBack={handleBackToHistory}
+      />
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -217,30 +290,19 @@ export default function FollowUpsScreen() {
         edges={[]}
         className="flex-1 max-w-[640px] md:max-w-[720px] self-center w-full"
       >
-        {/* Screen 48: Rencana Perawatan */}
-        {currentStep === "care-plan" && (
-          <CarePlanDetailView
-            practitionerName={practitionerName}
-            validUntil={
-              carePlan?.targetReviewDate
-                ? new Date(carePlan.targetReviewDate).toLocaleDateString("id-ID")
-                : "-"
-            }
-            tasks={carePlanTasks ?? []}
-            reminderSchedule={carePlan?.notes || activeFollowUp?.reason || ""}
-            onSelectSchedule={() => setCurrentStep("picker")}
-            onBackToResults={handleBackToResults}
-            onOpenCrisisHelp={() => setShowCrisisHelp(true)}
-          />
-        )}
-
         {/* Screen 49: Pilih Jadwal Lanjutan */}
-        {currentStep === "picker" && (
+        {visibleStep === "picker" && activeFollowUp && (
           <FollowUpSchedulePickerView
             practitionerName={practitionerName}
-            sessionDuration="50 menit"
-            availableSlots={!isGuest ? (followUpSlotsQuery.data ?? []) : undefined}
-            isLoadingSlots={!isGuest && followUpSlotsQuery.isLoading}
+            sessionDuration={durationLabel}
+            key={activeFollowUp.id}
+            dates={dates}
+            selectedDate={selectedSlotDateIso}
+            rescheduling={isRescheduleMode}
+            onRetrySlots={followUpSlotsQuery.isError ? () => void followUpSlotsQuery.refetch() : undefined}
+            availableSlots={followUpSlotsQuery.data?.filter(slot => fitsWindow(slot, activeFollowUp, selectedSlotDateIso)) ?? []}
+            isLoadingSlots={followUpSlotsQuery.isLoading}
+            isBooking={isBooking}
             onDateChange={setSelectedSlotDateIso}
             onProceedToCheckout={handleProceedToCheckout}
             onDismiss={handleBackToResults}
@@ -248,19 +310,16 @@ export default function FollowUpsScreen() {
         )}
 
         {/* Screen 50: Jadwal Lanjutan Terkonfirmasi */}
-        {currentStep === "confirmed" && (
+        {visibleStep === "confirmed" && (
           <FollowUpConfirmedView
             practitionerName={practitionerName}
-            scheduledTime={`${confirmedSchedule.date} · ${confirmedSchedule.time}`}
-            consultationFormat="Konsultasi Chat"
-            totalPaid="-"
-            rescheduleDeadline="2 jam"
+            scheduledTime={confirmedScheduleLabel}
             onAddToCalendar={() => {
               haptics.success();
-              const scheduleLabel = `${confirmedSchedule.date} · ${confirmedSchedule.time}`;
+              const scheduleLabel = confirmedScheduleLabel;
               Alert.alert(
                 "Pengingat Jadwal",
-                `Jadwal konsultasi lanjutan dengan ${practitionerName} (${scheduleLabel}) siap dicatat ke kalender perangkat Anda.`,
+                `Bagikan jadwal konsultasi dengan ${practitionerName} (${scheduleLabel}).`,
                 [
                   {
                     text: "Bagikan / Simpan",
@@ -268,7 +327,7 @@ export default function FollowUpsScreen() {
                       void Share.share({
                         title: "Jadwal Konsultasi Seraphany",
                         message: `Konsultasi Lanjutan Seraphany\nPraktisi: ${practitionerName}\nJadwal: ${scheduleLabel}`,
-                      }).catch(() => {});
+                      }).catch(() => Alert.alert("Jadwal belum dapat dibagikan."));
                     },
                   },
                   { text: "Tutup", style: "cancel" },
@@ -277,37 +336,23 @@ export default function FollowUpsScreen() {
             }}
             onViewMySchedule={() => {
               haptics.selection();
-              router.push(ROUTES.PATIENT.HISTORY as any);
+              router.dismissTo({ pathname: ROUTES.PATIENT.HISTORY, params: { step: "upcoming" } });
             }}
             onBackToHome={() => {
               haptics.selection();
-              safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD);
+              router.dismissTo(ROUTES.PATIENT.DASHBOARD);
             }}
           />
         )}
 
         {/* Screen 51: Detail Rekomendasi Sesi Lanjutan */}
-        {currentStep === "recommendation" && (
+        {visibleStep === "recommendation" && (
           <FollowUpRecommendationView
             practitionerName={practitionerName}
-            sessionDate={
-              activeFollowUp?.scheduledDate
-                ? new Date(activeFollowUp.scheduledDate).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })
-                : "-"
-            }
-            clinicalReason={
-              activeFollowUp?.reason ||
-              "Direkomendasikan untuk evaluasi perkembangan sesi."
-            }
-            durationLabel="50 menit"
-            formatLabel="Chat / Video"
+            durationLabel={durationLabel}
             validUntil={
-              carePlan?.targetReviewDate
-                ? new Date(carePlan.targetReviewDate).toLocaleDateString("id-ID")
+              activeFollowUp?.validUntil
+                ? new Date(activeFollowUp.validUntil).toLocaleDateString("id-ID")
                 : "-"
             }
             estimatedFee="Dihitung saat checkout"
@@ -316,11 +361,6 @@ export default function FollowUpsScreen() {
           />
         )}
 
-        {/* Emergency Crisis Help Modal */}
-        <CrisisHelpModal
-          isOpen={showCrisisHelp}
-          onClose={() => setShowCrisisHelp(false)}
-        />
       </SafeAreaView>
     </SafeAreaView>
   );

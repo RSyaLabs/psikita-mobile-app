@@ -2,14 +2,9 @@
 import React from "react";
 import { createModal } from "@gluestack-ui/core/modal/creator";
 import { Pressable, View, ScrollView, StyleSheet } from "react-native";
+import { X } from "lucide-react-native";
 import { BlurView } from "expo-blur";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  ZoomIn,
-  ZoomOut,
-  Easing,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
 import { tva } from "@gluestack-ui/utils/nativewind-utils";
 import {
   withStyleContext,
@@ -228,15 +223,19 @@ const ModalFooter = React.forwardRef<
 const ModalCloseButton = React.forwardRef<
   React.ComponentRef<typeof UIModal.CloseButton>,
   IModalCloseButtonProps
->(function ModalCloseButton({ className, ...props }, ref) {
+>(function ModalCloseButton({ className, children, accessibilityLabel, ...props }, ref) {
   return (
     <UIModal.CloseButton
       ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? "Tutup"}
       {...props}
       className={modalCloseButtonStyle({
         class: className,
       })}
-    />
+    >
+      {children ?? <X size={18} color="#6E667A" />}
+    </UIModal.CloseButton>
   );
 });
 

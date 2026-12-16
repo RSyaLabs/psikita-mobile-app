@@ -1,3 +1,4 @@
+import { auditOperations } from "./api-operation-audit";
 import fs from "fs";
 import path from "path";
 import { ROUTES } from "../src/constants/routes";
@@ -9,7 +10,6 @@ const root = path.resolve(__dirname, "..");
 const openapiPath = process.env.OPENAPI_PATH
   ? path.resolve(root, process.env.OPENAPI_PATH)
   : path.resolve(root, "../staging-openapi.json");
-const apiDir = path.join(root, "src/api");
 const appDir = path.join(root, "app");
 
 console.log("=================================================");
@@ -24,56 +24,16 @@ if (!fs.existsSync(openapiPath)) {
   process.exit(1);
 }
 
-const document = JSON.parse(fs.readFileSync(openapiPath, "utf8")) as {
-  paths?: Record<string, unknown>;
-};
-const documentedPaths = new Set(Object.keys(document.paths ?? {}));
-const apiFindings: string[] = [];
-
-function normalizeEndpoint(endpoint: string): string {
-  return endpoint
-    .replace(/\$\{[^}]+\}/g, "{param}")
-    .replace(/\?.*$/, "")
-    .replace(/\/+/g, "/");
-}
-
-function pathMatches(endpoint: string): boolean {
-  const normalized = normalizeEndpoint(endpoint);
-  if (documentedPaths.has(normalized)) return true;
-  return [...documentedPaths].some((documented) => {
-    const actualSegments = normalized.split("/");
-    const documentedSegments = documented.split("/");
-    return (
-      actualSegments.length === documentedSegments.length &&
-      actualSegments.every(
-        (segment, index) =>
-          documentedSegments[index].startsWith("{") ||
-          segment === documentedSegments[index],
-      )
-    );
-  });
-}
-
-for (const fileName of fs.readdirSync(apiDir)) {
-  if (!fileName.endsWith(".ts") || fileName === "client.ts") continue;
-  const filePath = path.join(apiDir, fileName);
-  const source = fs.readFileSync(filePath, "utf8");
-  const callPattern = /apiRequest(?:<[^>]*>)?\s*\(\s*(["'`])([^"'`]+)\1/g;
-  for (const match of source.matchAll(callPattern)) {
-    const endpoint = match[2];
-    if (!endpoint.startsWith("/")) continue;
-    if (!pathMatches(endpoint)) {
-      apiFindings.push(`${fileName}: undocumented endpoint ${endpoint}`);
-    }
-  }
-}
+const document = JSON.parse(fs.readFileSync(openapiPath, "utf8"));
+const { calls, operations, findings: apiFindings } = auditOperations(root, document.paths);
+console.log(`Checked ${calls} API calls using ${operations.size} distinct operations.`);
 
 if (apiFindings.length > 0) {
   console.error("❌ API Contract audit failed:");
   apiFindings.forEach((finding) => console.error(`  - ${finding}`));
 } else {
   console.log(
-    `✅ API Contract audit passed: ${documentedPaths.size} documented paths checked against services.`,
+    `✅ API Contract audit passed: ${Object.keys(document.paths).length} paths in reference contract.`,
   );
 }
 

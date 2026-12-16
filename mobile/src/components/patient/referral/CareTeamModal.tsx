@@ -1,4 +1,5 @@
 import React from "react";
+import { Alert, Linking } from "react-native";
 import { Headphones, X, Phone } from "lucide-react-native";
 import {
   Modal,
@@ -40,7 +41,7 @@ export function CareTeamModal({ isOpen, onClose }: CareTeamModalProps) {
           <HStack space="xs" className="items-center justify-between w-full">
             <HStack space="xs" className="items-center">
               <Box className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
-                <Headphones size={18} className="text-primary" />
+                <Headphones size={18} color="#4A3B6B" />
               </Box>
               <Heading size="sm" bold className="text-foreground">
                 Care Team Pendamping RS
@@ -48,9 +49,11 @@ export function CareTeamModal({ isOpen, onClose }: CareTeamModalProps) {
             </HStack>
             <Pressable
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
               className="p-1 rounded-full active:bg-muted"
             >
-              <X size={18} className="text-muted-foreground" />
+              <X size={18} color="#6E667A" />
             </Pressable>
           </HStack>
         </ModalHeader>
@@ -64,14 +67,24 @@ export function CareTeamModal({ isOpen, onClose }: CareTeamModalProps) {
 
             <Box className="bg-muted p-3.5 rounded-2xl border border-border">
               <HStack space="sm" className="items-center mb-1">
-                <Phone size={16} className="text-secondary" />
+                <Phone size={16} color="#75618E" />
                 <Text size="sm" bold className="text-foreground">
                   Pusat Bantuan Care Team
                 </Text>
               </HStack>
-              <Text size="sm" className="text-muted-foreground pl-6">
-                Hubungi tim melalui email support@seraphany.id
-              </Text>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  Linking.openURL("mailto:support@seraphany.id").catch(() => {
+                    Alert.alert("Email Care Team", "Hubungi kami melalui support@seraphany.id");
+                  });
+                }}
+                className="pl-6 py-0.5 active:opacity-70"
+              >
+                <Text size="sm" className="text-primary underline">
+                  Hubungi tim melalui email support@seraphany.id
+                </Text>
+              </Pressable>
             </Box>
 
             <Button

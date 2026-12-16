@@ -7,12 +7,16 @@ export interface SessionCompletedViewProps {
   onBackToHome: () => void;
   onViewResult?: () => void;
   isResultReady?: boolean;
+  unavailable?: boolean;
+  onRetry?: () => void;
 }
 
 export function SessionCompletedView({
   onBackToHome,
   onViewResult,
   isResultReady = false,
+  unavailable = false,
+  onRetry,
 }: SessionCompletedViewProps) {
   return (
     <Box className="flex-1 bg-background px-6 py-6 justify-between max-w-[640px] md:max-w-[720px] self-center w-full">
@@ -26,7 +30,9 @@ export function SessionCompletedView({
             Sesi selesai
           </Heading>
           <Text className="text-[15px] text-muted-foreground text-center leading-relaxed">
-            Psikolog sedang menyusun hasil dan sarannya untukmu.
+            {isResultReady ? "Hasil konsultasimu sudah tersedia." : unavailable
+              ? "Hasil belum bisa dimuat. Coba lagi atau buka riwayat sesi."
+              : "Praktisi sedang menyusun hasil dan sarannya untukmu."}
           </Text>
         </VStack>
 
@@ -51,7 +57,7 @@ export function SessionCompletedView({
               <Box className="w-2.5 h-2.5 rounded-full bg-primary" />
             </Box>
             <Text className="text-[15px] font-bold text-foreground">
-              Hasil sedang disusun
+              {isResultReady ? "Hasil sudah disusun" : unavailable ? "Hasil belum bisa dimuat" : "Hasil sedang disusun"}
             </Text>
           </HStack>
 
@@ -84,13 +90,18 @@ export function SessionCompletedView({
         {/* Dashed Information Box */}
         <Box className="border border-dashed border-[#75618E] rounded-2xl p-4 bg-muted/40">
           <Text className="text-sm text-foreground leading-relaxed">
-            Kami kabari saat hasil siap. Isinya: ringkasan, saran, dan rencana perawatan jika ada.
+            {isResultReady ? "Buka hasil untuk membaca saran praktisi." : "Kamu juga bisa membuka hasil konsultasi lewat riwayat sesi."}
           </Text>
         </Box>
       </VStack>
 
       {/* Bottom CTAs */}
       <VStack space="sm" className="w-full pb-4">
+        {unavailable && onRetry && (
+          <Button variant="outline" onPress={onRetry}>
+            <ButtonText>Coba lagi</ButtonText>
+          </Button>
+        )}
         {onViewResult && (
           <Button
             size="lg"

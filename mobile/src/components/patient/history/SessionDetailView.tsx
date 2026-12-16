@@ -1,19 +1,6 @@
 import React from "react";
-import { ArrowLeft, User, FileText, Calendar, AlertCircle } from "lucide-react-native";
-import {
-  Box,
-  Text,
-  Heading,
-  Card,
-  Badge,
-  BadgeText,
-  VStack,
-  HStack,
-  Pressable,
-  Button,
-  ButtonText,
-  ScrollView,
-} from "@/components/ui";
+import { ArrowLeft, User } from "lucide-react-native";
+import { Box, Text, Card, Badge, BadgeText, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 import type { SessionItem } from "./SessionListView";
 
@@ -120,9 +107,11 @@ export function SessionDetailView({
             <BadgeText className="text-foreground text-sm font-bold">
               {currentSession.resultAvailable
                 ? "Hasil tersedia"
-                : currentSession.status === "ACTIVE"
-                  ? "Sedang berlangsung"
-                  : "Menunggu sesi"}
+                : currentSession.status === "FINISHED"
+                  ? "Hasil sedang disiapkan"
+                  : currentSession.status === "ACTIVE"
+                    ? "Sedang berlangsung"
+                    : "Menunggu sesi"}
             </BadgeText>
           </Badge>
         </Box>
@@ -141,30 +130,31 @@ export function SessionDetailView({
 
         <HStack space="sm" className="items-center justify-between p-4 border-t border-dashed border-border">
           <Text size="sm" className="text-muted-foreground text-sm">
-            Durasi
+            Durasi paket
           </Text>
           <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-            50 menit
+            {currentSession.durationMinutes ? `${currentSession.durationMinutes} menit` : "—"}
           </Text>
         </HStack>
 
-        <HStack space="sm" className="items-center justify-between p-4 border-t border-dashed border-border">
-          <Text size="sm" className="text-muted-foreground text-sm">
-            Format
-          </Text>
-          <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-            {currentSession.format || "Chat"}
-          </Text>
-        </HStack>
+        {currentSession.elapsedSeconds != null && (
+          <HStack className="items-center justify-between p-4 border-t border-dashed border-border">
+            <Text size="sm" className="text-muted-foreground">Durasi aktual</Text>
+            <Text size="md" bold>
+              {currentSession.elapsedSeconds >= 60
+                ? Math.floor(currentSession.elapsedSeconds / 60) + " menit "
+                : ""}
+              {currentSession.elapsedSeconds % 60} detik
+            </Text>
+          </HStack>
+        )}
 
-        <HStack space="sm" className="items-center justify-between p-4 border-t border-dashed border-border">
-          <Text size="sm" className="text-muted-foreground text-sm">
-            Total dibayar
-          </Text>
-          <Text size="md" bold className="text-foreground font-semibold text-[15px]">
-            -
-          </Text>
-        </HStack>
+        {currentSession.format && (
+          <HStack space="sm" className="items-center justify-between p-4 border-t border-dashed border-border">
+            <Text size="sm" className="text-muted-foreground text-sm">Format</Text>
+            <Text size="md" bold>{currentSession.format}</Text>
+          </HStack>
+        )}
       </Card>
 
       {/* Action Buttons */}
@@ -177,22 +167,26 @@ export function SessionDetailView({
           className="h-[52px] w-full rounded-xl bg-foreground border-[1.5px] border-foreground items-center justify-center"
         >
           <ButtonText className="text-background text-base font-semibold">
-            Lihat Hasil & Rencana Perawatan
+            {currentSession.status === "FINISHED" && !currentSession.resultAvailable
+              ? "Lihat status hasil"
+              : "Lihat hasil konsultasi"}
           </ButtonText>
         </Button>
 
         {/* Secondary Action Button */}
-        <Button
-          testID="btn-jadwalkan-lanjutan"
-          variant="outline"
-          size="lg"
-          onPress={onScheduleFollowUp}
-          className="h-[52px] w-full rounded-xl border-[1.5px] border-foreground items-center justify-center bg-card"
-        >
-          <ButtonText className="text-foreground text-base font-semibold">
-            Jadwalkan Sesi Lanjutan
-          </ButtonText>
-        </Button>
+        {currentSession.followUpAvailable && (
+          <Button
+            testID="btn-jadwalkan-lanjutan"
+            variant="outline"
+            size="lg"
+            onPress={onScheduleFollowUp}
+            className="h-[52px] w-full rounded-xl border-[1.5px] border-foreground items-center justify-center bg-card"
+          >
+            <ButtonText className="text-foreground text-base font-semibold">
+              Jadwalkan Sesi Lanjutan
+            </ButtonText>
+          </Button>
+        )}
 
         {/* Problem / Refund Link */}
         <Pressable
@@ -208,12 +202,11 @@ export function SessionDetailView({
         </Pressable>
       </VStack>
 
-      {/* Clinical Notice (Wireframe RW2) */}
-      <Box className="border-[1.5px] border-dashed border-muted-foreground/60 rounded-xl p-4 bg-card/60">
-        <Text size="sm" className="text-muted-foreground text-sm leading-relaxed">
-          Tidak ada tombol cari ulang: sesi lanjutan memakai psikolog yang sama.
+      {currentSession.followUpAvailable && (
+        <Text size="sm" className="text-muted-foreground">
+          Sesi lanjutan dijadwalkan dengan praktisi yang sama.
         </Text>
-      </Box>
+      )}
     </ScrollView>
   );
 }

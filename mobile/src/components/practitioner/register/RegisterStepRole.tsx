@@ -1,20 +1,11 @@
-import React from "react";
 import type { PractitionerType } from "@/constants/enums";
-import {
-  Brain,
-  Stethoscope,
-  CheckCircle2,
-  ArrowRight,
-  ShieldCheck,
-  Lock,
-} from "lucide-react-native";
+import { ArrowRight, ShieldCheck, Lock } from "lucide-react-native";
 import {
   Box,
   VStack,
   HStack,
   Heading,
   Text,
-  Pressable,
   Button,
   ButtonText,
   ButtonIcon,
@@ -25,6 +16,9 @@ import {
   FormControlLabelText,
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
+import { PractitionerRoleSelector } from "./PractitionerRoleSelector";
+import { PractitionerBackground } from "./PractitionerBackground";
+import { SpecialtyPicker } from "./SpecialtyPicker";
 
 export interface RegisterStepRoleProps {
   practitionerType: PractitionerType;
@@ -33,8 +27,10 @@ export interface RegisterStepRoleProps {
   onChangeFullName: (val: string) => void;
   nik: string;
   onChangeNik: (val: string) => void;
-  phone: string;
-  onChangePhone: (val: string) => void;
+  degree: string;
+  onChangeDegree: (value: string) => void;
+  graduationYear: string;
+  onChangeGraduationYear: (value: string) => void;
   almamater: string;
   onChangeAlmamater: (val: string) => void;
   selectedSpecialty: string;
@@ -54,14 +50,6 @@ export interface RegisterStepRoleProps {
   onRefreshDidit?: () => void;
 }
 
-const SPECIALTIES = [
-  "Psikologi Klinis Dewasa",
-  "Anak & Remaja",
-  "Trauma & PTSD",
-  "Adiksi & Ketergantungan",
-  "Neuropsikiatri & Mood Disorder",
-];
-
 export function RegisterStepRole({
   practitionerType,
   onSelectType,
@@ -69,15 +57,14 @@ export function RegisterStepRole({
   onChangeFullName,
   nik,
   onChangeNik,
-  phone,
-  onChangePhone,
   almamater,
   onChangeAlmamater,
+  degree, onChangeDegree, graduationYear, onChangeGraduationYear,
   selectedSpecialty,
   onSelectSpecialty,
   birthDate = "",
   onChangeBirthDate,
-  gender = "FEMALE",
+  gender,
   onChangeGender,
   npwp = "",
   onChangeNpwp,
@@ -103,77 +90,10 @@ export function RegisterStepRole({
         </Text>
       </VStack>
 
-      {/* Segmented Role Selector */}
-      <HStack space="sm">
-        <Pressable
-          onPress={() => onSelectType("PSYCHOLOGIST")}
-          accessibilityRole="button"
-          accessibilityLabel="Pilih jenis Psikolog Klinis"
-          className={`flex-1 p-3.5 rounded-2xl border ${
-            practitionerType === "PSYCHOLOGIST"
-              ? "bg-primary/10 border-primary"
-              : "bg-card border-border active:bg-muted/50"
-          }`}
-        >
-          <HStack space="xs" className="items-center justify-between mb-1">
-            <Brain
-              size={20}
-              color={practitionerType === "PSYCHOLOGIST" ? "#4A3B6B" : "#75618E"}
-            />
-            {practitionerType === "PSYCHOLOGIST" && (
-              <CheckCircle2 size={16} color="#4A3B6B" />
-            )}
-          </HStack>
-          <Text
-            size="sm"
-            className={`font-bold ${
-              practitionerType === "PSYCHOLOGIST"
-                ? "text-primary"
-                : "text-foreground"
-            }`}
-          >
-            Psikolog Klinis
-          </Text>
-          <Text size="sm" className="text-muted-foreground font-medium text-sm mt-0.5">
-            Konseling, tes psikologi & psikoterapi
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => onSelectType("PSYCHIATRIST")}
-          accessibilityRole="button"
-          accessibilityLabel="Pilih jenis Psikiater"
-          className={`flex-1 p-3.5 rounded-2xl border ${
-            practitionerType === "PSYCHIATRIST"
-              ? "bg-primary/10 border-primary"
-              : "bg-card border-border active:bg-muted/50"
-          }`}
-        >
-          <HStack space="xs" className="items-center justify-between mb-1">
-            <Stethoscope
-              size={20}
-              color={practitionerType === "PSYCHIATRIST" ? "#4A3B6B" : "#4B4656"}
-            />
-            {practitionerType === "PSYCHIATRIST" && (
-              <CheckCircle2 size={16} color="#4A3B6B" />
-            )}
-          </HStack>
-          <Text
-            size="sm"
-            className={`font-bold ${
-              practitionerType === "PSYCHIATRIST"
-                ? "text-primary"
-                : "text-foreground"
-            }`}
-          >
-            Psikiater (Sp.KJ)
-          </Text>
-          <Text size="sm" className="text-muted-foreground font-medium text-sm mt-0.5">
-            Diagnosa medis & wewenang resep obat
-          </Text>
-        </Pressable>
-      </HStack>
-
+      <PractitionerRoleSelector
+        practitionerType={practitionerType}
+        onSelectType={onSelectType}
+      />
       {/* Form Inputs */}
       <VStack
         space="md"
@@ -200,7 +120,7 @@ export function RegisterStepRole({
               <Button
                 size="sm"
                 onPress={onStartDidit}
-                disabled={isKycLaunching}
+                isDisabled={isKycLaunching}
                 className="flex-1 rounded-xl bg-primary h-10 items-center justify-center"
               >
                 <ButtonText className="text-primary-foreground font-semibold text-sm">
@@ -212,7 +132,7 @@ export function RegisterStepRole({
                   size="sm"
                   variant="outline"
                   onPress={onRefreshDidit}
-                  disabled={isKycRefreshing}
+                  isDisabled={isKycRefreshing}
                   className="rounded-xl border-border bg-background h-10 px-3 items-center justify-center"
                 >
                   <ButtonText className="text-foreground font-semibold text-sm">
@@ -247,9 +167,9 @@ export function RegisterStepRole({
 
         {/* NIK KTP (16 Digit) */}
         <FormControl>
-          <HStack space="xs" className="items-center justify-between mb-1">
-            <HStack space="xs" className="items-center">
-              <FormControlLabelText className="text-sm font-semibold text-foreground">
+          <HStack space="xs" className="items-center justify-between mb-1 gap-2">
+            <HStack space="xs" className="items-center flex-1 min-w-0">
+              <FormControlLabelText className="text-sm font-semibold text-foreground flex-shrink">
                 Nomor Induk Kependudukan (NIK)
               </FormControlLabelText>
               {isVerifiedDidit && <Lock size={14} color="#6B7280" />}
@@ -280,151 +200,24 @@ export function RegisterStepRole({
           </Input>
         </FormControl>
 
-        {/* No WhatsApp */}
-        <FormControl>
-          <FormControlLabel>
-            <FormControlLabelText className="text-sm font-semibold text-foreground">
-              No. WhatsApp Aktif
-            </FormControlLabelText>
-          </FormControlLabel>
-          <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
-            <InputField
-              placeholder="cth: 081234567890"
-              keyboardType="phone-pad"
-              value={phone}
-              onChangeText={onChangePhone}
-              className="text-sm text-foreground placeholder:text-muted-foreground"
-            />
-          </Input>
-        </FormControl>
-
-        {/* Almamater / Asosiasi */}
-        <FormControl>
-          <FormControlLabel>
-            <FormControlLabelText className="text-sm font-semibold text-foreground">
-              Almamater Pendidikan Profesi
-            </FormControlLabelText>
-          </FormControlLabel>
-          <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
-            <InputField
-              placeholder="cth: Fakultas Psikologi / Kedokteran UI"
-              value={almamater}
-              onChangeText={onChangeAlmamater}
-              className="text-sm text-foreground placeholder:text-muted-foreground"
-            />
-          </Input>
-        </FormControl>
-
-        {onChangeBirthDate && (
-          <FormControl>
-            <FormControlLabel>
-              <FormControlLabelText className="text-sm font-semibold text-foreground">
-                Tanggal Lahir (YYYY-MM-DD)
-              </FormControlLabelText>
-            </FormControlLabel>
-            <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
-              <InputField
-                placeholder="cth: 1990-05-14"
-                value={birthDate}
-                onChangeText={onChangeBirthDate}
-                className="text-sm text-foreground placeholder:text-muted-foreground"
-              />
-            </Input>
-          </FormControl>
-        )}
-
-        {onChangeGender && (
-          <VStack space="xs">
-            <Text size="sm" className="text-sm font-semibold text-foreground mb-1">
-              Jenis Kelamin
-            </Text>
-            <HStack space="sm">
-              {[
-                { val: "FEMALE" as const, label: "Perempuan" },
-                { val: "MALE" as const, label: "Laki-laki" },
-              ].map((g) => (
-                <Pressable
-                  key={g.val}
-                  onPress={() => {
-                    haptics.selection();
-                    onChangeGender(g.val);
-                  }}
-                  className={`flex-1 py-2.5 rounded-xl border items-center ${
-                    gender === g.val
-                      ? "bg-primary/10 border-primary"
-                      : "bg-card border-border"
-                  }`}
-                >
-                  <Text
-                    size="sm"
-                    className={
-                      gender === g.val
-                        ? "text-primary font-bold"
-                        : "text-foreground font-medium"
-                    }
-                  >
-                    {g.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </HStack>
-          </VStack>
-        )}
-
-        {onChangeNpwp && (
-          <FormControl>
-            <FormControlLabel>
-              <FormControlLabelText className="text-sm font-semibold text-foreground">
-                Nomor NPWP (15/16 Digit)
-              </FormControlLabelText>
-            </FormControlLabel>
-            <Input className="bg-background rounded-xl px-3.5 h-12 border-border">
-              <InputField
-                placeholder="cth: 092542943407000"
-                keyboardType="number-pad"
-                maxLength={16}
-                value={npwp}
-                onChangeText={onChangeNpwp}
-                className="text-sm text-foreground placeholder:text-muted-foreground"
-              />
-            </Input>
-          </FormControl>
-        )}
-
-        {/* Pilihan Spesialisasi Chips */}
-        <VStack space="xs">
-          <Text size="sm" className="text-sm font-semibold text-foreground mb-1">
-            Fokus Spesialisasi
-          </Text>
-          <HStack space="xs" className="flex-wrap gap-1.5">
-            {SPECIALTIES.map((spec) => {
-              const isSelected = selectedSpecialty === spec;
-              return (
-                <Pressable
-                  key={spec}
-                  onPress={() => {
-                    haptics.selection();
-                    onSelectSpecialty(spec);
-                  }}
-                  className={`px-3 py-1.5 rounded-full border ${
-                    isSelected
-                      ? "bg-primary border-primary"
-                      : "bg-muted/60 border-border active:bg-muted"
-                  }`}
-                >
-                  <Text
-                    size="sm"
-                    className={`text-sm font-semibold ${
-                      isSelected ? "text-primary-foreground font-bold" : "text-foreground font-medium"
-                    }`}
-                  >
-                    {spec}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </HStack>
-        </VStack>
+        <PractitionerBackground
+          almamater={almamater}
+          onChangeAlmamater={onChangeAlmamater}
+          degree={degree}
+          onChangeDegree={onChangeDegree}
+          graduationYear={graduationYear}
+          onChangeGraduationYear={onChangeGraduationYear}
+          birthDate={birthDate}
+          onChangeBirthDate={isVerifiedDidit ? undefined : onChangeBirthDate}
+          gender={gender}
+          onChangeGender={onChangeGender}
+          npwp={npwp}
+          onChangeNpwp={onChangeNpwp}
+        />
+        <SpecialtyPicker
+          selectedSpecialty={selectedSpecialty}
+          onSelectSpecialty={onSelectSpecialty}
+        />
       </VStack>
 
       {/* Next Button */}

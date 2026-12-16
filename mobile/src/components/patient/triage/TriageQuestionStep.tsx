@@ -170,7 +170,7 @@ export function TriageQuestionStep({
       <Card className="bg-card rounded-xl p-3 border border-border/80 flex-row items-center gap-2.5 mt-2">
         <ShieldCheck size={16} color="#4A3B6B" />
         <Text size="sm" className="text-muted-foreground flex-1 font-medium leading-relaxed">
-          Jawabanmu tersimpan di perangkat dan baru dikirim setelah kamu menekan Kirim di akhir.
+          Kamu bisa memeriksa jawaban sebelum mengirimnya. Jawabanmu tersimpan sementara saat keluar sebelum dikirim.
         </Text>
       </Card>
 

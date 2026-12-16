@@ -17,12 +17,10 @@ import { ArrowLeft, Check } from "lucide-react-native";
 
 export interface TaxProfileAgreementViewProps {
   initialNpwp?: string;
-  initialTaxStatus?: string;
   initialAgreed?: boolean;
   isSaving?: boolean;
   onSave: (data: {
     npwp: string;
-    taxStatus: string;
     agreed: boolean;
   }) => void;
   onOpenTerms?: () => void;
@@ -31,15 +29,13 @@ export interface TaxProfileAgreementViewProps {
 
 export function TaxProfileAgreementView({
   initialNpwp = "",
-  initialTaxStatus = "TK/0 - Tidak Kawin",
-  initialAgreed = true,
+  initialAgreed = false,
   isSaving = false,
   onSave,
   onOpenTerms,
   onBack,
 }: TaxProfileAgreementViewProps) {
   const [npwp, setNpwp] = useState(initialNpwp);
-  const [taxStatus, setTaxStatus] = useState(initialTaxStatus);
   const [agreed, setAgreed] = useState(initialAgreed);
 
   return (
@@ -92,21 +88,6 @@ export function TaxProfileAgreementView({
           </Input>
         </VStack>
 
-        {/* Input Status Pajak */}
-        <VStack space="xs" className="gap-1.5">
-          <Text size="sm" bold className="text-foreground">
-            Status pajak
-          </Text>
-          <Input className="h-[52px] rounded-xl border border-border bg-card px-4">
-            <InputField
-              placeholder="Contoh: WP Pribadi (PPh 21)"
-              value={taxStatus}
-              onChangeText={setTaxStatus}
-              className="text-foreground text-sm"
-            />
-          </Input>
-        </VStack>
-
         {/* Checkbox Persetujuan */}
         <HStack space="sm" className="items-start gap-3 pt-2">
           <Pressable
@@ -146,7 +127,7 @@ export function TaxProfileAgreementView({
         <Button
           isDisabled={isSaving}
           className="h-[52px] bg-foreground rounded-xl"
-          onPress={() => onSave({ npwp, taxStatus, agreed })}
+          onPress={() => onSave({ npwp, agreed })}
         >
           <ButtonText className="text-background font-semibold">
             {isSaving ? "Menyimpan..." : "Simpan"}

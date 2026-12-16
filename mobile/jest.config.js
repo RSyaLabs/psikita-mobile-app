@@ -10,6 +10,7 @@ module.exports = {
   testMatch: ["**/__tests__/**/*.test.[jt]s?(x)"],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   collectCoverageFrom: [
+    "app/**/*.tsx",
     "src/**/*.{ts,tsx}",
     "!src/**/*.d.ts",
     "!src/types/**/*",

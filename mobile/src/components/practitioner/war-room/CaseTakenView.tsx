@@ -26,7 +26,7 @@ export function CaseTakenView({
           <Text className="text-[32px] font-bold text-[#222222]">!</Text>
         </View>
         <Text className="text-[26px] font-bold text-[#222222] mt-1.5 text-center">
-          Kasus sudah diambil psikolog lain
+          Kasus sudah diambil praktisi lain
         </Text>
         <Text className="text-[15px] leading-relaxed text-[#555555] text-center">
           Server mencatat satu pengambil lebih dulu. Tidak ada tindakan yang perlu kamu lakukan.

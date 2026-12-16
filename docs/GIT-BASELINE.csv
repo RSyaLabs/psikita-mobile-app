@@ -1,0 +1,164 @@
+relative_to_mobile,before,phase_0_checkpoint
+../docs/API-CONTRACT-MATRIX.md,,??
+../docs/ARCHITECTURE.md,,??
+../docs/BACKEND-BLOCKERS.md,,??
+../docs/CODE-AUDIT.md,,??
+../docs/EXPO-E2E-REPORT.md,,??
+../docs/FILE-INVENTORY.csv,,??
+../docs/MASTER-PLAN.md,,??
+../docs/QA-VIDEO-REGRESSION.md,,??
+../docs/RELEASE-READINESS.md,,??
+../docs/TEST-AUDIT.md,,??
+../staging-openapi.json, M, M
+__tests__/01-seraphany-api-contracts.test.ts,, M
+__tests__/02-didit-kyc-sdk.test.ts,, M
+__tests__/03-seraphany-routes-parity.test.ts,, M
+__tests__/04-seraphany-clinical-domain.test.ts,, M
+__tests__/07-ssl-spki-pinning.test.ts,, M
+__tests__/08-duitku-checkout-and-billing.test.ts,, M
+__tests__/09-refund-case-lifecycle.test.ts,, M
+__tests__/10-practitioner-payout-bank.test.ts,, M
+__tests__/12-triage-intake-and-review-flow.test.ts, M, M
+__tests__/13-payment-and-invoice-flow.test.ts, M, M
+__tests__/14-consultation-chat-and-in-session-assessment.test.ts, M, M
+__tests__/15-follow-up-care-plan-and-schedule.test.ts, M, M
+__tests__/16-session-history-schedule-and-refund-flow.test.ts, M, M
+__tests__/18-self-screening-and-mood-tracking-flow.test.ts, M, M
+__tests__/19-notifications-and-help-center-flow.test.ts,, M
+__tests__/20-patient-account-and-security-flow.test.ts, M, M
+__tests__/23-practitioner-diagnosis-and-care-plan-flow.test.ts, M, M
+__tests__/26-linear-contracts-and-realtime-chat.test.ts, M, M
+__tests__/27-staging-qa-fixes.test.ts,, M
+__tests__/28-practitioner-state-ux-fixes.test.tsx, M, M
+__tests__/29-diagnosis-publication-retry.test.tsx,??,??
+__tests__/30-session-note-recovery.test.ts,??,??
+__tests__/31-matching-allocation.test.ts,??,??
+__tests__/32-follow-up.test.ts,,??
+__tests__/unit/clinicalNote.test.ts,,??
+__tests__/unit/publication.test.ts,,??
+app/(auth)/forgot-password.tsx, M, M
+app/(auth)/login.tsx, M, M
+app/(auth)/register.tsx, M, M
+app/(auth)/reset-password.tsx, M, M
+app/(patient)/_layout.tsx,, M
+app/(patient)/patient/assessment-result.tsx, M, M
+app/(patient)/patient/chat-room.tsx, M, M
+app/(patient)/patient/checkout.tsx, M, M
+app/(patient)/patient/community-detail.tsx,, M
+app/(patient)/patient/dashboard.tsx, M, M
+app/(patient)/patient/doctor-detail.tsx,, D
+app/(patient)/patient/doctors.tsx, M, D
+app/(patient)/patient/edit-profile.tsx, M, M
+app/(patient)/patient/follow-ups.tsx, M, M
+app/(patient)/patient/history.tsx, M, M
+app/(patient)/patient/matching.tsx, M, M
+app/(patient)/patient/notifications.tsx, M, M
+app/(patient)/patient/onboarding.tsx, M, M
+app/(patient)/patient/payment-regular.tsx, M, M
+app/(patient)/patient/prescription.tsx, M, M
+app/(patient)/patient/profile.tsx, M, M
+app/(patient)/patient/referral.tsx, M, M
+app/(patient)/patient/refunds.tsx, M, M
+app/(patient)/patient/security.tsx, M, M
+app/(patient)/patient/self-screening.tsx, M, M
+app/(patient)/patient/session-summary.tsx, M, M
+app/(patient)/patient/triage.tsx, M, M
+app/(patient)/patient/video-call.tsx, M, M
+app/(practitioner)/_layout.tsx,, M
+app/(practitioner)/practitioner/chat.tsx, M, M
+app/(practitioner)/practitioner/dashboard.tsx, M, M
+app/(practitioner)/practitioner/diagnosis.tsx, M, M
+app/(practitioner)/practitioner/history.tsx, M, M
+app/(practitioner)/practitioner/profile.tsx, M, M
+app/(practitioner)/practitioner/register.tsx, M, M
+app/(practitioner)/practitioner/war-room.tsx, M, M
+app/index.tsx,, M
+jest.config.js,, M
+scripts/source-inventory.cjs,,??
+src/api/careplan.service.ts, M, M
+src/api/client.ts,, M
+src/api/consultation.service.ts, M, M
+src/api/followup.service.ts, M, M
+src/api/notes.service.ts, M, M
+src/api/payment.service.ts, M, M
+src/api/psychometrics.service.ts, M, M
+src/clinical/activeConsultation.ts,, M
+src/components/modals/DoctorFilterModal.tsx,, D
+src/components/modals/index.ts,, M
+src/components/modals/practitioner/PractitionerNotifModal.tsx, M, M
+src/components/modals/practitioner/UploadDocsModal.tsx, M, M
+src/components/patient/DoctorDirectoryCard.tsx,, D
+src/components/patient/account/ChangePasswordView.tsx, M, M
+src/components/patient/chat/ConsultationResultView.tsx,, M
+src/components/patient/chat/SessionCompletedView.tsx, M, M
+src/components/patient/chat/SessionOvertimeSheet.tsx, M, M
+src/components/patient/community/CommunityDetailView.tsx,, M
+src/components/patient/community/CommunityEmptyView.tsx,, M
+src/components/patient/community/CommunityFeedView.tsx,, M
+src/components/patient/community/CreatePostView.tsx,, M
+src/components/patient/community/CrisisHelpView.tsx,, M
+src/components/patient/community/MyPostsView.tsx,, M
+src/components/patient/doctor-detail/DoctorAboutCard.tsx,, D
+src/components/patient/doctor-detail/DoctorBookingBar.tsx,, D
+src/components/patient/doctor-detail/DoctorHeroCard.tsx,, D
+src/components/patient/doctor-detail/DoctorScheduleSelector.tsx,, D
+src/components/patient/doctor-detail/index.ts,, D
+src/components/patient/doctors/DoctorFilterChips.tsx,, D
+src/components/patient/doctors/DoctorSearchHeader.tsx,, D
+src/components/patient/doctors/index.ts,, D
+src/components/patient/follow-ups/CarePlanDetailView.tsx,, D
+src/components/patient/follow-ups/FollowUpConfirmedView.tsx, M, M
+src/components/patient/follow-ups/FollowUpSchedulePickerView.tsx,, M
+src/components/patient/follow-ups/index.ts,, M
+src/components/patient/history/RefundRequestView.tsx, M, M
+src/components/patient/history/RefundStatusView.tsx,, M
+src/components/patient/history/SessionDetailView.tsx, M, M
+src/components/patient/history/SessionListView.tsx, M, M
+src/components/patient/history/UpcomingScheduleView.tsx,, M
+src/components/patient/index.ts,, M
+src/components/patient/notifications/NotificationListView.tsx, M, M
+src/components/patient/payment/PaymentInstructionVA.tsx, M, M
+src/components/patient/payment/PaymentInvoiceView.tsx, M, M
+src/components/patient/payment/PaymentStatusChecking.tsx, M, M
+src/components/patient/screening/ScreeningCatalogView.tsx,, M
+src/components/patient/screening/ScreeningQuestionView.tsx, M, M
+src/components/patient/screening/ScreeningResultView.tsx, M, M
+src/components/patient/triage/TriageIntroStep.tsx, M, M
+src/components/practitioner/diagnosis/CarePlanEditorView.tsx, M, M
+src/components/practitioner/diagnosis/CompleteSessionResultView.tsx, M, M
+src/components/practitioner/session/SessionNotesView.tsx,, M
+src/components/practitioner/war-room/CaseAcceptedView.tsx,, M
+src/components/ui/accordion/index.tsx,, M
+src/components/ui/alert-dialog/index.tsx,, M
+src/components/ui/avatar/index.tsx,, M
+src/components/ui/badge/index.tsx,, M
+src/components/ui/button/index.tsx,, M
+src/components/ui/form-control/index.tsx,, M
+src/components/ui/modal/index.tsx,, M
+src/components/ui/radio/index.tsx,, M
+src/components/ui/toast/index.tsx,, M
+src/constants/routes.ts,, M
+src/features/consultation/JoiningRoom.tsx,,??
+src/features/follow-up/HoldCountdown.tsx,,??
+src/features/follow-up/contracts.ts,,??
+src/features/payment/hooks/usePaymentPolling.ts,,??
+src/features/session-results/clinicalNote.ts,,??
+src/features/session-results/diagnosis.ts,,??
+src/features/session-results/publication.ts,,??
+src/hooks/queries/careEpisode.ts, D, D
+src/hooks/queries/consultation.ts, M, M
+src/hooks/queries/followup.ts,, M
+src/hooks/queries/notes.ts, M, M
+src/hooks/queries/patient.ts, M, M
+src/hooks/queries/payment.ts, M, M
+src/hooks/queries/psychometrics.ts, M, M
+src/hooks/queries/triage.ts, M, M
+src/hooks/useApiQueries.ts, M, M
+src/hooks/useAuth.ts, M, M
+src/providers/AuthProvider.tsx,, M
+src/types/api.ts, M, M
+src/utils/action-error-message.ts,??,??
+src/utils/diagnosis-draft.ts, M, M
+src/utils/matching-allocation.ts,??,??
+src/utils/money-input.ts,, M
+src/utils/payment-simulation.ts, M, M

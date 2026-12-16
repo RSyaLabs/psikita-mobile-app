@@ -10,7 +10,7 @@ import {
   usePayoutBankAccountQuery,
   useSavePayoutBankAccountMutation,
 } from "../src/hooks/queries/payout";
-import { setAuthTokens, ApiError } from "../src/api/client";
+import { setAuthTokens } from "../src/api/client";
 import { secureStorage } from "../src/utils/storage";
 
 describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (RLN-22)", () => {
@@ -88,7 +88,7 @@ describe("10. Practitioner Payout Bank Status & Zero Transfer Authority Suite (R
   describe("Register / Update Bank Account (PUT /payout/bank-account/me)", () => {
     it("should submit valid bank account details with digit-only account number", async () => {
       let sentBody = "";
-      global.fetch = jest.fn().mockImplementation((url, init) => {
+      global.fetch = jest.fn().mockImplementation((_url, init) => {
         sentBody = String(init?.body);
         return Promise.resolve({
           ok: true,

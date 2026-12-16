@@ -1,9 +1,5 @@
 import { Linking } from "react-native";
-import {
-  launchDiditVerification,
-  type DiditVerificationOutcome,
-  type LaunchDiditOptions,
-} from "@/services/didit-kyc";
+import { launchDiditVerification } from "@/services/didit-kyc";
 import type { IdentityVerificationSessionDto } from "@/api/identity-verification.service";
 
 // Mock Linking

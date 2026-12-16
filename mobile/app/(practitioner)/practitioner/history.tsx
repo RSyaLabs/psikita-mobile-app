@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { actionErrorMessage } from "@/utils/action-error-message";
+import React, { useState, useEffect, useCallback } from "react";
+import { Alert, BackHandler } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
@@ -18,12 +19,11 @@ import {
   useSavePayoutBankAccountMutation,
   useMyEarningsQuery,
   useMyTaxProfileQuery,
-  useMyStatementsQuery,
 } from "@/hooks/queries/payout";
-import { useConsultations } from "@/hooks/queries/consultation";
+import { usePractitionerProfile } from "@/hooks/queries/practitioner";
 import { queryKeys } from "@/hooks/useQueryKeys";
 import { payoutService } from "@/api/payout.service";
-import { ApiError } from "@/api/client";
+
 import { ROUTES } from "@/constants/routes";
 import { haptics, safeNavigateBack } from "@/utils";
 
@@ -39,24 +39,21 @@ export default function PractitionerHistoryScreen() {
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{
     view?: PayoutView;
-    guest?: string;
   }>();
 
-  const isGuest = params.guest === "true";
   const initialView: PayoutView = params.view || "earnings";
   const [activeView, setActiveView] = useState<PayoutView>(initialView);
-  const [selectedPayout, setSelectedPayout] = useState<PayoutHistoryItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveView(params.view || "earnings");
   }, [params.view]);
 
-  const { data: bankData } = usePayoutBankAccountQuery({ enabled: !isGuest });
-  const { data: earningsData, isLoading: isEarningsLoading } =
-    useMyEarningsQuery({ enabled: !isGuest });
-  const { data: taxProfileData } = useMyTaxProfileQuery({ enabled: !isGuest });
-  const { data: statementsData } = useMyStatementsQuery({ enabled: !isGuest });
-  const { data: consultations } = useConsultations({ enabled: !isGuest });
+  const { data: bankData } = usePayoutBankAccountQuery({});
+  const { data: earningsData, isLoading: isEarningsLoading, isError, refetch } =
+    useMyEarningsQuery({});
+  const { data: taxProfileData } = useMyTaxProfileQuery({});
+  const { data: practitionerProfile } = usePractitionerProfile();
   const saveBankMutation = useSavePayoutBankAccountMutation();
 
   const formatIdr = (amount?: number | null) => {
@@ -65,15 +62,47 @@ export default function PractitionerHistoryScreen() {
   };
 
   const [npwp, setNpwp] = useState("");
-  const [taxStatus, setTaxStatus] = useState("TK/0 - Tidak Kawin");
   const [taxAgreed, setTaxAgreed] = useState(false);
   const [isTaxSaving, setIsTaxSaving] = useState(false);
+
+  useEffect(() => {
+    if (!npwp && practitionerProfile?.taxIdentificationNumber) {
+      setNpwp(practitionerProfile.taxIdentificationNumber);
+    }
+  }, [npwp, practitionerProfile?.taxIdentificationNumber]);
 
   useEffect(() => {
     if (taxProfileData?.npwpVerified) {
       setTaxAgreed(true);
     }
   }, [taxProfileData?.npwpVerified]);
+
+  const leaveSubviewOrEarnings = useCallback(() => {
+    if (activeView === "payout-detail") {
+      setActiveView("payout-history");
+      return;
+    }
+    if (params.view && activeView === params.view) {
+      safeNavigateBack(_router, ROUTES.PRACTITIONER.HISTORY);
+      return;
+    }
+    setActiveView("earnings");
+  }, [activeView, params.view, _router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (activeView !== "earnings") {
+          leaveSubviewOrEarnings();
+          return true;
+        }
+        return false;
+      });
+      return () => sub.remove();
+    }, [activeView, leaveSubviewOrEarnings]),
+  );
+
+
 
   const bankStatusLabel =
     bankData?.status === "VERIFIED"
@@ -113,20 +142,12 @@ export default function PractitionerHistoryScreen() {
         status: normalizedStatus,
       });
     }
-    if (items.length === 0 && statementsData && statementsData.length > 0) {
-      for (const st of statementsData) {
-        items.push({
-          id: st.id,
-          period: `Statement ${st.period}`,
-          amount: earningsData ? formatIdr(earningsData.summary.paidOut) : "Rp 0",
-          statusText: `Dokumen ${st.status} (${st.templateVersion})`,
-          badgeText: st.status === "FINAL" ? "Final" : "Siap",
-          status: "PAID",
-        });
-      }
-    }
     return items;
-  }, [earningsData, statementsData]);
+  }, [earningsData]);
+
+  const selectedItem = payoutItems.find(item => item.id === selectedId);
+  const selectedRow = earningsData?.payoutHistory.find(row => row.itemId === selectedId);
+  const showDetail = !isError && activeView === "payout-detail" && selectedItem && selectedRow;
 
   const openPractitionerSupport = () => {
     haptics.selection();
@@ -141,39 +162,27 @@ export default function PractitionerHistoryScreen() {
     accountNumber: string;
     accountName: string;
   }) => {
-    if (isGuest) {
-      haptics.success();
-      setActiveView("earnings");
-      return;
-    }
+    if (saveBankMutation.isPending) return;
 
     try {
       await saveBankMutation.mutateAsync(data);
       haptics.success();
       Alert.alert("Rekening Disimpan", "Rekening bank berhasil diajukan untuk verifikasi.");
-      setActiveView("earnings");
+      leaveSubviewOrEarnings();
     } catch (err: unknown) {
       haptics.error();
       Alert.alert(
         "Gagal Menyimpan Rekening",
-        err instanceof Error ? err.message : "Periksa kembali data rekening Anda.",
+        actionErrorMessage(err, "Periksa kembali data rekening Anda."),
       );
     }
   };
 
   const handleSaveTax = async (data: {
     npwp: string;
-    taxStatus: string;
     agreed: boolean;
   }) => {
-    if (isGuest) {
-      haptics.success();
-      setNpwp(data.npwp);
-      setTaxStatus(data.taxStatus);
-      setTaxAgreed(data.agreed);
-      setActiveView("earnings");
-      return;
-    }
+    if (isTaxSaving) return;
 
     if (!data.agreed) {
       haptics.error();
@@ -189,19 +198,14 @@ export default function PractitionerHistoryScreen() {
       queryClient.invalidateQueries({ queryKey: queryKeys.payout.all });
       haptics.success();
       setNpwp(data.npwp);
-      setTaxStatus(data.taxStatus);
       setTaxAgreed(true);
       Alert.alert("Profil Pajak Disimpan", "NPWP dan persetujuan pencairan telah tersimpan.");
-      setActiveView("earnings");
+      leaveSubviewOrEarnings();
     } catch (err: unknown) {
       haptics.error();
       Alert.alert(
         "Gagal Menyimpan Profil Pajak",
-        err instanceof ApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Terjadi kendala saat menyimpan profil pajak.",
+        actionErrorMessage(err, "Terjadi kendala saat menyimpan profil pajak."),
       );
     } finally {
       setIsTaxSaving(false);
@@ -246,11 +250,13 @@ export default function PractitionerHistoryScreen() {
           />
         )}
 
-        {activeView === "payout-history" && (
+        {(activeView === "payout-history" || (activeView === "payout-detail" && !showDetail)) && (
           <PayoutHistoryListView
             items={payoutItems}
+            loading={isEarningsLoading}
+            onRetry={isError ? () => void refetch() : undefined}
             onSelectPayout={(item) => {
-              setSelectedPayout(item);
+              setSelectedId(item.id);
               setActiveView("payout-detail");
             }}
             onOpenBankSettings={() => setActiveView("bank-account")}
@@ -263,19 +269,12 @@ export default function PractitionerHistoryScreen() {
           />
         )}
 
-        {activeView === "payout-detail" && (
+        {showDetail && selectedItem && selectedRow && (
           <PayoutDetailView
-            amount={selectedPayout?.amount || "Rp 0"}
-            period={selectedPayout?.period || "Periode berjalan"}
-            statusLabel={selectedPayout?.badgeText || "Diproses"}
-            includedSessionsCount={
-              consultations?.filter((c) => c.status === "FINISHED").length ?? 0
-            }
-            bankAccountMasked={
-              bankData?.accountNumber
-                ? `**** ${bankData.accountNumber.slice(-4)}`
-                : undefined
-            }
+            amount={selectedItem.amount}
+            period={selectedItem.period}
+            statusLabel={selectedItem.badgeText}
+            deductionsAmount={formatIdr(selectedRow.pph21 + selectedRow.bpjs + selectedRow.payoutFee)}
             onContactSupport={openPractitionerSupport}
             onBack={() => setActiveView("payout-history")}
           />
@@ -284,20 +283,19 @@ export default function PractitionerHistoryScreen() {
         {activeView === "tax-profile" && (
           <TaxProfileAgreementView
             initialNpwp={npwp}
-            initialTaxStatus={taxStatus}
             initialAgreed={taxAgreed}
             isSaving={isTaxSaving}
             onSave={(data) => {
               void handleSaveTax(data);
             }}
             onOpenTerms={openPractitionerSupport}
-            onBack={() => setActiveView("earnings")}
+            onBack={leaveSubviewOrEarnings}
           />
         )}
 
         {activeView === "bank-account" && (
           <BankAccountFormView
-            initialBankCode={bankData?.bankCode || "014"}
+            initialBankCode={bankData?.bankCode || ""}
             initialAccountNumber={bankData?.accountNumber || ""}
             initialAccountName={bankData?.accountName || ""}
             isVerified={bankData?.status === "VERIFIED"}
@@ -305,11 +303,7 @@ export default function PractitionerHistoryScreen() {
             onSave={(data) => {
               void handleSaveBank(data);
             }}
-            onCancel={() =>
-              params.view === "bank-account"
-                ? safeNavigateBack(_router, ROUTES.PRACTITIONER.HISTORY)
-                : setActiveView("earnings")
-            }
+            onCancel={leaveSubviewOrEarnings}
           />
         )}
       </Box>

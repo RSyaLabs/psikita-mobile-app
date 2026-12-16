@@ -13,6 +13,7 @@ export interface PractitionerVerificationBanner {
 }
 
 interface PractitionerDashboardViewProps {
+  showPracticeActions?: boolean;
   doctorName?: string;
   isAvailable?: boolean;
   availabilityHint?: string;
@@ -33,9 +34,10 @@ interface PractitionerDashboardViewProps {
 
 export function PractitionerDashboardView({
   doctorName = "Praktisi",
-  isAvailable = true,
+  isAvailable = false,
   availabilityHint = "Kasus baru hanya masuk saat ini aktif.",
   verificationBanner,
+  showPracticeActions = !verificationBanner,
   pendingResultTitle = "Hasil sesi belum dikirim",
   pendingResultSubtitle = "Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya.",
   pendingResultCta = "Selesaikan Hasil",
@@ -52,10 +54,11 @@ export function PractitionerDashboardView({
   return (
     <ScrollView
       className="flex-1 bg-[#FAF8F5]"
-      contentContainerStyle={{ padding: 24, gap: 18, paddingBottom: 110 }}
+      contentContainerStyle={{ padding: 24, gap: 18, paddingBottom: 136 }}
       showsVerticalScrollIndicator={false}
       testID="practitioner-dashboard-scroll"
     >
+      <View className="w-full max-w-[640px] md:max-w-[720px] self-center gap-[18px]">
       {/* Top Header */}
       <View className="flex-row items-center justify-between pt-2">
         <View className="gap-0.5 flex-1 pr-2">
@@ -104,6 +107,7 @@ export function PractitionerDashboardView({
         </View>
       )}
 
+      {showPracticeActions && <>
       {/* Switch Availability Card */}
       <View className="flex-row items-center justify-between min-h-[60px] border-[1.5px] border-[#333333] rounded-[14px] px-4 py-2 bg-white">
         <View className="flex-1 mr-3">
@@ -111,6 +115,7 @@ export function PractitionerDashboardView({
           <Text className="text-sm text-[#555555] mt-0.5">{availabilityHint}</Text>
         </View>
         <Switch
+          disabled={Boolean(verificationBanner)}
           value={isAvailable}
           onValueChange={(val) => { haptics.selection(); onToggleAvailability?.(val); }}
           trackColor={{ false: "#d1d5db", true: "#222222" }}
@@ -134,7 +139,7 @@ export function PractitionerDashboardView({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Selesaikan Hasil"
+          accessibilityLabel={pendingResultCta}
           testID="btn-complete-results"
           onPress={() => { haptics.medium(); onCompleteResults?.(); }}
           className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90 mt-1"
@@ -201,6 +206,8 @@ export function PractitionerDashboardView({
         </Text>
         <AppIcon icon={ChevronRight} size={18} tone="foreground" />
       </Pressable>
+      </>}
+      </View>
     </ScrollView>
   );
 }

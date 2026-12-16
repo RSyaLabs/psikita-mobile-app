@@ -17,6 +17,7 @@ export interface EndSessionConfirmViewProps {
   patientName?: string;
   elapsedDuration?: string;
   remainingDuration?: string;
+  isFinishing?: boolean;
   onConfirmEndAndFillResults: () => void;
   onResumeSession: () => void;
 }
@@ -25,6 +26,7 @@ export function EndSessionConfirmView({
   patientName = "Pasien",
   elapsedDuration = "-",
   remainingDuration = "-",
+  isFinishing = false,
   onConfirmEndAndFillResults,
   onResumeSession,
 }: EndSessionConfirmViewProps) {
@@ -92,14 +94,16 @@ export function EndSessionConfirmView({
       {/* Footer Buttons */}
       <VStack className="p-4 border-t border-border bg-card gap-2">
         <Button
+          isDisabled={isFinishing}
           className="h-[52px] bg-foreground rounded-xl"
           onPress={onConfirmEndAndFillResults}
         >
           <ButtonText className="text-background font-semibold">
-            Akhiri & Isi Hasil
+            {isFinishing ? "Mengakhiri sesi..." : "Akhiri & Isi Hasil"}
           </ButtonText>
         </Button>
         <Button
+          isDisabled={isFinishing}
           variant="outline"
           className="h-11 border-transparent rounded-xl"
           onPress={onResumeSession}

@@ -22,10 +22,6 @@ import {
  * Moved verbatim out of the former single-file useApiQueries.ts.
  */
 
-import {
-  callWithSignal,
-} from "./shared";
-
 /**
  * Mutation hook for submitting post-session rating and feedback
  */
@@ -68,15 +64,15 @@ export function useSubmitFeedback() {
 /**
  * Hook to retrieve hospital referral for a consultation
  */
-export function useReferral(consultationId?: string) {
+export function useReferral(consultationId?: string, referralId?: string) {
   return useQuery({
-    queryKey: queryKeys.consultations.referral(consultationId ?? ""),
+    queryKey: queryKeys.consultations.referral(consultationId ?? "", referralId),
     queryFn: ({ signal }) =>
       consultationId
-        ? callWithSignal(
-            prescriptionService.getReferralByConsultation,
-            signal,
+        ? prescriptionService.getReferralByConsultation(
             consultationId,
+            signal,
+            referralId,
           )
         : Promise.resolve(null),
     enabled: !!consultationId,

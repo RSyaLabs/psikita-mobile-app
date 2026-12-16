@@ -4,7 +4,7 @@ import { Send, Paperclip } from "lucide-react-native";
 import { Box, HStack, Pressable } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-const chatDraftStore = new Map<string, string>();
+import { chatDraftStore } from "@/features/consultation/chatDrafts";
 
 export interface ChatInputBarProps {
   placeholder?: string;
@@ -37,9 +37,11 @@ export function ChatInputBar({
     }
   };
 
+  const sending = React.useRef(false);
   const handleSend = async () => {
     const trimmed = inputText.trim();
-    if (!trimmed || disabled || isSending) return;
+    if (!trimmed || disabled || sending.current) return;
+    sending.current = true;
     haptics.selection();
     setIsSending(true);
     try {
@@ -51,6 +53,7 @@ export function ChatInputBar({
     } catch {
       // Preserve unsent input so the user can retry without retyping.
     } finally {
+      sending.current = false;
       setIsSending(false);
     }
   };

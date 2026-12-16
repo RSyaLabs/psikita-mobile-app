@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import { actionErrorMessage } from "@/utils/action-error-message";
+import { refundStatusLabel } from "@/features/refund/status";
+import React, { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,114 +10,69 @@ import {
 } from "@/components/patient/history";
 import { useRequestRefundMutation, useRefundCaseQuery } from "@/hooks/useApiQueries";
 import { paymentService } from "@/api/payment.service";
-import { ApiError } from "@/api/client";
+
 import { ROUTES } from "@/constants/routes";
 import { haptics, safeNavigateBack } from "@/utils";
 
 export default function PatientRefundsScreen() {
+  const params = useLocalSearchParams<RefundParams>();
+  return <RefundFlow key={JSON.stringify([params.step, params.caseId, params.consultationId, params.paymentId])} params={params} />;
+}
+
+type RefundParams = {
+  step?: string;
+  consultationId?: string;
+  paymentId?: string;
+  caseId?: string;
+};
+
+function RefundFlow({ params }: { params: RefundParams }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{
-    step?: string;
-    consultationId?: string;
-    paymentId?: string;
-    caseId?: string;
-    guest?: string;
-  }>();
-
-  const isGuest = params.guest === "true";
-
-  const [currentStep, setCurrentStep] = useState<"request" | "status">(
-    params.step === "status" ? "status" : "request",
-  );
-  const [referenceNumber, setReferenceNumber] = useState(params.caseId || "");
-  const [submissionDate, setSubmissionDate] = useState("-");
-
-  useEffect(() => {
-    setCurrentStep(params.step === "status" ? "status" : "request");
-  }, [params.step]);
-
-  useEffect(() => {
-    if (params.caseId) {
-      setReferenceNumber(params.caseId);
-    }
-  }, [params.caseId]);
-
+  const [referenceNumber, setReferenceNumber] = useState(params.caseId?.trim() ?? "");
+  const currentStep = referenceNumber || params.step === "status" ? "status" : "request";
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
   const requestMutation = useRequestRefundMutation();
-  const { data: refundDetail } = useRefundCaseQuery(referenceNumber || params.caseId);
+  const query = useRefundCaseQuery(referenceNumber);
+  const refundDetail = query.data?.id === referenceNumber &&
+    (!params.paymentId || query.data.paymentId === params.paymentId) ? query.data : undefined;
+  const date = new Date(refundDetail?.createdAt ?? "");
+  const submissionDate = Number.isFinite(date.getTime())
+    ? date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+    : "—";
 
-  useEffect(() => {
-    if (refundDetail?.createdAt) {
-      const d = new Date(refundDetail.createdAt);
-      if (!Number.isNaN(d.getTime())) {
-        setSubmissionDate(
-          d.toLocaleString("id-ID", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        );
-      }
-    }
-  }, [refundDetail?.createdAt]);
-
-  const handleSubmitRefund = async (_reason: string, _details: string) => {
-    if (isGuest) {
-      setSubmissionDate(
-        "Hari ini · " +
-          new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) +
-          " WIB",
-      );
-      haptics.success();
-      setCurrentStep("status");
-      return;
-    }
-
-    let paymentId = params.paymentId;
-    if ((!paymentId || paymentId.length !== 26) && params.consultationId) {
-      try {
-        const order = await paymentService.getCurrentBillingOrder(params.consultationId);
-        if (typeof order?.paymentId === "string" && order.paymentId.trim()) {
-          paymentId = order.paymentId.trim();
-        }
-      } catch {
-        // Ignore lookup error and trigger clear validation message below
-      }
-    }
-
-    if (!paymentId || paymentId.length !== 26) {
-      haptics.error();
-      Alert.alert(
-        "ID Pembayaran Tidak Valid",
-        "Silakan buka pengajuan pengembalian dana langsung dari rincian transaksi atau riwayat sesi.",
-      );
-      return;
-    }
-
+  const handleSubmitRefund = async () => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
     try {
-      const idempotencyKey = `refund-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const res = await requestMutation.mutateAsync({
-        paymentId,
-        idempotencyKey,
-      });
-      if (res?.id) {
-        setReferenceNumber(res.id);
+      let paymentId = params.paymentId?.trim();
+      if (params.consultationId) {
+        const order = await paymentService.getCurrentBillingOrder(params.consultationId, { forceRefresh: true });
+        if (!order || order.consultationId !== params.consultationId ||
+            (paymentId && paymentId !== order.paymentId)) {
+          Alert.alert("Transaksi tidak sesuai", "Buka kembali detail transaksi dari riwayat sesi.");
+          return;
+        }
+        paymentId = order.paymentId?.trim();
       }
-      setSubmissionDate(
-        "Hari ini · " +
-          new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) +
-          " WIB",
-      );
+      if (!paymentId || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(paymentId)) {
+        Alert.alert("Transaksi belum tersedia", "Buka pengajuan melalui riwayat pembayaran Anda.");
+        return;
+      }
+      const res = await requestMutation.mutateAsync({ paymentId, idempotencyKey: `refund-${paymentId}` });
+      if (!res?.id || res.paymentId !== paymentId) {
+        Alert.alert("Pengajuan belum terkonfirmasi", "Periksa kembali riwayat transaksi Anda.");
+        return;
+      }
+      setReferenceNumber(res.id);
       haptics.success();
-      setCurrentStep("status");
     } catch (err: unknown) {
       haptics.error();
-      Alert.alert(
-        "Gagal Mengajukan Pengembalian Dana",
-        err instanceof ApiError
-          ? err.message
-          : "Terjadi kendala saat mengirim pengajuan. Silakan coba lagi.",
-      );
+      Alert.alert("Pengajuan belum terkonfirmasi", actionErrorMessage(err, "Silakan coba lagi."));
+    } finally {
+      locked.current = false;
+      setBusy(false);
     }
   };
 
@@ -131,17 +88,19 @@ export default function PatientRefundsScreen() {
         <RefundRequestView
           onBack={handleReturnToSessions}
           onSubmit={handleSubmitRefund}
-          isSubmitting={requestMutation.isPending}
+          isSubmitting={busy}
         />
       )}
 
       {/* View 2: Screen 56 (RW5 · Status pengembalian dana) */}
       {currentStep === "status" && (
         <RefundStatusView
-          referenceNumber={referenceNumber}
+          statusLabel={query.isFetching ? "Memuat status…" : query.isError ? "Gagal memuat status" : refundStatusLabel(refundDetail?.status)}
+          onRefresh={referenceNumber && !query.isFetching ? () => void query.refetch() : undefined}
+          referenceNumber={referenceNumber || "—"}
           submissionDate={submissionDate}
           requestedAmount={
-            refundDetail?.quote?.netRefund
+            refundDetail?.quote?.netRefund != null
               ? `Rp ${refundDetail.quote.netRefund.toLocaleString("id-ID")}`
               : "-"
           }
