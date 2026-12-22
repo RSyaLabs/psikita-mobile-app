@@ -6,7 +6,7 @@ import {
   referralAdapter,
 } from "./adapters/prescription";
 
-export interface FacilityResponseDto {
+interface FacilityResponseDto {
   id: string;
   name: string;
   address: string;
@@ -20,7 +20,7 @@ export interface FacilityResponseDto {
   bpjsCovered?: boolean;
 }
 
-export interface ReferralLetterResponseDto {
+interface ReferralLetterResponseDto {
   referralId: string;
   letterNumber?: string;
   pdfUrl?: string;
@@ -29,7 +29,7 @@ export interface ReferralLetterResponseDto {
   validUntil?: string;
 }
 
-export interface MedicationSuggestionsDto {
+interface MedicationSuggestionsDto {
   diagnosisCode: string;
   patientId?: string;
   cdssAlerts?: any[];

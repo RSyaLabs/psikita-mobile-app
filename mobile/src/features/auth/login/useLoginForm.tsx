@@ -1,6 +1,8 @@
+import { patientIntent, patientEntry } from "../loginRoute";
+import { useExclusiveAction } from "../useExclusiveAction";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import { useState, useEffect } from "react";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
@@ -27,20 +29,20 @@ export function useLoginForm() {
 
   useEffect(() => {
     if (status === "authenticated" && homeRoute) {
-      if (triageId) {
+      if (homeRoute === ROUTES.PATIENT.DASHBOARD && typeof triageId === "string" && triageId.trim()) {
         router.replace({
           pathname: ROUTES.PATIENT.MATCHING,
           params: { triageId },
         } as any);
-      } else if (redirect && homeRoute === ROUTES.PATIENT.DASHBOARD) {
-        router.replace(redirect as any);
+      } else if (redirect && patientIntent(redirect) && homeRoute === ROUTES.PATIENT.DASHBOARD) {
+        router.replace(patientEntry(redirect));
       } else {
         router.replace(homeRoute as any);
       }
     }
   }, [status, homeRoute, redirect, triageId, router]);
 
-  const handleCredentialLogin = async () => {
+  const handleCredentialLogin = useExclusiveAction(async () => {
     haptics.medium();
     setLoginErrorMsg(null);
 
@@ -80,11 +82,11 @@ export function useLoginForm() {
       if (err instanceof ApiError) {
         if (err.statusCode === 401) {
           setLoginErrorMsg(
-            "Kredensial tidak valid. Periksa kembali email dan kata sandi Anda.",
+            "Periksa email dan kata sandi Anda.",
           );
         } else if (err.statusCode === 403) {
           setLoginErrorMsg(
-            "Akun belum aktif. Silakan periksa inbox email Anda untuk aktivasi akun.",
+            "Akun belum aktif. Buka kotak masuk email Anda untuk mengaktifkan akun.",
           );
         } else if (err.statusCode === 408 || err.error === "TIMEOUT") {
           setLoginErrorMsg(
@@ -99,15 +101,16 @@ export function useLoginForm() {
         setLoginErrorMsg(actionErrorMessage(err, "Gagal masuk ke akun. Silakan coba lagi."));
       }
     }
-  };
+  });
 
   const openUrl = (url: string) => {
     haptics.light();
-    Linking.openURL(url).catch(() => {});
+    Linking.openURL(url).catch(() => Alert.alert("Tautan gagal dibuka", "Coba lagi."));
   };
 
   return {
     router,
+    screeningRedirect: patientIntent(redirect),
     username,
     setUsername,
     password,

@@ -171,7 +171,7 @@ export function usePatientHistory() {
     setCurrentView("detail");
   };
 
-  const handleViewStatus = (session?: SessionItem | null) => {
+  const handleViewStatus = (session?: Pick<SessionItem, "id" | "status"> | null) => {
     haptics.medium();
     const targetSession = session ?? activeSessionItem;
     if (targetSession?.status === "WAITING" &&
@@ -194,7 +194,9 @@ export function usePatientHistory() {
       });
     } else if (targetSession?.status === "WAITING" && targetSession.id) {
       router.push({
-        pathname: ROUTES.PATIENT.CHECKOUT,
+        pathname: activePaymentContext.billingOrder?.consultationId === targetSession.id &&
+          activePaymentContext.billingOrder.payerType === "BPJS"
+          ? ROUTES.PATIENT.PAYMENT_BPJS : ROUTES.PATIENT.CHECKOUT,
         params: {
           consultationId: targetSession.id,
         },

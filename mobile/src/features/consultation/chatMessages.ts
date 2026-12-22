@@ -12,6 +12,6 @@ export function deliveryLabel(message: MessageResponseDto) {
   if (message.deliveryStatus === "FAILED") return "Gagal terkirim";
   if (message.readStatus === "READ") return "Dibaca";
   if (message.deliveryStatus === "DELIVERED") return "Terkirim";
-  if (message.deliveryStatus === "PENDING") return "Tersimpan";
+  if (message.deliveryStatus === "PENDING") return "Menunggu pengiriman";
   return undefined;
 }

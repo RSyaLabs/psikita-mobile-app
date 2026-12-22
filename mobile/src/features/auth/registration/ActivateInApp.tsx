@@ -43,11 +43,11 @@ export function ActivateInApp({ email, onSuccess }: { email?: string; onSuccess:
 
   return <VStack space="sm" className="w-full">
     {!open ? (
-      <Button variant="outline" onPress={() => setOpen(true)}>
-        <ButtonText>Aktivasi lewat aplikasi</ButtonText>
+      <Button variant="link" className="min-h-[48px]" onPress={() => setOpen(true)}>
+        <ButtonText>Gunakan tautan aktivasi</ButtonText>
       </Button>
     ) : <>
-      <Text>Salin tautan aktivasi dari emailmu dan tempel di sini. Jangan bagikan tautan ini.</Text>
+      <Text>Salin tautan aktivasi dari email Anda dan tempel di sini. Jangan bagikan tautan ini.</Text>
       <TextInput accessibilityLabel="Tautan aktivasi" placeholder="Tempel tautan aktivasi"
         className="rounded-xl border border-border px-3 h-12 text-foreground"
         autoCapitalize="none" autoCorrect={false} autoComplete="off" secureTextEntry

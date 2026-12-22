@@ -1,12 +1,9 @@
 import { TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertTriangle, ArrowLeft, Check, ShieldCheck } from "lucide-react-native";
+import { ArrowLeft, Check, ShieldCheck } from "lucide-react-native";
 import {
-  Badge,
-  BadgeText,
   Box,
   Button,
-  ButtonSpinner,
   ButtonText,
   Card,
   HStack,
@@ -42,6 +39,7 @@ export default function PaymentBpjsScreen() {
     eligibilityLabel,
   } = useBpjsPayment();
 
+  const showDetails = !requestUnavailable && !prerequisitesLoading && !prerequisitesError;
   return (
     <SafeAreaView className="flex-1 bg-background">
       <Box className="bg-card px-5 py-3.5 border-b border-border flex-row items-center gap-3">
@@ -60,9 +58,6 @@ export default function PaymentBpjsScreen() {
           <Heading level={1} size="md" bold className="text-foreground">
             Validasi BPJS
           </Heading>
-          <Text size="sm" className="text-muted-foreground">
-            Status manfaat belum tersedia
-          </Text>
         </VStack>
       </Box>
 
@@ -87,7 +82,7 @@ export default function PaymentBpjsScreen() {
           ) : requestUnavailable ? (
             <UnavailableState
               label="Layanan BPJS belum tersedia"
-              description="Lengkapi nomor kartu BPJS terlebih dahulu untuk memeriksa kepesertaan."
+              description="Buka sesi dengan tagihan BPJS untuk memeriksa kepesertaan."
             />
           ) : eligibilityMutation.isError ? (
             <ErrorState
@@ -97,142 +92,91 @@ export default function PaymentBpjsScreen() {
             />
           ) : null}
 
-          <Card className="bg-card rounded-2xl p-4 border border-border gap-3">
-            <HStack space="md" className="items-center justify-between">
-              <Text
-                size="sm"
-                bold
-                className="text-muted-foreground uppercase tracking-wide"
-              >
-                Data Kepesertaan JKN
-              </Text>
-              <Badge variant="outline" className="bg-muted border-border px-3 py-0.5 rounded-full">
-                <BadgeText className="text-sm font-semibold text-muted-foreground">
-                  JKN
-                </BadgeText>
-              </Badge>
-            </HStack>
-
-            <VStack space="xs" className="border-t border-border pt-2.5">
-              <HStack space="md" className="items-center justify-between">
-                <Text size="sm" className="text-muted-foreground font-medium">
-                  Nomor Kartu BPJS
-                </Text>
-                <TextInput
-                  accessibilityLabel="Nomor kartu BPJS"
-                  placeholder="13 digit"
-                  keyboardType="number-pad"
-                  maxLength={13}
-                  editable={!isSubmitting}
-                  value={memberNumber}
-                  onChangeText={setMemberNumber}
-                  className="text-foreground"
-                />
-              </HStack>
-              <HStack space="md" className="items-center justify-between">
-                <Text size="sm" className="text-muted-foreground font-medium">
-                  NIK
-                </Text>
-                <Text size="sm" bold className="text-foreground">
-                  {patientProfile?.nik
-                    ? `${patientProfile.nik.slice(0, 6)}******${patientProfile.nik.slice(-4)}`
-                    : "Belum tersedia"}
-                </Text>
-              </HStack>
-              <HStack space="md" className="items-center justify-between">
-                <Text size="sm" className="text-muted-foreground font-medium">
-                  Faskes Tingkat 1
-                </Text>
-                <Text size="sm" bold className="text-foreground">
-                  {patientProfile?.faskes1
-                    ? `${patientProfile.faskes1} (Faskes 1)`
-                    : "Belum tersedia"}
-                </Text>
-              </HStack>
-              <HStack space="md" className="items-center justify-between">
-                <Text size="sm" className="text-muted-foreground font-medium">
-                  Kelas Perawatan
-                </Text>
-                <Text size="sm" bold className="text-foreground">
-                  Belum tersedia
-                </Text>
-              </HStack>
-            </VStack>
-          </Card>
-
-          <Card className="bg-card rounded-2xl p-4 border border-border gap-2.5">
-            <HStack space="sm" className="items-center">
-              <ShieldCheck size={20} color="#75618E" />
-              <VStack space="xs" className="flex-1 min-w-0">
-                <Text size="sm" bold className="text-foreground">
-                  Status kepesertaan
-                </Text>
-                <Text size="sm" className="text-muted-foreground">
-                  {eligibilityLabel}
-                </Text>
+          {showDetails && (
+            <Card className="bg-card rounded-2xl p-4 border border-border gap-3">
+              <Text bold className="text-foreground">Data kepesertaan BPJS</Text>
+              <VStack space="xs" className="border-t border-border pt-2.5">
+                <HStack space="md" className="items-center justify-between">
+                  <Text size="sm" className="text-muted-foreground font-medium">
+                    Nomor Kartu BPJS
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Nomor kartu BPJS"
+                    placeholder="13 digit"
+                    keyboardType="number-pad"
+                    maxLength={13}
+                    editable={!isSubmitting}
+                    value={memberNumber}
+                    onChangeText={setMemberNumber}
+                    className="text-foreground"
+                  />
+                </HStack>
+                <HStack space="md" className="items-center justify-between">
+                  <Text size="sm" className="text-muted-foreground font-medium">
+                    NIK
+                  </Text>
+                  <Text size="sm" bold className="text-foreground">
+                    {patientProfile?.nik
+                      ? `${patientProfile.nik.slice(0, 6)}******${patientProfile.nik.slice(-4)}`
+                      : "Belum tersedia"}
+                  </Text>
+                </HStack>
+                <HStack space="md" className="items-center justify-between">
+                  <Text size="sm" className="text-muted-foreground font-medium">
+                    Faskes Tingkat 1
+                  </Text>
+                  <Text size="sm" bold className="text-foreground">
+                    {patientProfile?.faskes1
+                      ? `${patientProfile.faskes1} (Faskes 1)`
+                      : "Belum tersedia"}
+                  </Text>
+                </HStack>
               </VStack>
-            </HStack>
-            <Text size="sm" className="text-muted-foreground">
-              Masukkan 13 digit nomor kartu untuk memeriksa kepesertaan.
-            </Text>
-            {canRequestEligibility &&
-              !isSubmitting &&
-              !eligibilityMutation.isError && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={handleRetry}
-                  className="border-border bg-card"
-                >
-                  <ButtonText className="text-sm font-bold text-foreground">
-                    {eligibilityMutation.isSuccess ? "Periksa Ulang" : "Periksa Kepesertaan"}
-                  </ButtonText>
-                </Button>
+              <HStack space="sm" className="items-center">
+                <ShieldCheck size={20} color="#75618E" />
+                <VStack space="xs" className="flex-1 min-w-0">
+                  <Text size="sm" bold className="text-foreground">
+                    Status kepesertaan
+                  </Text>
+                  <Text size="sm" className="text-muted-foreground">
+                    {eligibilityLabel}
+                  </Text>
+                </VStack>
+              </HStack>
+              {!/^\d{13}$/.test(memberNumber) && (
+                <Text size="sm" className="text-muted-foreground">Masukkan 13 digit nomor kartu BPJS.</Text>
               )}
-            {canRequestEligibility && isSubmitting && (
-              <LoadingState label="Memvalidasi" />
-            )}
-          </Card>
-
-          {!canConfirmBpjs && <Card className="bg-muted rounded-2xl p-4 border border-border gap-2">
-            <HStack space="sm" className="items-center">
-              <AlertTriangle size={20} color="#DC2626" />
-              <VStack space="xs" className="flex-1 min-w-0">
-                <Text size="sm" bold className="text-foreground">
-                  Konfirmasi BPJS belum tersedia
-                </Text>
-                <Text size="sm" className="text-muted-foreground">
-                  Status kepesertaan yang belum diketahui tidak berarti biaya sesi sudah ditanggung atau pembayaran selesai.
-                </Text>
-              </VStack>
-            </HStack>
-          </Card>}
+              {canRequestEligibility &&
+                !isSubmitting &&
+                !eligibilityMutation.isError && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onPress={handleRetry}
+                    className="border-border bg-card"
+                  >
+                    <ButtonText className="text-sm font-bold text-foreground">
+                      {eligibilityMutation.isSuccess ? "Periksa Ulang" : "Periksa Kepesertaan"}
+                    </ButtonText>
+                  </Button>
+                )}
+              <Text size="sm" className="text-muted-foreground">
+                Pemeriksaan kepesertaan belum memastikan biaya sesi ditanggung.
+              </Text>
+            </Card>
+          )}
         </VStack>
       </ScrollView>
 
-      <Box className="absolute bottom-0 left-0 right-0 bg-card border-t border-border p-4">
-        <Button
-          size="lg"
-          isDisabled={!canConfirmBpjs || isSubmitting}
-          onPress={handleConfirmBpjs}
-          className={`w-full h-[50px] rounded-xl flex-row items-center justify-center gap-2 active:opacity-90 ${
-            canConfirmBpjs ? "bg-primary" : "bg-muted"
-          }`}
-        >
-          {isSubmitting ? (
-            <ButtonSpinner />
-          ) : (
-            <Check size={16} color={canConfirmBpjs ? "#FFFFFF" : "#75618E"} />
-          )}
-          <ButtonText
-            className={`font-bold text-sm ${
-              canConfirmBpjs ? "text-primary-foreground" : "text-muted-foreground"
-            }`}
-          >
-            Verifikasi dan lanjut
-          </ButtonText>
-        </Button>
-      </Box>
+      {showDetails && canConfirmBpjs && (
+        <Box className="absolute bottom-0 left-0 right-0 bg-card border-t border-border p-4">
+          <Button size="lg" onPress={handleConfirmBpjs}
+            className="w-full min-h-[50px] rounded-xl flex-row items-center justify-center gap-2 bg-primary">
+            <Check size={16} color="#FFFFFF" />
+            <ButtonText className="font-bold text-sm text-primary-foreground">Buka ruang konsultasi</ButtonText>
+          </Button>
+        </Box>
+      )}
     </SafeAreaView>
   );
 }

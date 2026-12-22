@@ -20,7 +20,7 @@ export interface PayoutHistoryItem {
   status: "PAID" | "PROCESSING" | "FAILED";
 }
 
-export interface PayoutHistoryListViewProps {
+interface PayoutHistoryListViewProps {
   loading?: boolean;
   onRetry?: () => void;
   items?: PayoutHistoryItem[];

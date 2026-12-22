@@ -21,7 +21,7 @@ export function CaseTakenView({
       <View className="items-center gap-2.5 mt-14 text-center">
         <View
           aria-hidden={true}
-          className="w-[72px] h-[72px] border-[2.5px] border-dashed border-[#222222] rounded-full items-center justify-center bg-white"
+          className="w-[72px] h-[72px]  rounded-full items-center justify-center bg-white"
         >
           <Text className="text-[32px] font-bold text-[#222222]">!</Text>
         </View>
@@ -29,13 +29,13 @@ export function CaseTakenView({
           Kasus sudah diambil praktisi lain
         </Text>
         <Text className="text-[15px] leading-relaxed text-[#555555] text-center">
-          Server mencatat satu pengambil lebih dulu. Tidak ada tindakan yang perlu kamu lakukan.
+          Anda dapat kembali ke daftar untuk melihat tawaran lain.
         </Text>
       </View>
 
-      <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-stone-50/60 mt-4">
+      <View className="rounded-xl p-3.5 bg-stone-50/60 mt-4">
         <Text className="text-sm leading-relaxed text-[#333333]">
-          Aktifkan notifikasi supaya penawaran berikutnya langsung terlihat.
+          Tawaran baru akan muncul di daftar kasus saat Anda siap menerima kasus.
         </Text>
       </View>
 
@@ -45,7 +45,7 @@ export function CaseTakenView({
           accessibilityLabel="Lihat Kasus Lain"
           testID="btn-taken-view-other-offers"
           onPress={() => { haptics.medium(); onViewOtherOffers?.(); }}
-          className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-primary items-center justify-center active:opacity-90"
         >
           <Text className="text-[16px] font-semibold text-white">Lihat Kasus Lain</Text>
         </Pressable>
@@ -54,7 +54,7 @@ export function CaseTakenView({
           accessibilityLabel="Ke Beranda"
           testID="btn-taken-back-dashboard"
           onPress={() => { haptics.light(); onBackToDashboard?.(); }}
-          className="min-h-[44px] items-center justify-center active:opacity-70"
+          className="min-h-[48px] items-center justify-center active:opacity-70"
         >
           <Text className="text-[15px] font-semibold text-[#222222]">Ke Beranda</Text>
         </Pressable>

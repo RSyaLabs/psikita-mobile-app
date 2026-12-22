@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react-native";
 import {
   Text,
   Heading,
@@ -59,7 +60,7 @@ export function NewPasswordForm({
         </FormControlLabel>
         <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
           <InputField
-            placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
+            placeholder="Buat kata sandi"
             placeholderTextColor="#8C829D"
             value={newPassword}
             onChangeText={(val) => {
@@ -68,15 +69,15 @@ export function NewPasswordForm({
             }}
             secureTextEntry={!showPassword}
             returnKeyType="next"
-            className="text-base text-foreground flex-1"
+            className="text-base text-foreground flex-1 min-w-0"
           />
           <InputSlot
             onPress={() => setShowPassword(!showPassword)}
-            className="pl-2"
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+            className="w-12 h-12 shrink-0"
           >
-            <Text className="text-sm font-semibold text-foreground">
-              {showPassword ? "Tutup" : "Lihat"}
-            </Text>
+            {showPassword ? <EyeOff size={20} color="#4A3B6B" /> : <Eye size={20} color="#4A3B6B" />}
           </InputSlot>
         </Input>
         <Text className="text-sm text-muted-foreground mt-1.5">
@@ -103,15 +104,15 @@ export function NewPasswordForm({
             secureTextEntry={!showConfirmPassword}
             returnKeyType="done"
             onSubmitEditing={handleSaveNewPassword}
-            className="text-base text-foreground flex-1"
+            className="text-base text-foreground flex-1 min-w-0"
           />
           <InputSlot
             onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-            className="pl-2"
+            accessibilityRole="button"
+            accessibilityLabel={showConfirmPassword ? "Sembunyikan konfirmasi kata sandi" : "Lihat konfirmasi kata sandi"}
+            className="w-12 h-12 shrink-0"
           >
-            <Text className="text-sm font-semibold text-foreground">
-              {showConfirmPassword ? "Tutup" : "Lihat"}
-            </Text>
+            {showConfirmPassword ? <EyeOff size={20} color="#4A3B6B" /> : <Eye size={20} color="#4A3B6B" />}
           </InputSlot>
         </Input>
       </FormControl>

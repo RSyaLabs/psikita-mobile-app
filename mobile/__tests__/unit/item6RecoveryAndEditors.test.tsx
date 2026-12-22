@@ -149,7 +149,7 @@ describe("Item 6 (P1): Triage Recovery & Clinical Sub-Editor Draft Persistence",
     expect(mockMutateTriage.mock.calls[1][0].idempotencyKey).toBe(firstIdempotencyKey);
     secondHook.unmount();
 
-    // 3. Re-mount cleanly when server ALREADY accepted the previous attempt (triage created >= attempt timestamp)
+    // A different device can submit another triage during the same time window.
     mockGetMyLatest.mockResolvedValue({
       id: "triage-srv-99",
       patientId: "pat-1",
@@ -160,9 +160,9 @@ describe("Item 6 (P1): Triage Recovery & Clinical Sub-Editor Draft Persistence",
     await act(async () => {
       await thirdHook.result.current.handleSubmitTriage();
     });
-    // Must recover existing server triage without double-submitting POST /triage
-    expect(mockMutateTriage).toHaveBeenCalledTimes(2);
-    expect(thirdHook.result.current.submittedTriageId).toBe("triage-srv-99");
+    expect(mockGetMyLatest).not.toHaveBeenCalled();
+    expect(mockMutateTriage.mock.calls[2][0].idempotencyKey).toBe(firstIdempotencyKey);
+    expect(thirdHook.result.current.submittedTriageId).toBeFalsy();
   });
 
   it("persists and recovers unsaved ClinicalDecisionView & CarePlanEditorView edits across force-stop before pressing Simpan", async () => {

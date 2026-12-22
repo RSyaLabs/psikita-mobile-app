@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { Box, Text, Card, Badge, BadgeText, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 
-export interface RefundStatusViewProps {
+interface RefundStatusViewProps {
   onBack: () => void;
   onContactSupport: () => void;
   onReturnToSessions: () => void;

@@ -47,7 +47,7 @@ export async function resolveEffectiveAppRole(
     await practitionerService.hasPractitionerProfileForToken(
       response.accessToken,
     );
-  return isPractitioner ? "practitioner" : "patient";
+  return isPractitioner == null ? null : isPractitioner ? "practitioner" : "patient";
 }
 
 

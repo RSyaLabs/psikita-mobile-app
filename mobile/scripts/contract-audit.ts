@@ -5,11 +5,10 @@ import { ROUTES } from "../src/constants/routes";
 
 const root = path.resolve(__dirname, "..");
 
-// Point OPENAPI_PATH at ../staging-openapi.json to audit the deployed
-// staging contract.
+// Core refactor 542b29b7 is the mobile target. Use OPENAPI_PATH=../staging-openapi.json for the staging snapshot.
 const openapiPath = process.env.OPENAPI_PATH
   ? path.resolve(root, process.env.OPENAPI_PATH)
-  : path.resolve(root, "../staging-openapi.json");
+  : path.resolve(root, "scripts/mobile-contract.json");
 const appDir = path.join(root, "app");
 
 console.log("=================================================");

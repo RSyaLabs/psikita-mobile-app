@@ -113,7 +113,9 @@ describe("Visual & UX fixes regression checks", () => {
     render(
       <SessionAssessmentAnswers
         setActiveView={jest.fn()}
-        setNotesDraft={jest.fn()}
+        handleNotesDraftChange={jest.fn()}
+        notesDraft=""
+        canTransferScore={false}
         currentPatientName="Sari Dewi"
         latestAssessment={{
           id: "assess-1",
@@ -130,11 +132,15 @@ describe("Visual & UX fixes regression checks", () => {
     );
     expect(screen.getByText("1. Dimensi anxiety")).toBeTruthy();
     expect(screen.getByText("Skor 7 (MILD)")).toBeTruthy();
+    expect(screen.queryByText("Masukkan ke Catatan")).toBeNull();
+    const changeDraft = jest.fn();
 
     render(
       <SessionAssessmentAnswers
         setActiveView={jest.fn()}
-        setNotesDraft={jest.fn()}
+        handleNotesDraftChange={changeDraft}
+        notesDraft="Observasi"
+        canTransferScore
         currentPatientName="Sari Dewi"
         latestAssessment={{
           id: "assess-2",
@@ -147,6 +153,8 @@ describe("Visual & UX fixes regression checks", () => {
         }}
       />,
     );
+    fireEvent.press(screen.getByText("Masukkan ke Catatan"));
+    expect(changeDraft).toHaveBeenCalledWith("Observasi\n[Asesmen GAD7] Skor: 7");
     expect(
       screen.getByText(
         "Ringkasan skor dan interpretasi telah diterima. Rincian per butir tidak disertakan server.",
@@ -176,7 +184,7 @@ describe("Visual & UX fixes regression checks", () => {
     );
     const enterBtn = screen.getByTestId("btn-enter-session");
     expect(enterBtn.props.accessibilityState).toEqual({ disabled: false });
-    expect(enterBtn.props.className).toContain("bg-[#222222]");
+    expect(enterBtn.props.className).toContain("bg-primary");
     fireEvent.press(enterBtn);
     expect(onEnterSession).toHaveBeenCalledTimes(1);
   });

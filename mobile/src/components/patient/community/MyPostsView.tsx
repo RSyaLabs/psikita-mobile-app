@@ -15,7 +15,7 @@ import { PostDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
 import { formatCommunityDate } from "./formatCommunityDate";
 
-export interface MyPostsViewProps {
+interface MyPostsViewProps {
   posts: PostDto[];
   isLoading?: boolean;
   onBack: () => void;
@@ -57,7 +57,7 @@ export function MyPostsView({
           <ChevronLeft size={22} color="#262130" />
         </Pressable>
         <Heading size="md" bold className="text-foreground text-lg">
-          Postinganmu
+          Postingan Anda
         </Heading>
       </HStack>
 
@@ -71,10 +71,10 @@ export function MyPostsView({
             /* Empty state */
             <Box className="border-[1.5px] border-dashed border-border rounded-2xl p-8 items-center justify-center bg-card gap-3 mt-6">
               <Text size="sm" bold className="text-foreground text-center text-base">
-                Kamu belum punya posting
+                Anda belum punya posting
               </Text>
               <Text size="sm" className="text-muted-foreground text-center leading-relaxed">
-                Ceritakan pengalamanmu atau bagikan edukasi kesehatan mental untuk komunitas.
+                Ceritakan pengalaman Anda atau bagikan edukasi kesehatan mental untuk komunitas.
               </Text>
             </Box>
           ) : (
@@ -186,12 +186,6 @@ export function MyPostsView({
             })
           )}
 
-          {/* Bottom Clarification Notice */}
-          <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
-            <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Daftar ini hanya memuat postinganmu. Kosong? Tampilkan "Kamu belum punya posting" dan tombol Buat Posting.
-            </Text>
-          </Box>
         </VStack>
       </ScrollView>
 

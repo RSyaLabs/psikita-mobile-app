@@ -30,3 +30,9 @@ it.each([
 ])("stops on mismatched stored data %j", change => {
   expect(matchesCarePlan({ ...plan, ...change }, "session", tasks, due)).toBe(false);
 });
+
+it("allows matching an existing expired plan without accepting it for creation", () => {
+  const past = "2020-01-01T00:00:00Z";
+  expect(fixedDeadline(past, now)).toBeUndefined();
+  expect(matchesCarePlan({ ...plan, targetReviewDate: past }, "session", tasks, past)).toBe(true);
+});

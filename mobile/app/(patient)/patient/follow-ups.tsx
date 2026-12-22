@@ -1,3 +1,4 @@
+import { scheduleLabel as formatSchedule } from "@/components/patient/follow-ups/availableSlotTimes";
 import { useIsFocused } from "@react-navigation/native";
 import { useExpiryRefresh } from "@/shared/hooks/useExpiryRefresh";
 import { calendarDays, canPayFollowUp, fitsWindow, followUpLabel, followUpForSession, sessionRecommendations, selectFollowUp, validHold } from "@/features/follow-up/scheduling";
@@ -89,7 +90,7 @@ export default function FollowUpsScreen() {
     ? new Date(displayedFollowUp.scheduledAt)
     : undefined;
   const scheduledLabel = scheduledDate && !Number.isNaN(scheduledDate.getTime())
-    ? scheduledDate.toLocaleString("id-ID")
+    ? formatSchedule(scheduledDate, displayedFollowUp?.timezone)
     : undefined;
   const confirmedScheduleLabel = scheduledLabel;
   const visibleStep = confirmedScheduleLabel && (!isRescheduleMode || currentStep === "confirmed")
@@ -172,7 +173,7 @@ export default function FollowUpsScreen() {
           pathname: ROUTES.PATIENT.CHECKOUT,
           params: {
             consultationId: booking.consultationId,
-            followUpOrderId: booking.billingOrderId,
+            ...(booking.billingOrderId ? { followUpOrderId: booking.billingOrderId } : { followUp: "true" }),
             holdExpiresAt: booking.holdExpiresAt,
           },
         });

@@ -8,6 +8,7 @@ import { followUpService } from "@/api";
 import { parseSlots, followUpSchema } from "@/features/follow-up/contracts";
 import { calendarDays, selectFollowUp } from "@/features/follow-up/scheduling";
 
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 const Router = jest.requireMock("expo-router") as typeof import("expo-router");
 const mockRefresh = jest.fn();
 const mockReschedule = jest.fn();
@@ -121,6 +122,7 @@ it("shows the confirmed schedule instead of the picker for a published booking",
   mockList.mockReturnValue([{ ...confirmed, scheduledAt: "2026-12-15T02:00:00Z" }]);
   route({ consultationId: "origin", step: "picker" });
   expect(screen.queryByLabelText("Pesan dan Lanjut Bayar")).toBeNull();
+  expect(screen.getByText(/09[.:]00 WIB/)).toBeTruthy();
   expect(screen.getByText(/jadwal.*terkonfirmasi|berhasil dijadwalkan/i)).toBeTruthy();
 });
 

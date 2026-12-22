@@ -12,6 +12,7 @@ export interface AuthUser {
   email: string;
   role: AppRole;
   serverRole?: AppRole;
+  hasPractitionerProfile?: boolean;
   isActive: true;
 }
 
@@ -50,7 +51,7 @@ export function useAuth(): AuthContextValue {
 
 
 
-export type ValidatedServerSession = {
+type ValidatedServerSession = {
   accessToken: string;
   user: AuthUser;
 };

@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, Text } from "@/components/ui";
 import { NotificationSettingsView } from "@/components/patient/notifications/NotificationSettingsView";
 
-export interface PractitionerSettingsViewProps {
+interface PractitionerSettingsViewProps {
   onBack: () => void;
   onDeleteAccount?: () => void;
 }

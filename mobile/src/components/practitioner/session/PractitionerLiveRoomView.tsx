@@ -24,7 +24,7 @@ interface PractitionerLiveRoomMessage {
   text: string;
 }
 
-export interface PractitionerLiveRoomViewProps {
+interface PractitionerLiveRoomViewProps {
   patientName?: string;
   remainingTime?: string;
   sessionStatusLabel?: string;
@@ -35,6 +35,9 @@ export interface PractitionerLiveRoomViewProps {
   isResultPending?: boolean;
   inputText?: string;
   onChangeInputText?: (text: string) => void;
+  sessionStatus?: string;
+  messagesLoading?: boolean;
+  retryMessages?: () => void;
   messages: PractitionerLiveRoomMessage[];
   onSendMessage: (text: string) => boolean | void | Promise<boolean | void>;
   onBack: () => void;
@@ -57,7 +60,7 @@ export function PractitionerLiveRoomView({
   isResultPending = false,
   inputText: controlledInputText,
   onChangeInputText,
-  messages,
+  sessionStatus, messagesLoading, retryMessages, messages,
   onSendMessage,
   onBack,
   onOpenContext,
@@ -128,12 +131,13 @@ export function PractitionerLiveRoomView({
       <HStack className="flex-wrap px-4 py-2.5 gap-2 bg-card border-b border-border/50">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Konteks pasien"
+          accessibilityLabel="Detail pasien"
+          accessibilityHint="Buka profil, hasil triase, dan riwayat sesi pasien"
           onPress={onOpenContext}
-          className="min-h-[40px] px-3.5 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
+          className="min-h-[48px] px-3 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
         >
           <Text size="sm" bold className="text-foreground">
-            Konteks pasien
+            Detail pasien
           </Text>
         </Pressable>
 
@@ -142,7 +146,7 @@ export function PractitionerLiveRoomView({
             accessibilityRole="button"
             accessibilityLabel="Minta asesmen"
             onPress={onOpenRequestAssessment}
-            className="min-h-[40px] px-3.5 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
+            className="min-h-[48px] px-3 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
           >
             <Text size="sm" bold className="text-foreground">
               Minta asesmen
@@ -154,7 +158,7 @@ export function PractitionerLiveRoomView({
           accessibilityRole="button"
           accessibilityLabel="Catatan"
           onPress={onOpenNotes}
-          className="min-h-[40px] px-3.5 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
+          className="min-h-[48px] px-3 border border-border rounded-full items-center justify-center bg-card active:bg-muted"
         >
           <Text size="sm" bold className="text-foreground">
             Catatan
@@ -172,9 +176,16 @@ export function PractitionerLiveRoomView({
         keyboardShouldPersistTaps="handled"
       >
         <Text size="sm" className="text-muted-foreground text-center self-center py-1">
-          Sesi dimulai. Percakapan ini privat.
+          {sessionStatus === "ACTIVE" ? "Sesi berlangsung" : sessionStatus === "WAITING" ? "Menunggu sesi dimulai" :
+            sessionStatus === "FINISHED" ? "Sesi selesai" : sessionStatus === "CANCELLED" ? "Sesi dibatalkan" : "Percakapan privat"}
         </Text>
 
+        {messagesLoading && <Text>Memuat pesan…</Text>}
+        {retryMessages && (
+          <Pressable accessibilityRole="button" onPress={retryMessages} className="min-h-[48px] justify-center">
+            <Text>{messages.length ? "Pesan belum diperbarui" : "Pesan gagal dimuat"} · Coba lagi</Text>
+          </Pressable>
+        )}
         {messages.map((item) => (
           <Box
             key={item.id}

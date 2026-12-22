@@ -50,13 +50,13 @@ export function usePaymentInvoice(paymentId?: string) {
  * and extract its API-adapter-minted ServerPaymentContext. If no billing order exists yet (404),
  * returns undefined context so checkout can mint one explicitly via createBillingOrder.
  */
-export function useValidatedServerPaymentContext(consultationId?: string) {
+export function useValidatedServerPaymentContext(consultationId?: string, orderType?: "FOLLOW_UP" | "EXTENSION") {
   const normalizedId = typeof consultationId === "string" ? consultationId.trim() : "";
   const isRealConsultationId = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(normalizedId);
 
   const consultationQuery = useConsultation(isRealConsultationId ? normalizedId : "");
   const billingQuery = useQuery({
-    queryKey: ["billingOrder", "current", normalizedId],
+    queryKey: ["billingOrder", "current", normalizedId, ...(orderType ? [orderType] : [])],
     enabled: isRealConsultationId,
     // Preserve the identity of the server-issued payment context across refetches.
     structuralSharing: false,
@@ -67,6 +67,7 @@ export function useValidatedServerPaymentContext(consultationId?: string) {
         return await paymentService.getCurrentBillingOrder(normalizedId, {
           signal,
           forceRefresh: true,
+          orderType,
         });
       } catch (err) {
         if (err instanceof ApiError && err.statusCode === 404) {

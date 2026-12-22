@@ -71,3 +71,11 @@ it("accepts registration without an MRN or a BPJS number", () => {
   expect(serialized).not.toHaveProperty("healthCoverageType");
   expect(serialized).not.toHaveProperty("healthInsuranceId");
 });
+
+it("keeps the editor open during a pending save", () => {
+  const exit = jest.fn();
+  render(<PersonalDataView isSaving onBack={exit} onCancel={exit} />);
+  fireEvent.press(screen.getByLabelText("Kembali"));
+  fireEvent.press(screen.getByLabelText("Batal"));
+  expect(exit).not.toHaveBeenCalled();
+});

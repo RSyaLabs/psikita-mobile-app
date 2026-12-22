@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface FollowUpRecommendationViewProps {
+interface FollowUpRecommendationViewProps {
   practitionerName?: string;
   durationLabel?: string;
   validUntil?: string;

@@ -55,6 +55,7 @@ export interface PractitionerResponseDto {
   specialization?: string;
   type: PractitionerType;
   availabilityStatus: "AVAILABLE" | "ON_LEAVE" | "SUSPENDED" | "INACTIVE";
+  nikVerificationStatus?: "VERIFIED" | "NOT_VERIFIED" | "RETRYABLE" | "MANUAL_REVIEW";
   verificationStatus?: "PENDING" | "VERIFIED" | "REJECTED";
   rating?: number;
   totalSessions?: number;

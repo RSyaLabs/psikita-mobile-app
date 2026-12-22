@@ -3,7 +3,8 @@ import type { PractitionerType } from "@/constants/enums";
 // PAYMENT & BPJS DTOs
 
 export interface CreateBillingOrderDto {
-  orderType: "INITIAL" | "EXTENSION";
+  orderType: "INITIAL" | "EXTENSION" | "FOLLOW_UP";
+  extensionProductId?: string;
   durationMinutes: number;
   payerType: "SELF_PAY" | "BPJS";
   practitionerType?: PractitionerType;
@@ -31,26 +32,6 @@ export interface BillingOrderResponseDto {
   expiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface BillingOrderPreviewResponseDto {
-  consultationId: string;
-  orderType: string;
-  payerType: string;
-  durationMinutes: number;
-  currency: string;
-  baseAmount: number;
-  discountAmount: number;
-  discountCode?: string;
-  discountEligible: boolean;
-  discountIneligibilityReason?: string;
-  netAmount: number;
-  gatewayChannel?: string;
-  estimatedGatewayFee?: number;
-  estimatedTotalPayable?: number;
-  estimate: boolean;
-  estimateExpiresAt: string;
-  effectivePolicyVersion: string;
 }
 
 export interface PaymentMethodMoneyDto {

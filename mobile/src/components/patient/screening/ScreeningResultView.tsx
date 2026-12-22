@@ -3,7 +3,7 @@ import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/com
 import { ChevronLeft } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
-export interface ScreeningResultViewProps {
+interface ScreeningResultViewProps {
   testCode: string;
   testTitle: string;
   categoryLabel: string;
@@ -29,7 +29,7 @@ export function ScreeningResultView({
   onOpenCrisisHelp,
   onBackToCatalog,
 }: ScreeningResultViewProps) {
-  const defaultExplanation = explanation || "Skrining ini bukan diagnosis. Diskusikan hasilnya dengan praktisi bila kamu memerlukan penjelasan.";
+  const defaultExplanation = explanation || "Skrining ini bukan diagnosis. Diskusikan hasilnya dengan praktisi bila Anda memerlukan penjelasan.";
 
   return (
     <VStack className="flex-1 bg-background">

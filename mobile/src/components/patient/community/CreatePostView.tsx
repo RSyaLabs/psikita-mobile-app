@@ -14,7 +14,7 @@ import { TextInput } from "react-native";
 import { ChevronLeft, AlertTriangle } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
-export interface CreatePostViewProps {
+interface CreatePostViewProps {
   isSubmitting?: boolean;
   submissionError?: string | null;
   onBack: () => void;
@@ -65,6 +65,8 @@ export function CreatePostView({
       </HStack>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
@@ -76,77 +78,21 @@ export function CreatePostView({
               Jenis posting
             </Text>
 
-            {/* Experience Option */}
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selectedType === "EXPERIENCE" }}
-              accessibilityLabel="Jenis Pengalaman"
-              onPress={() => {
-                haptics.selection();
-                setSelectedType("EXPERIENCE");
-              }}
-              className={`flex-row items-center gap-3 min-h-[60px] px-4 rounded-xl border ${
-                selectedType === "EXPERIENCE"
-                  ? "border-[2.5px] border-foreground bg-[#EEEEEE]"
-                  : "border-[1.5px] border-border bg-card"
-              }`}
-            >
-              <Box
-                className={`w-5 h-5 rounded-full border-2 items-center justify-center ${
-                  selectedType === "EXPERIENCE"
-                    ? "border-foreground bg-foreground"
-                    : "border-muted-foreground bg-transparent"
-                }`}
-              >
-                {selectedType === "EXPERIENCE" && (
-                  <Box className="w-2 h-2 rounded-full bg-white" />
-                )}
-              </Box>
-              <VStack className="flex-1">
-                <Text size="sm" bold className="text-sm font-semibold text-foreground">
-                  Pengalaman
-                </Text>
-                <Text size="sm" className="text-sm text-muted-foreground">
-                  Ceritakan yang kamu alami
-                </Text>
-              </VStack>
-            </Pressable>
-
-            {/* Education Option */}
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selectedType === "EDUCATION" }}
-              accessibilityLabel="Jenis Edukasi"
-              onPress={() => {
-                haptics.selection();
-                setSelectedType("EDUCATION");
-              }}
-              className={`flex-row items-center gap-3 min-h-[60px] px-4 rounded-xl border ${
-                selectedType === "EDUCATION"
-                  ? "border-[2.5px] border-foreground bg-[#EEEEEE]"
-                  : "border-[1.5px] border-border bg-card"
-              }`}
-            >
-              <Box
-                className={`w-5 h-5 rounded-full border-2 items-center justify-center ${
-                  selectedType === "EDUCATION"
-                    ? "border-foreground bg-foreground"
-                    : "border-muted-foreground bg-transparent"
-                }`}
-              >
-                {selectedType === "EDUCATION" && (
-                  <Box className="w-2 h-2 rounded-full bg-white" />
-                )}
-              </Box>
-              <VStack className="flex-1">
-                <Text size="sm" bold className="text-sm font-semibold text-foreground">
-                  Edukasi
-                </Text>
-                <Text size="sm" className="text-sm text-muted-foreground">
-                  Bagikan informasi yang bermanfaat
-                </Text>
-              </VStack>
-            </Pressable>
+            <HStack className="gap-2 flex-wrap">
+              {(["EXPERIENCE", "EDUCATION"] as const).map(type => {
+                const selected = selectedType === type;
+                return (
+                  <Pressable key={type} accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => { haptics.selection(); setSelectedType(type); }}
+                    className={`min-h-[48px] min-w-[128px] flex-1 items-center justify-center rounded-xl border px-2 ${selected ? "border-primary bg-primary" : "border-border bg-card"}`}>
+                    <Text bold size="sm" className={selected ? "text-white" : "text-foreground"}>
+                      {type === "EXPERIENCE" ? "Pengalaman" : "Edukasi"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </HStack>
           </VStack>
 
           {/* Isi Posting Textarea */}
@@ -171,17 +117,14 @@ export function CreatePostView({
             </Text>
           </VStack>
 
-          {/* Privacy Disclaimer Box */}
-          <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
-            <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Jangan membagikan data pribadi (nomor telepon, alamat, nama praktisi) atau data medis.
-            </Text>
-          </Box>
+          <Text size="sm" className="text-muted-foreground">
+            Jangan bagikan data pribadi atau medis.
+          </Text>
 
           {/* Emergency Crisis Notice Box */}
-          <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60 gap-1">
+          <Box className="py-1">
             <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Sedang dalam kondisi darurat? Posting tidak dibaca langsung.{" "}
+              Posting tidak langsung dibaca.{" "}
               <Text
                 size="sm"
                 bold
@@ -201,7 +144,7 @@ export function CreatePostView({
             <Box className="border-[1.5px] border-dashed border-red-500 rounded-xl p-3.5 bg-red-50/50 flex-row items-center gap-2">
               <AlertTriangle size={18} color="#EF4444" />
               <Text size="sm" className="text-sm text-red-700 leading-relaxed flex-1">
-                Posting belum terkirim. Isinya aman, coba lagi.
+                Posting belum terkirim. Coba lagi.
               </Text>
             </Box>
           )}
@@ -228,7 +171,7 @@ export function CreatePostView({
                 haptics.light();
                 onBack();
               }}
-              className="min-h-[44px] items-center justify-center rounded-xl"
+              className="min-h-[48px] items-center justify-center rounded-xl"
             >
               <Text size="sm" bold className="text-sm font-semibold text-foreground">
                 Batal

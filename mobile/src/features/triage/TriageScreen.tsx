@@ -142,7 +142,7 @@ function ConsultationTriage({ emergency }: { emergency: boolean }) {
           </ModalHeader>
           <ModalBody className="py-2">
             <Text size="sm" className="text-muted-foreground leading-relaxed">
-              Jawabanmu belum dikirim. Kamu dapat kembali dan mengisi pertanyaan kapan saja.
+              Jawaban Anda belum dikirim. Anda dapat kembali dan mengisi pertanyaan kapan saja.
             </Text>
           </ModalBody>
           <ModalFooter className="flex-col gap-2 pt-3">
@@ -256,11 +256,11 @@ function ConsultationTriage({ emergency }: { emergency: boolean }) {
           <ModalBody className="py-4">
             <VStack space="sm">
               <Text size="sm" className="text-foreground leading-relaxed">
-                Verifikasi identitasmu agar kami bisa mulai mencari praktisi.
+                Verifikasi identitas Anda agar kami bisa mulai mencari praktisi.
               </Text>
               <Box className="bg-muted p-3.5 rounded-2xl border border-border/60">
                 <Text size="sm" className="text-muted-foreground leading-relaxed">
-                  Verifikasi e-KTP dan pindai wajah berlangsung sekitar 3 menit untuk melindungi privasi rekam medismu.
+                  Siapkan e-KTP dan pilih tempat yang terang untuk memindai wajah.
                 </Text>
               </Box>
             </VStack>

@@ -16,7 +16,7 @@ import { PaymentCountdownTimer } from "./PaymentCountdownTimer";
 import { haptics } from "@/utils/haptics";
 import { buildQrCodeMatrixPath, isQrImageUri } from "@/utils/qr-code";
 
-export interface PaymentInstructionQRISProps {
+interface PaymentInstructionQRISProps {
   amount: number;
   qrCodeUrl?: string;
   qrString?: string;
@@ -68,7 +68,7 @@ export function PaymentInstructionQRIS({
           onPress={onBack || onChangeMethod}
           accessibilityRole="button"
           accessibilityLabel="Kembali ke pembayaran"
-          className="p-1 -ml-1"
+          className="min-w-[48px] min-h-[48px] items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
@@ -221,7 +221,7 @@ export function PaymentInstructionQRIS({
               className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center active:opacity-90"
             >
               <ButtonText className="text-primary-foreground font-bold text-sm">
-                Saya Sudah Bayar
+                Periksa pembayaran
               </ButtonText>
             </Button>
 
@@ -232,7 +232,7 @@ export function PaymentInstructionQRIS({
               }}
               accessibilityRole="button"
               accessibilityLabel="Ganti metode pembayaran"
-              className="min-h-[44px] items-center justify-center active:opacity-80"
+              className="min-h-[48px] items-center justify-center active:opacity-80"
             >
               <Text size="sm" bold className="text-foreground font-semibold">
                 Ganti metode pembayaran

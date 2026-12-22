@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -35,12 +36,15 @@ export default function RatingScreen() {
     : routeConsultationId;
   const consultation = useActiveConsultation(consultationId);
   const context = consultation.context;
+  const queryClient = useQueryClient();
+  const feedbackKey = ["submittedFeedback", consultationId];
+  const submitted = queryClient.getQueryData(feedbackKey) === true;
   const feedbackMutation = useSubmitFeedback();
   const [star, setStar] = useState(0);
   const [comment, setComment] = useState("");
 
   const handleSubmit = () => {
-    if (!context || context.status !== "FINISHED" || star < 1) {
+    if (submitted || feedbackMutation.isPending || !context || context.consultationId !== consultationId || context.status !== "FINISHED" || star < 1) {
       haptics.error();
       return;
     }
@@ -52,6 +56,7 @@ export default function RatingScreen() {
       },
       {
         onSuccess: () => {
+          queryClient.setQueryData(feedbackKey, true);
           haptics.success();
           router.replace(ROUTES.PATIENT.HISTORY);
         },
@@ -67,7 +72,7 @@ export default function RatingScreen() {
           onPress={() => safeNavigateBack(router, ROUTES.PATIENT.HISTORY)}
           accessibilityRole="button"
           accessibilityLabel="Kembali"
-          className="p-1 -ml-1"
+          className="w-12 h-12 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#FFFFFF" />
         </Pressable>
@@ -77,6 +82,8 @@ export default function RatingScreen() {
       </Box>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 18,
@@ -84,7 +91,7 @@ export default function RatingScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {!context || context.status !== "FINISHED" ? (
+        {submitted ? <Text>Ulasan sudah dikirim.</Text> : !context || context.consultationId !== consultationId || context.status !== "FINISHED" ? (
           <Card className="bg-card rounded-3xl p-5 border border-border gap-3">
             <Heading size="md" bold className="text-foreground">
               Ulasan belum tersedia
@@ -111,11 +118,13 @@ export default function RatingScreen() {
               </Text>
             </Card>
             <Card className="bg-card rounded-3xl p-5 border border-border gap-4">
-              <HStack space="sm" className="items-center justify-center">
+              <HStack space="xs" className="items-center justify-center flex-wrap">
                 {[1, 2, 3, 4, 5].map((value) => (
                   <Pressable
                     key={value}
                     onPress={() => setStar(value)}
+                    accessibilityState={{ selected: star === value }}
+                    className="min-h-12 min-w-12 items-center justify-center"
                     accessibilityRole="button"
                     accessibilityLabel={`${value} bintang`}
                   >

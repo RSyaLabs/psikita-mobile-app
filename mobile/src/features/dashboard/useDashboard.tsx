@@ -1,10 +1,10 @@
+import { useConsultationEntry } from "./useConsultationEntry";
 import { canStartAfterCompletedSession, hasEndedAllocation, isClosedTicket } from "@/utils/matching-allocation";
 import { isConsultationPaidByOrder } from "@/features/payment/consultationPayment";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { Linking } from "react-native";
-import { Smile, Meh, Clock, AlertCircle, Frown } from "lucide-react-native";
+import { Alert, Linking } from "react-native";
 import { useToast, Toast, ToastTitle, ToastDescription } from "@/components/ui";
 import {
   usePatientProfile,
@@ -26,23 +26,15 @@ import { ROUTES } from "@/constants/routes";
 
 export function useDashboard() {
 const SeraPhanyLogo = require("../../../assets/icon.png");
-const MOODS = [
-  { id: "Tenang", label: "Tenang", icon: Smile },
-  { id: "Biasa", label: "Biasa", icon: Meh },
-  { id: "Lelah", label: "Lelah", icon: Clock },
-  { id: "Cemas", label: "Cemas", icon: AlertCircle },
-  { id: "Sedih", label: "Sedih", icon: Frown },
-] as const;
   const router = useRouter();
   const toast = useToast();
 
-  const [selectedMood, setSelectedMood] = useState("Tenang");
   const [kycModalOpen, setKycModalOpen] = useState(false);
   const [isKycLaunching, setIsKycLaunching] = useState(false);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
 
   // Queries
-  const { user } = useAuth();
+  const { user, status: authStatus } = useAuth();
   const patientProfileQuery = usePatientProfile({ enabled: Boolean(user) });
   const patient = patientProfileQuery.data;
   const verificationStatusQuery = useMyVerificationStatus({
@@ -104,8 +96,10 @@ const MOODS = [
   const isPaymentStatusLoading = Boolean(
     activeConsultation &&
       activeConsultation.status === "WAITING" &&
-      activePaymentContext?.isLoading,
+      (activePaymentContext.isLoading || activePaymentContext.isFetching),
   );
+  const paymentError = activeConsultation?.status === "WAITING" && activePaymentContext.isError;
+  const isBpjs = activePaymentContext.billingOrder?.payerType === "BPJS";
   const isConsultationPaid = isConsultationPaidByOrder(
     activeConsultation?.id, activePaymentContext.billingOrder,
   );
@@ -126,7 +120,7 @@ const MOODS = [
   const isConsultationPendingPayment = Boolean(
     activeConsultation &&
       activeConsultation.status === "WAITING" &&
-      !isPaymentStatusLoading &&
+      !paymentError && !isPaymentStatusLoading &&
       !isConsultationPaid &&
       !isConsultationPaymentExpired,
   );
@@ -157,6 +151,13 @@ const MOODS = [
     (!activeConsultation || isConsultationPaymentExpired) &&
     waitingRoomQuery.isSuccess && patientConsultationsQuery.isSuccess && matchingDetailQuery.isSuccess &&
     canStartAfterCompletedSession(allPatientConsultations, matchingDetail, waitingRoom?.matchingRequestId);
+
+  useConsultationEntry({
+    loading: authStatus === "loading" || isDashboardLoading || dashboardQueries.some(query => query.isFetching),
+    eligible: authStatus === "authenticated" && Boolean(user && patient?.id) && patient?.status === "ACTIVE" &&
+      isVerified && hasPatientSessionSnapshot && !hasActiveConsultation && !hasDashboardError &&
+      !dashboardQueries.some(query => query.isPaused),
+  });
 
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
 
@@ -194,7 +195,7 @@ const MOODS = [
               <Toast nativeID={id} action="success">
                 <ToastTitle>Identitas Terverifikasi</ToastTitle>
                 <ToastDescription>
-                  Akun Anda telah terverifikasi. Layanan konsultasi dan triase mandiri kini aktif penuh!
+                  Identitas Anda sudah terverifikasi. Periksa status konsultasi di Beranda.
                 </ToastDescription>
               </Toast>
             ),
@@ -270,25 +271,22 @@ const MOODS = [
     }
   };
 
-  const handleMoodSelect = (moodId: string) => {
-    haptics.light();
-    setSelectedMood(moodId);
-  };
-
   const dialEmergency = (phone: string) => {
     haptics.medium();
-    Linking.openURL(`tel:${phone}`).catch(() => {});
+    Linking.openURL(`tel:${phone}`).catch(() => {
+      Alert.alert("Telepon tidak bisa dibuka", `Hubungi ${phone} melalui aplikasi telepon.`);
+    });
   };
 
   return {
-    router, selectedMood, kycModalOpen, setKycModalOpen, isKycLaunching, emergencyModalOpen,
-    setEmergencyModalOpen, user, patientProfileQuery, patient, verificationStatusQuery,
+    router, kycModalOpen, setKycModalOpen, isKycLaunching, emergencyModalOpen,
+    setEmergencyModalOpen, user, authStatus, patientProfileQuery, patient, verificationStatusQuery,
     waitingRoomQuery, patientConsultationsQuery, retryDashboardQueries, hasDashboardData,
     isDashboardLoading, hasDashboardError, isVerified, hasKycStatus, hasPatientProfile,
-    isWaitingRoomActive, isWaitingRoomMatched, activeConsultation,
-    activePractitionerName, activePractitionerTitle, isPaymentStatusLoading,
+    waitingRoomStatus, isWaitingRoomActive, isWaitingRoomMatched, activeConsultation,
+    activePractitionerName, activePractitionerTitle, isPaymentStatusLoading, paymentError, isBpjs,
     isConsultationPaid, isConsultationPendingPayment, isWaitingRoomDeadlinePassed,
     hasPatientSessionSnapshot, hasActiveConsultation, canStartNewConsultation, patientFirstName, handleLaunchDidit,
-    handleMoodSelect, dialEmergency, SeraPhanyLogo, MOODS,
+    dialEmergency, SeraPhanyLogo,
   };
 }

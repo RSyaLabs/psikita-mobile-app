@@ -5,23 +5,20 @@ import {
   Text,
   Heading,
   VStack,
-  Pressable,
   Button,
   ButtonText,
   ScrollView,
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface PaymentExpiredViewProps {
+interface PaymentExpiredViewProps {
   onBackToCheckout: () => void;
   onCheckStatus: () => void;
-  onCreateNewPayment?: () => void;
 }
 
 export function PaymentExpiredView({
   onBackToCheckout,
   onCheckStatus,
-  onCreateNewPayment,
 }: PaymentExpiredViewProps) {
   return (
     <Box className="flex-1 bg-background">
@@ -41,14 +38,14 @@ export function PaymentExpiredView({
             </Heading>
 
             <Text size="sm" className="text-muted-foreground text-center leading-relaxed font-medium max-w-[340px]">
-              Kode QR / tautan e-wallet ini tidak berlaku lagi. Jangan membayar dengan kode lama.
+              Jangan gunakan nomor, kode QR, atau tautan pembayaran yang sudah kedaluwarsa.
             </Text>
           </VStack>
 
           {/* Notice Box */}
           <Box className="w-full border border-dashed border-border rounded-xl p-3.5 bg-card">
             <Text size="sm" className="text-foreground text-center leading-relaxed font-medium">
-              Sudah terlanjur membayar sebelum waktu habis? Tekan Cek Status. Kami akan memeriksanya dulu.
+              Jika sudah membayar sebelum waktu habis, pilih “Periksa pembayaran”. Jangan membayar ulang.
             </Text>
           </Box>
 
@@ -58,12 +55,12 @@ export function PaymentExpiredView({
               size="lg"
               onPress={() => {
                 haptics.medium();
-                (onCreateNewPayment ?? onBackToCheckout)();
+                onCheckStatus();
               }}
               className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center active:opacity-90"
             >
               <ButtonText className="text-primary-foreground font-bold text-sm">
-                Buat Pembayaran Baru
+                Periksa pembayaran
               </ButtonText>
             </Button>
 
@@ -77,23 +74,10 @@ export function PaymentExpiredView({
               className="w-full h-[48px] border border-border rounded-xl bg-card flex-row items-center justify-center active:opacity-80"
             >
               <ButtonText className="text-foreground font-semibold text-sm">
-                Kembali ke Pembayaran
+                Kembali ke pembayaran
               </ButtonText>
             </Button>
 
-            <Pressable
-              onPress={() => {
-                haptics.selection();
-                onCheckStatus();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Cek Status Sekarang"
-              className="min-h-[44px] items-center justify-center active:opacity-80"
-            >
-              <Text size="sm" bold className="text-foreground font-semibold">
-                Cek Status Sekarang
-              </Text>
-            </Pressable>
           </VStack>
         </VStack>
       </ScrollView>

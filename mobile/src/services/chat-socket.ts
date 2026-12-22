@@ -5,6 +5,7 @@
  * server's dynamic Socket.IO path (`/core/socket.io`) and Bearer JWT auth.
  */
 
+import { callEvents, envelope, eventFor, type CallSignal } from "./callSignal";
 import { io, type Socket } from "socket.io-client";
 import { ApiError, getAuthToken } from "@/api/client";
 import { requestChatAck } from "./chat-ack";
@@ -26,6 +27,23 @@ class ChatSocketClient {
   private joining = new Map<string, Promise<void>>();
   private connecting?: Promise<Socket>;
   private generation = 0;
+  private calls = new Set<(room: string, signal: CallSignal | null) => void>();
+
+  subscribeCall(listener: (room: string, signal: CallSignal | null) => void) {
+    this.calls.add(listener);
+    return () => { this.calls.delete(listener); };
+  }
+
+  sendCall(roomId: string, signal: CallSignal) {
+    if (!this.socket?.connected || !this.joinedRooms.has(roomId)) return false;
+    this.socket.emit(eventFor(signal), { roomId, signal });
+    return true;
+  }
+
+  private stopCalls() {
+    for (const room of this.joinedRooms) this.calls.forEach(listener => listener(room, null));
+  }
+
   private messageListeners = new Set<(message: unknown) => void>();
 
   private ensureConnected(): Promise<Socket> {
@@ -73,7 +91,18 @@ class ChatSocketClient {
       this.messageListeners.forEach((listener) => listener(payload));
     });
 
+    for (const event of callEvents) {
+      socket.on(event, (raw: unknown) => {
+        const result = envelope.safeParse(raw);
+        if (this.socket !== socket || !result.success) return;
+        const {roomId, signal} = result.data;
+        if (eventFor(signal) !== event || !this.joinedRooms.has(roomId)) return;
+        this.calls.forEach(listener => listener(roomId, signal));
+      });
+    }
+
     socket.on("disconnect", () => {
+      this.stopCalls();
       this.joinedRooms.clear();
       this.joining.clear();
     });
@@ -225,6 +254,8 @@ class ChatSocketClient {
     this.generation++;
     this.connecting = undefined;
     this.joining.clear();
+    this.stopCalls();
+    this.calls.clear();
     this.messageListeners.clear();
     this.joinedRooms.clear();
     this.desiredRooms.clear();

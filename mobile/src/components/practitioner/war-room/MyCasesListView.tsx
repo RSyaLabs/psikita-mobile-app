@@ -39,8 +39,8 @@ export function MyCasesListView({
     >
       {/* Header */}
       <View className="pt-2 gap-0.5">
-        <Text className="text-[26px] font-bold text-[#222222]">Kasus</Text>
-        <Text className="text-[15px] text-[#555555]">Semua kasus yang kamu pegang.</Text>
+        <Text className="text-[26px] font-bold text-[#222222]">Kasus Saya</Text>
+        <Text className="text-[15px] text-[#555555]">Kasus yang Anda tangani.</Text>
       </View>
 
       {/* Filter Tabs */}
@@ -51,10 +51,10 @@ export function MyCasesListView({
           accessibilityState={{ selected: filter === "aktif" }}
           testID="tab-cases-active"
           onPress={() => { haptics.selection(); setFilter("aktif"); }}
-          className={`flex-1 min-h-[44px] rounded-full items-center justify-center ${
+          className={`flex-1 min-h-[48px] rounded-full items-center justify-center ${
             filter === "aktif"
-              ? "border-2 border-[#222222] bg-[#eeeeee]"
-              : "border-[1.5px] border-[#333333] bg-white"
+              ? "bg-muted"
+              : "border border-border bg-white"
           }`}
         >
           <Text
@@ -71,10 +71,10 @@ export function MyCasesListView({
           accessibilityState={{ selected: filter === "selesai" }}
           testID="tab-cases-completed"
           onPress={() => { haptics.selection(); setFilter("selesai"); }}
-          className={`flex-1 min-h-[44px] rounded-full items-center justify-center ${
+          className={`flex-1 min-h-[48px] rounded-full items-center justify-center ${
             filter === "selesai"
-              ? "border-2 border-[#222222] bg-[#eeeeee]"
-              : "border-[1.5px] border-[#333333] bg-white"
+              ? "bg-muted"
+              : "border border-border bg-white"
           }`}
         >
           <Text
@@ -88,7 +88,7 @@ export function MyCasesListView({
       </View>
 
       {/* Cases List */}
-      <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
+      <View className="border border-border rounded-xl bg-white overflow-hidden">
         {visibleCases.length === 0 ? (
           <View className="p-5">
             <Text className="text-[15px] font-bold text-[#222222]">
@@ -105,7 +105,7 @@ export function MyCasesListView({
             <Pressable
               key={item.id}
               accessibilityRole="button"
-              accessibilityLabel={`${item.patientName}, ${item.complaint}, ${item.statusText}`}
+              accessibilityLabel={`${item.patientName}, ${item.complaint}, ${item.statusText}, ${item.actionText}`}
               testID={`btn-case-row-${idx}`}
               onPress={() => {
                 haptics.selection();
@@ -115,35 +115,32 @@ export function MyCasesListView({
                   onOpenDiagnosis?.(item.id);
                 }
               }}
-              className={`flex-row items-center justify-between min-h-[72px] px-4 py-2.5 active:bg-stone-50 ${
-                idx > 0 ? "border-t border-dashed border-[#999999]" : ""
+              className={`items-start gap-1 min-h-[72px] px-4 py-2.5 active:bg-stone-50 ${
+                idx > 0 ? "border-t border-border" : ""
               }`}
             >
-              <View className="flex-1 mr-2.5">
+              <View className="w-full">
                 <Text className="text-[15px] font-bold text-[#222222]">{item.patientName}</Text>
                 <Text className="text-sm text-[#555555] mt-0.5">
                   {item.complaint} · {item.statusText}
                 </Text>
               </View>
-              <Text className="text-sm font-semibold text-[#222222]">{item.actionText}</Text>
+              <Text className="text-sm font-semibold text-primary">{item.actionText}</Text>
             </Pressable>
           ))
         )}
       </View>
 
-      {/* Info Notice Box */}
-      <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-stone-50/60">
-        <Text className="text-sm leading-relaxed text-[#333333]">
-          Kasus baru ada di{" "}
-          <Text
-            onPress={() => { haptics.selection(); onGoToNewOffers?.(); }}
-            className="font-bold underline text-[#222222]"
-          >
-            Kasus baru
-          </Text>
-          . Kasus lanjutan tidak dicocokkan ulang.
-        </Text>
-      </View>
+      <Text className="text-sm leading-relaxed text-muted-foreground">
+        Kasus baru ada di daftar penawaran. Kasus lanjutan tidak dicocokkan ulang.
+      </Text>
+      {onGoToNewOffers && (
+        <Pressable accessibilityRole="button"
+          onPress={() => { haptics.selection(); onGoToNewOffers(); }}
+          className="min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 py-3">
+          <Text className="text-base font-semibold text-primary-foreground">Lihat kasus baru</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }

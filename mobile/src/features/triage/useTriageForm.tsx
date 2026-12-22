@@ -15,7 +15,6 @@ import {
   usePsychometricForm,
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
-import { triageService } from "@/api/triage.service";
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { safeNavigateBack } from "@/utils/navigation";
@@ -44,7 +43,6 @@ export function useTriageForm({ emergency }: { emergency: boolean }) {
     signature: string;
     key: string;
     createdAtMs: number;
-    resumedFromStorage?: boolean;
   } | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -104,7 +102,6 @@ export function useTriageForm({ emergency }: { emergency: boolean }) {
             signature: parsed.submitAttempt.signature,
             key: parsed.submitAttempt.key,
             createdAtMs: parsed.submitAttempt.createdAtMs,
-            resumedFromStorage: true,
           };
         }
         if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= reviewStepNumber) {
@@ -368,29 +365,6 @@ export function useTriageForm({ emergency }: { emergency: boolean }) {
     const numericAnswers = Object.fromEntries(activeQuestions.map(q => [q.id, answers[q.id]]));
     const signature = JSON.stringify([patient?.id, phq9Form?.version, numericAnswers]);
     const existing = submitAttemptKeyRef.current;
-
-    if (existing && existing.signature === signature && existing.resumedFromStorage) {
-      existing.resumedFromStorage = false;
-      return triageService
-        .getMyLatest()
-        .catch(() => null)
-        .then((latest) => {
-          if (
-            latest?.id?.trim() &&
-            (!patient?.id || latest.patientId === patient.id) &&
-            Date.parse(latest.createdAt) >= existing.createdAtMs - 5000
-          ) {
-            haptics.success();
-            submitAttemptKeyRef.current = null;
-            setSubmittedTriageId(latest.id);
-            void secureStorage.removeItem(draftKey).catch(() => {});
-            setCurrentStep(successStepNumber);
-            submitting.current = false;
-            return;
-          }
-          dispatchTriageMutation(numericAnswers, existing.key);
-        });
-    }
 
     const attempt =
       existing && existing.signature === signature

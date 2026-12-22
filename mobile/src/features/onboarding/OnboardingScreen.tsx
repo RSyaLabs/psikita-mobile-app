@@ -1,6 +1,6 @@
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LogOut } from "lucide-react-native";
-import { Text, VStack, Pressable, ScrollView } from "@/components/ui";
+import { Pressable, ScrollView } from "@/components/ui";
 import { AppHeader } from "@/components/common";
 import { AppIcon } from "@/components/common/AppIcon";
 import { ROUTES } from "@/constants/routes";
@@ -16,7 +16,7 @@ export default function PatientOnboardingScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <AppHeader
-        title="Pendaftaran Profil Pasien"
+        title="Lengkapi profil pasien"
         fallbackRoute={ROUTES.PATIENT.DASHBOARD}
         onBack={() => {
           haptics.light();
@@ -28,6 +28,8 @@ export default function PatientOnboardingScreen() {
         }}
         rightAction={
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Keluar dari akun"
             onPress={handleSignOut}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             className="flex-row items-center p-1"
@@ -45,16 +47,6 @@ export default function PatientOnboardingScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Step Badge */}
-        <VStack space="xs" className="mb-4">
-          <Text size="sm" className="font-bold text-foreground tracking-wide uppercase">
-            Verifikasi Identitas & Input Data Pasien
-          </Text>
-          <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Selesaikan verifikasi e-KTP dan lengkapi data rekam medis Anda secara bersamaan.
-          </Text>
-        </VStack>
-
         {/* KYC Verification Card */}
         <VerificationCard {...model} />
 

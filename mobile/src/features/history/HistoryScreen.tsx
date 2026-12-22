@@ -1,3 +1,4 @@
+import { scheduleLabel as formatSchedule } from "@/components/patient/follow-ups/availableSlotTimes";
 import type { PendingSchedulePaymentItem } from "@/components/patient/history/UpcomingScheduleView";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler } from "react-native";
@@ -100,16 +101,11 @@ export default function HistoryScreen() {
             haptics.light();
             setCurrentView("list");
           }}
-          onViewResults={() => {
-            haptics.medium();
-            router.push({
-              pathname: ROUTES.PATIENT.SESSION_SUMMARY,
-              params: {
-                consultationId: selectedSession.id,
-                step: "result",
-              },
-            });
-          }}
+          onViewResults={() => handleViewStatus(selectedSession)}
+          onRate={() => router.push({
+            pathname: ROUTES.PATIENT.RATING,
+            params: { consultationId: selectedSession.id },
+          })}
           onScheduleFollowUp={() => {
             haptics.medium();
             router.push({
@@ -189,12 +185,7 @@ export default function HistoryScreen() {
                   practitionerName: f.practitionerName || "Praktisi",
                   dateLabel:
                     d && !Number.isNaN(d.getTime())
-                      ? d.toLocaleString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
+                      ? formatSchedule(d, f.timezone)
                       : "Waktu belum tersedia",
                   statusLabel: "Terkonfirmasi",
                 };
@@ -230,7 +221,7 @@ export default function HistoryScreen() {
                 checkStatus: true,
               }];
               return [{
-                id, title: f.scheduledAt ? new Date(f.scheduledAt).toLocaleString("id-ID") : "Sesi lanjutan",
+                id, title: f.scheduledAt ? formatSchedule(new Date(f.scheduledAt), f.timezone) : "Sesi lanjutan",
                 subtitle: "Slot ditahan · lanjutkan pembayaran",
                 isReleasing: releasing,
                 release: !f.requiresAdminReview ? () => confirmRelease(f.id, id) : undefined,
@@ -301,21 +292,7 @@ export default function HistoryScreen() {
               (c) => c.id === itemId && c.status === "WAITING",
             );
             if (waitingConsultation) {
-              const docName =
-                waitingConsultation.practitionerName ||
-                (waitingConsultation.id === activeRawConsultation?.id
-                  ? activePractitionerQuery.data?.fullName
-                  : undefined);
-              router.push({
-                pathname: ROUTES.PATIENT.CHECKOUT,
-                params: {
-                  consultationId: waitingConsultation.id,
-                  ...(waitingConsultation.practitionerId
-                    ? { doctorId: waitingConsultation.practitionerId }
-                    : {}),
-                  ...(docName ? { doctorName: docName } : {}),
-                },
-              });
+              handleViewStatus({ id: waitingConsultation.id, status: "WAITING" });
               return;
             }
             router.push({

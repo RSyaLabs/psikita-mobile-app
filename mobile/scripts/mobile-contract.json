@@ -1,0 +1,1835 @@
+{
+  "source": "Core 542b29b7 • mobile operation audit",
+  "paths": {
+    "/avatar/me": {
+      "delete": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/posts/{id}": {
+      "delete": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "patch": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/me/schedules/exceptions/{id}": {
+      "delete": {
+        "parameters": [],
+        "responses": {
+          "204": {}
+        }
+      }
+    },
+    "/user/me": {
+      "delete": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/user/{userId}/sessions": {
+      "delete": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/sessions": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/avatar/{userId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/bpjs/bridging/referrals/{referralNumber}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/cdss/patients/{patientId}/alerts": {
+      "get": {
+        "parameters": [
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultation/referral/{referralId}/letter": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultation/{consultationId}/care-plan": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultation/{consultationId}/notes": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultation/{consultationId}/referral": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations": {
+      "get": {
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "practitionerId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/assessments": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/assessments/instruments": {
+      "get": {
+        "parameters": [
+          {
+            "name": "preference",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/billing-orders/current": {
+      "get": {
+        "parameters": [
+          {
+            "name": "orderType",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/diagnosis": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/triage-history": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/diagnosis-codes": {
+      "get": {
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "system",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/follow-ups/me": {
+      "get": {
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "practitionerId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/follow-ups/{id}/slots": {
+      "get": {
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/identity/verification/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/offers/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/waiting-room/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/brief": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/package-options": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/medications": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "kfaCode",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/medications/suggestions": {
+      "get": {
+        "parameters": [
+          {
+            "name": "diagnosisCode",
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "consultationId",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/notification-preferences": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "unreadOnly",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "nik",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "phoneNumber",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "medicalRecordNumber",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "createdAtFrom",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "createdAtTo",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/patient/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/assessments": {
+      "get": {
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/patient/me/assessments/{id}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/consultations": {
+      "get": {
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/context-profile": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/results": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/results/{consultationId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/{patientId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payments/channels": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payments/methods": {
+      "get": {
+        "parameters": [
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payments/{paymentId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payments/{paymentId}/invoice": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payout/bank-account/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payout/earnings/me": {
+      "get": {
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payout/tax-profile/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/posts": {
+      "get": {
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/posts/{id}/replies": {
+      "get": {
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "availabilityStatus",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/practitioner/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/me/schedules": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/{id}/schedules": {
+      "get": {
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}/verification/my-credentials": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioners/{practitionerId}/competency-profile": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/prescriptions": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "practitionerId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "consultationId",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/pricing/public": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/psychometrics/types": {
+      "get": {
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/psychometrics/types/{code}/form": {
+      "get": {
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/referral/nearest-facilities": {
+      "get": {
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/referral/reasons": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/refunds": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/refunds/destinations": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/refunds/{id}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/rooms/{roomId}/ice-servers": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/rooms/{roomId}/messages": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/services/extensions": {
+      "get": {
+        "parameters": [
+          {
+            "name": "packageId",
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "practitionerType",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/statements/me": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/statements/me/{id}/download": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/triage/me/history": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/triage/me/latest": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/triage/queue": {
+      "get": {
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/triage/{id}": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/user/identities": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultation/note/{noteId}": {
+      "patch": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/notification-preferences/{category}": {
+      "patch": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "patch": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}/availability": {
+      "patch": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/user/profile": {
+      "patch": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/confirm-activation": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/google/login": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/otp/request": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/password/forgot": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/password/login": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/password/register": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/resend-activation": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/billing-orders/{orderId}/bpjs/eligibility": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/billing-orders/{orderId}/bpjs/submit": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/bpjs/bridging/eligibility": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/cdss/alerts/{alertId}/acknowledge": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultation/note/{noteId}/finalize": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultation/{consultationId}/note": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultation/{consultationId}/soap": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/assessments/{assessmentId}/answers": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/assessments/{assessmentId}/decline": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/billing-orders": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/billing-orders/preview": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/feedback": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/finish": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/heartbeat": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/join": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/leave": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/reschedule": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/consultations/{consultationId}/result/submit": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/follow-ups/{id}/book": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/follow-ups/{id}/release": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/identity/verification/didit/session": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/cancel": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/claim": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/package-quotes": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/matching-requests/{matchingRequestId}/package-selection": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/patient/me/assessments/{id}/answers": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/payments": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/payments/{paymentId}/cancel": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payments/{paymentId}/sync": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/payout/agreements/accept": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/me/schedules/exceptions": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}/verify-identity": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/psychometrics/score/dry-run/{code}": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/triage": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "201": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}/approve": {
+      "put": {
+        "parameters": [
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/practitioner/{practitionerId}/reject": {
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/user/password": {
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    }
+  }
+}

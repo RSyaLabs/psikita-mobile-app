@@ -6,7 +6,7 @@ import { AppIcon } from "@/components/common/AppIcon";
 import { PatientTab } from "@/types";
 import { ROUTES } from "@/constants";
 
-export interface PatientTabBarProps {
+interface PatientTabBarProps {
   activeTab: PatientTab;
 }
 
@@ -25,7 +25,7 @@ const PATIENT_TABS = [
   },
   {
     id: "feed" as PatientTab,
-    label: "Feed",
+    label: "Komunitas",
     route: ROUTES.PATIENT.COMMUNITY,
     icon: MessageSquare,
   },
@@ -73,7 +73,7 @@ export const PatientTabBar = React.memo(function PatientTabBar({
               />
               <Text
                 size="sm"
-                className={`text-sm mt-1 ${
+                className={`text-sm text-center mt-1 ${
                   isActive
                     ? "font-bold text-primary"
                     : "font-medium text-muted-foreground"

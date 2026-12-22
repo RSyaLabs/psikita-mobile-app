@@ -7,10 +7,8 @@ import { AppIcon } from "@/components/common/AppIcon";
 interface SecuritySettingsViewProps {
   onBack?: () => void;
   onChangePassword?: () => void;
-  onOtpLogin?: () => void;
-  onGoogleAccountInfo?: () => void;
-  onLogoutOtherDevice?: (deviceId: string) => void;
-  onLogoutAllDevices?: () => void;
+  onOtpInfo?: () => void;
+  onLogoutCurrentDevice?: () => void;
   onDeleteAccount?: () => void;
   activeSessionCount?: number;
   isRevoking?: boolean;
@@ -19,18 +17,15 @@ interface SecuritySettingsViewProps {
 export function SecuritySettingsView({
   onBack,
   onChangePassword,
-  onOtpLogin,
-  onGoogleAccountInfo,
-  onLogoutOtherDevice,
-  onLogoutAllDevices,
+  onOtpInfo,
+  onLogoutCurrentDevice,
   onDeleteAccount,
   activeSessionCount,
   isRevoking = false,
 }: SecuritySettingsViewProps) {
   const loginMethods = [
     { id: "pwd", title: "Ubah kata sandi", subtitle: "Kelola kata sandi akun Anda", action: onChangePassword, testID: "btn-goto-change-password" },
-    { id: "otp", title: "Masuk dengan kode OTP", subtitle: "Aktif melalui email terdaftar", action: onOtpLogin, testID: "btn-goto-otp-login" },
-    { id: "google", title: "Akun Google", subtitle: "Tersedia saat masuk aplikasi", action: onGoogleAccountInfo, testID: "btn-google-account-info" },
+    { id: "otp", title: "Cara masuk dengan kode email", subtitle: "Gunakan email terdaftar tanpa kata sandi", action: onOtpInfo, testID: "btn-goto-otp-login" },
   ];
 
   return (
@@ -88,42 +83,23 @@ export function SecuritySettingsView({
                 : "Sesi aktif sekarang"}
             </Text>
           </View>
-          <View className="border-t border-dashed border-[#999999]" />
-          <View className="flex-row items-center justify-between min-h-[64px] px-4 py-2.5">
-            <View className="flex-1 mr-2.5">
-              <Text className="text-[15px] font-bold text-[#222222]">Perangkat lain yang masuk</Text>
-              <Text className="text-sm text-[#555555] mt-0.5">
-                {typeof activeSessionCount === "number" && activeSessionCount > 1
-                  ? `${activeSessionCount - 1} sesi lain terhubung ke akun Anda`
-                  : "Akhiri semua sesi perangkat lain"}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Keluar dari perangkat lain"
-              testID="btn-logout-other-device"
-              disabled={isRevoking}
-              onPress={() => { haptics.medium(); onLogoutOtherDevice?.("other-sessions"); }}
-              className="py-1.5 px-2 active:opacity-70"
-            >
-              <Text className="text-sm font-semibold text-[#222222]">Keluar ›</Text>
-            </Pressable>
-          </View>
         </View>
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Keluar dari Semua Perangkat"
-        testID="btn-logout-all-devices"
-        onPress={() => { haptics.medium(); onLogoutAllDevices?.(); }}
+        accessibilityLabel="Keluar dari perangkat ini"
+        testID="btn-logout-current-device"
+        disabled={isRevoking}
+        accessibilityState={{ disabled: isRevoking, busy: isRevoking }}
+        onPress={() => { haptics.medium(); onLogoutCurrentDevice?.(); }}
         className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] items-center justify-center bg-white active:bg-stone-100"
       >
-        <Text className="text-[16px] font-semibold text-[#222222]">Keluar dari Semua Perangkat</Text>
+        <Text className="text-[16px] font-semibold text-[#222222]">Keluar dari perangkat ini</Text>
       </Pressable>
 
       <View className="gap-2.5 mt-2">
-        <Text className="text-sm font-bold tracking-wider text-[#555555]">ZONA SENSITIF</Text>
+        <Text className="text-sm font-bold tracking-wider text-[#555555]">PENGHAPUSAN AKUN</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Hapus akun"
@@ -138,7 +114,7 @@ export function SecuritySettingsView({
 
       <View className="border-[1.5px] border-dashed border-[#777777] rounded-xl p-3.5 bg-stone-50/60">
         <Text className="text-sm leading-relaxed text-[#555555]">
-          Menghapus akun membutuhkan konfirmasi di halaman penuh, bukan modal.
+          Anda akan diminta mengonfirmasi sebelum mengajukan penghapusan akun.
         </Text>
       </View>
     </ScrollView>

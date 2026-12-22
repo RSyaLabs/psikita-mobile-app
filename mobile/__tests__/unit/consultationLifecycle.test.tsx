@@ -21,8 +21,8 @@ let client: QueryClient;
 function wrapper({ children }: React.PropsWithChildren) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
-function open() {
-  return renderHook(({ enabled, status }) => useConsultationLifecycle(session.id, status, enabled), {
+function open(practitioner = false) {
+  return renderHook(({ enabled, status }) => useConsultationLifecycle(session.id, status, enabled, practitioner), {
     wrapper, initialProps: { enabled: true, status: "WAITING" },
   });
 }
@@ -181,9 +181,23 @@ it("does not overlap slow heartbeats", async () => {
   expect(mockHeartbeat).toHaveBeenCalledTimes(2);
 });
 
-it("refreshes only the waiting room detail while focused and stops on activation", async () => {
+it("keeps the patient synced after activation until the practitioner finishes", async () => {
   const refresh = jest.spyOn(client, "invalidateQueries");
   const room = open();
+  await tick();
+  client.setQueryData(key, { ...session, status: "ACTIVE" });
+  await tick(3000);
+  expect(refresh).toHaveBeenCalledWith({ queryKey: key, exact: true });
+  refresh.mockClear();
+  client.setQueryData(key, { ...session, status: "FINISHED" });
+  await tick(6000);
+  expect(refresh).not.toHaveBeenCalled();
+  room.unmount();
+});
+
+it("refreshes only the practitioner waiting room detail while focused and stops on activation", async () => {
+  const refresh = jest.spyOn(client, "invalidateQueries");
+  const room = open(true);
   await tick();
   focusManager.setFocused(false);
   await tick(4000);

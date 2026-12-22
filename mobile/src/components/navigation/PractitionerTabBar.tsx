@@ -12,7 +12,7 @@ import { AppIcon } from "@/components/common/AppIcon";
 import { PractitionerTab } from "@/types";
 import { ROUTES } from "@/constants";
 
-export interface PractitionerTabBarProps {
+interface PractitionerTabBarProps {
   activeTab: PractitionerTab;
 }
 
@@ -37,7 +37,7 @@ const PRACTITIONER_TABS = [
   },
   {
     id: "pendapatan" as PractitionerTab,
-    label: "Pendapatan",
+    label: "Saldo",
     route: ROUTES.PRACTITIONER.HISTORY,
     icon: Wallet,
   },
@@ -85,10 +85,7 @@ export const PractitionerTabBar = React.memo(function PractitionerTabBar({
               />
               <Text
                 size="sm"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-                className={`text-sm mt-1 ${
+                className={`text-sm text-center mt-1 ${
                   isActive
                     ? "font-bold text-primary"
                     : "font-medium text-muted-foreground"

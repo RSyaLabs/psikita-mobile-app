@@ -11,7 +11,7 @@ export interface ChatMessageItem {
   statusLabel?: string; // e.g. "Terkirim", "Dibaca"
 }
 
-export interface ChatMessageBubbleProps {
+interface ChatMessageBubbleProps {
   message: ChatMessageItem;
 }
 

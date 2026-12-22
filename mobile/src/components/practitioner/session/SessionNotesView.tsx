@@ -3,7 +3,8 @@ import { KeyboardAvoidingView, Platform } from "react-native";
 import { Box, Button, ButtonText, HStack, Heading, Pressable, ScrollView, Text, Textarea, TextareaInput } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
-export interface SessionNotesViewProps {
+interface SessionNotesViewProps {
+  dirty?: boolean;
   initialNotes?: string;
   isReadOnly?: boolean;
   isSaving?: boolean;
@@ -13,6 +14,7 @@ export interface SessionNotesViewProps {
 }
 
 export function SessionNotesView({
+  dirty,
   initialNotes = "",
   isReadOnly = false,
   isSaving = false,
@@ -37,7 +39,7 @@ export function SessionNotesView({
           accessibilityRole="button"
           accessibilityLabel="Kembali"
           onPress={() => (onBack ? onBack() : onSaveAndClose(notes))}
-          className="w-11 h-11 items-center justify-center -ml-2"
+          className="w-12 h-12 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
@@ -52,7 +54,7 @@ export function SessionNotesView({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Privacy notice */}
+        {dirty && !isReadOnly && <Text>Draf belum dikirim ke catatan sesi.</Text>}
         <Box className="border border-border rounded-xl p-3.5 bg-muted/40">
           <Text size="sm" className="text-foreground leading-relaxed">
             Catatan ini privat. Pasien tidak bisa melihatnya.

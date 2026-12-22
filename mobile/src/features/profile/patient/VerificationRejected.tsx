@@ -33,7 +33,7 @@ export function VerificationRejected({ router }: Pick<ReturnType<typeof usePatie
               Verifikasi belum berhasil
             </Heading>
             <Text size="sm" className="text-[#75618E] text-center leading-relaxed">
-              Kami belum bisa memverifikasi identitasmu.
+              Kami belum bisa memverifikasi identitas Anda.
             </Text>
           </VStack>
 

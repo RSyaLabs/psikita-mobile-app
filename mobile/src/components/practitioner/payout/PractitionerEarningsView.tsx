@@ -11,12 +11,13 @@ import {
 } from "@/components/ui";
 import { ChevronRight } from "lucide-react-native";
 
-export interface PractitionerEarningsViewProps {
+interface PractitionerEarningsViewProps {
   transferredAmount?: string;
   recordedAmount?: string;
   withheldAmount?: string;
   eligibleAmount?: string;
-  paidAmount?: string;
+  loading?: boolean;
+  onRetry?: () => void;
   bankStatusLabel?: string;
   taxStatusLabel?: string;
   payoutAgreed?: boolean;
@@ -30,7 +31,8 @@ export function PractitionerEarningsView({
   recordedAmount = "—",
   withheldAmount = "—",
   eligibleAmount = "—",
-  paidAmount = "—",
+  loading = false,
+  onRetry,
   bankStatusLabel = "Belum diatur ›",
   taxStatusLabel = "Belum dilengkapi ›",
   payoutAgreed = false,
@@ -44,106 +46,66 @@ export function PractitionerEarningsView({
       contentContainerStyle={{ padding: 24, gap: 18, paddingBottom: 140 }}
       showsVerticalScrollIndicator={false}
     >
-      <VStack space="xs" className="pt-2">
-        <Heading size="2xl" bold className="text-foreground">
-          Pendapatan
-        </Heading>
-        <Text size="sm" className="text-muted-foreground">
-          Pantau dari sesi sampai uang masuk.
-        </Text>
-      </VStack>
-
-      {/* Sudah Ditransfer Card */}
-      <Card className="border-2 border-foreground rounded-2xl p-4 bg-card gap-1">
-        <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-          SUDAH DITRANSFER
-        </Text>
-        <Heading size="3xl" bold className="text-foreground my-1">
-          {transferredAmount}
-        </Heading>
+      <Heading size="2xl" bold className="text-foreground">Pendapatan</Heading>
+      <Card className="border border-border rounded-2xl p-4 bg-card gap-2">
+        {loading || onRetry ? (
+          <VStack space="sm">
+            <Text accessibilityLiveRegion="polite" className="text-foreground">
+              {loading ? "Memuat pendapatan…" : "Pendapatan belum bisa dimuat."}
+            </Text>
+            {!loading && onRetry && (
+              <Pressable accessibilityRole="button" onPress={onRetry}
+                className="min-h-[48px] justify-center">
+                <Text bold className="text-primary">Coba lagi</Text>
+              </Pressable>
+            )}
+          </VStack>
+        ) : (
+          <>
+            <Text size="sm" bold className="text-muted-foreground">Sudah ditransfer</Text>
+            <Heading size="2xl" bold className="text-foreground">{transferredAmount}</Heading>
+            <Text size="sm" className="text-muted-foreground">
+              Pencairan diproses otomatis sesuai jadwal.
+            </Text>
+          </>
+        )}
+        <Pressable accessibilityRole="button" accessibilityLabel="Buka riwayat pencairan"
+          onPress={onOpenPayoutHistory}
+          className="flex-row items-center justify-between border-t border-border min-h-[48px] active:bg-muted">
+          <Text bold className="text-primary">Riwayat pencairan</Text>
+          <ChevronRight size={18} color="#4A3B6B" />
+        </Pressable>
       </Card>
 
-      {/* Dari Mana Uangnya Sekarang */}
-      <VStack space="xs">
-        <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-          DARI MANA UANGNYA SEKARANG
-        </Heading>
-        <Box className="border border-border rounded-2xl bg-card overflow-hidden">
-          <HStack className="justify-between items-center p-3.5">
-            <VStack space="xs" className="flex-1 pr-2">
-              <Text size="sm" bold className="text-foreground">
-                Tercatat
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Dari sesi yang selesai
-              </Text>
-            </VStack>
-            <Text size="sm" bold className="text-foreground">
-              {recordedAmount}
-            </Text>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          <HStack className="justify-between items-center p-3.5">
-            <VStack space="xs" className="flex-1 pr-2">
-              <Text size="sm" bold className="text-foreground">
-                Ditahan
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Menunggu peninjauan sesuai kebijakan
-              </Text>
-            </VStack>
-            <Text size="sm" bold className="text-foreground">
-              {withheldAmount}
-            </Text>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          <HStack className="justify-between items-center p-3.5">
-            <VStack space="xs" className="flex-1 pr-2">
-              <Text size="sm" bold className="text-foreground">
-                Memenuhi syarat
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Siap masuk jadwal pencairan
-              </Text>
-            </VStack>
-            <Text size="sm" bold className="text-foreground">
-              {eligibleAmount}
-            </Text>
-          </HStack>
-
-          <Box className="border-t border-dashed border-border" />
-
-          <HStack className="justify-between items-center p-3.5">
-            <VStack space="xs" className="flex-1 pr-2">
-              <Text size="sm" bold className="text-foreground">
-                Sudah dibayar
-              </Text>
-              <Text size="sm" className="text-muted-foreground">
-                Sudah ditransfer sistem keuangan
-              </Text>
-            </VStack>
-            <Text size="sm" bold className="text-foreground">
-              {paidAmount}
-            </Text>
-          </HStack>
-        </Box>
-      </VStack>
+      {!loading && !onRetry && (
+        <VStack space="sm">
+          <Heading size="md" bold className="text-foreground">Rincian pendapatan</Heading>
+          <Box className="border border-border rounded-2xl bg-card overflow-hidden">
+            {[
+              ["Pendapatan kotor", recordedAmount],
+              ["Ditahan", withheldAmount],
+              ["Siap dijadwalkan untuk pencairan", eligibleAmount],
+            ].map(([label, amount], index) => (
+              <HStack key={label} className={`flex-wrap items-center justify-between gap-2 p-4 ${index ? "border-t border-border" : ""}`}>
+                <Text size="sm" className="text-foreground">{label}</Text>
+                <Text bold className="text-foreground">{amount}</Text>
+              </HStack>
+            ))}
+          </Box>
+        </VStack>
+      )}
 
       {/* Syarat Pencairan */}
       <VStack space="xs">
-        <Heading size="sm" bold className="text-muted-foreground uppercase tracking-wider">
-          SYARAT PENCAIRAN
+        <Heading size="md" bold className="text-foreground">
+          Syarat pencairan
         </Heading>
         <Box className="border border-border rounded-2xl bg-card overflow-hidden">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Atur rekening bank"
             onPress={onOpenBankAccount}
-            className="flex-row items-center justify-between p-4 min-h-[56px] active:bg-muted/50"
+            className="flex-row flex-wrap items-center justify-between gap-2 p-4 min-h-[56px] active:bg-muted/50"
           >
             <Text size="sm" bold className="text-foreground">
               Rekening bank
@@ -159,7 +121,7 @@ export function PractitionerEarningsView({
             accessibilityRole="button"
             accessibilityLabel="Atur profil pajak"
             onPress={onOpenTaxProfile}
-            className="flex-row items-center justify-between p-4 min-h-[56px] active:bg-muted/50"
+            className="flex-row flex-wrap items-center justify-between gap-2 p-4 min-h-[56px] active:bg-muted/50"
           >
             <Text size="sm" bold className="text-foreground">
               Profil pajak
@@ -175,37 +137,18 @@ export function PractitionerEarningsView({
             accessibilityRole="button"
             accessibilityLabel="Persetujuan pencairan"
             onPress={onOpenTaxProfile}
-            className="flex-row items-center justify-between p-4 min-h-[56px] gap-2 active:bg-muted/50"
+            className="flex-row flex-wrap items-center justify-between gap-2 p-4 min-h-[56px] gap-2 active:bg-muted/50"
           >
             <Text size="sm" bold className="text-foreground flex-1 pr-2">
               Persetujuan pencairan
             </Text>
-            <Text size="sm" bold className="text-foreground flex-shrink-0">
+            <Text size="sm" bold className="text-primary flex-shrink">
               {payoutAgreed ? "✓ Disetujui" : "Tinjau persetujuan ›"}
             </Text>
           </Pressable>
         </Box>
       </VStack>
 
-      {/* Link: Riwayat Pencairan */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Buka riwayat pencairan"
-        onPress={onOpenPayoutHistory}
-        className="flex-row items-center justify-between p-4 border border-border rounded-2xl bg-card min-h-[56px] active:bg-muted"
-      >
-        <Text size="sm" bold className="text-foreground">
-          Riwayat pencairan
-        </Text>
-        <ChevronRight size={18} color="#262130" />
-      </Pressable>
-
-      {/* Policy Notice */}
-      <Box className="border border-dashed border-border rounded-2xl p-3.5 bg-muted/40">
-        <Text size="sm" className="text-foreground leading-relaxed">
-          Pencairan diproses otomatis oleh sistem keuangan SeraPhany sesuai jadwal. Tidak ada tombol cairkan di aplikasi.
-        </Text>
-      </Box>
     </ScrollView>
   );
 }

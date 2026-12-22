@@ -1,3 +1,4 @@
+import { deletionNotice } from "@/features/profile/deletionNotice";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useCallback, useState, useEffect } from "react";
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
@@ -47,29 +48,31 @@ export default function SecurityScreen() {
         if (!mounted) return;
         setActiveSessionCount(res.count);
       })
-      .catch(() => {});
+      .catch(() => { if (mounted) setActiveSessionCount(undefined); });
     return () => {
       mounted = false;
     };
   }, [user]);
 
   const handleBack = () => {
+    if (isBusy) return;
     if (step !== "main") setStep("main");
     else safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
   };
 
   useFocusEffect(
     useCallback(() => {
-      if (step === "main") return;
+      if (step === "main" && !isBusy) return;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        setStep("main");
+        if (!isBusy) setStep("main");
         return true;
       });
       return () => sub.remove();
-    }, [step]),
+    }, [step, isBusy]),
   );
 
   const executeLogoutCurrentSession = async () => {
+    if (isBusy) return;
     if (!user) {
       haptics.error();
       Alert.alert("Belum Masuk Akun", "Silakan masuk akun terlebih dahulu untuk keluar.");
@@ -90,31 +93,10 @@ export default function SecurityScreen() {
     }
   };
 
-  const handleLogoutOtherDevices = () => {
+  const handleLogoutCurrentDevice = () => {
     showPlatformAlert(
-      "Keluar dari Perangkat Lain",
-      "Untuk mengamankan akun dari perangkat lain, ubah kata sandi Anda atau keluar dari sesi aktif pada perangkat ini.",
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: "Ubah Kata Sandi",
-          onPress: () => setStep("change-password"),
-        },
-        {
-          text: "Keluar Sesi Ini",
-          style: "destructive",
-          onPress: () => {
-            void executeLogoutCurrentSession();
-          },
-        },
-      ],
-    );
-  };
-
-  const handleLogoutAllDevices = () => {
-    showPlatformAlert(
-      "Keluar dari Sesi Ini",
-      "Sesi aktif pada perangkat ini akan diakhiri melalui logout aman.",
+      "Keluar dari perangkat ini?",
+      "Anda perlu masuk lagi untuk menggunakan akun di perangkat ini.",
       [
         { text: "Batal", style: "cancel" },
         {
@@ -132,6 +114,7 @@ export default function SecurityScreen() {
     currentPass: string;
     newPass: string;
   }) => {
+    if (isBusy) return;
     if (!user) {
       haptics.error();
       Alert.alert("Belum Masuk Akun", "Masuk ke akun Anda untuk memperbarui kata sandi.", [
@@ -159,7 +142,10 @@ export default function SecurityScreen() {
     }
   };
 
-  const handleConfirmDelete = async (_password: string) => {
+  const deletionPending = React.useRef(false);
+  const handleConfirmDelete = async () => {
+    if (deletionPending.current) return;
+    if (isBusy) return;
     if (!user) {
       haptics.error();
       Alert.alert("Belum Masuk Akun", "Penghapusan akun hanya tersedia pada akun terdaftar.", [
@@ -167,13 +153,14 @@ export default function SecurityScreen() {
       ]);
       return;
     }
+    deletionPending.current = true;
     setIsBusy(true);
     try {
-      await authService.deleteMyAccount();
+      const deletion = await authService.deleteMyAccount();
       haptics.success();
       showPlatformAlert(
         "Penghapusan Akun Dijadwalkan",
-        "Permintaan penghapusan akun Anda sudah diterima.",
+        deletionNotice(deletion?.scheduledDeletionAt),
         [
           {
             text: "Mengerti",
@@ -193,6 +180,7 @@ export default function SecurityScreen() {
         actionErrorMessage(err, "Gagal memproses penghapusan akun. Silakan coba lagi.");
       Alert.alert("Gagal Menghapus Akun", message);
     } finally {
+      deletionPending.current = false;
       setIsBusy(false);
     }
   };
@@ -203,22 +191,12 @@ export default function SecurityScreen() {
         <SecuritySettingsView
           onBack={handleBack}
           onChangePassword={() => setStep("change-password")}
-          onOtpLogin={() =>
-            router.push({
-              pathname: ROUTES.AUTH.FORGOT_PASSWORD,
-              params: { mode: "otp", email: user?.email },
-            } as any)
-          }
-          onGoogleAccountInfo={() =>
-            Alert.alert(
-              "Akun Google",
-              user?.email
-                ? `Masuk cepat tersedia melalui email ${user.email} di halaman login.`
-                : "Masuk dengan Google tersedia di halaman login aplikasi.",
-            )
-          }
-          onLogoutOtherDevice={handleLogoutOtherDevices}
-          onLogoutAllDevices={handleLogoutAllDevices}
+          onOtpInfo={() => showPlatformAlert(
+            "Masuk dengan kode email",
+            "Saat masuk berikutnya, pilih “Masuk dengan kode email”. Masukkan email terdaftar, lalu ketik kode yang Anda terima.",
+            [{ text: "Mengerti" }],
+          )}
+          onLogoutCurrentDevice={handleLogoutCurrentDevice}
           onDeleteAccount={() => setStep("delete-account")}
           activeSessionCount={activeSessionCount}
           isRevoking={isBusy}

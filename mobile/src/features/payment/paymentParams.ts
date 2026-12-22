@@ -4,6 +4,7 @@ export interface PaymentParams {
     mode?: string;
     channelCode?: string;
     billingOrderId?: string;
+    orderType?: string;
     holdExpiresAt?: string;
   };
   consultationId?: string;

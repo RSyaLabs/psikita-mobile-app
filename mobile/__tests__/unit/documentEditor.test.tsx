@@ -1,21 +1,23 @@
 import React, { useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { DocumentEditor } from "@/features/session-results/DocumentEditor";
 import { blankLine, newDocumentDraft } from "@/features/session-results/documentDraft";
 import { ApiError } from "@/api/response";
 
+const mockReasons = jest.fn();
 const mockSearch = jest.fn();
 const mockFind = jest.fn();
 const mockIssue = jest.fn();
 const refresh = jest.fn();
 jest.mock("@/features/session-results/documents", () => ({
+  getReferralReasons: (...args: unknown[]) => mockReasons(...args),
   searchCatalog: (...args: unknown[]) => mockSearch(...args),
   findDocument: (...args: unknown[]) => mockFind(...args),
   issueDocument: (...args: unknown[]) => mockIssue(...args),
 }));
-const scope = { kind: "prescription", consultationId: "session", practitionerId: "doc", patientId: "patient" } as const;
+const scope = { kind: "prescription", consultationId: "11ab458b-2f83-4be0-a5cf-61c5fa42810b", practitionerId: "doc", patientId: "patient" } as const;
 const medicationId = "6a59bd6a-fcaf-4f9f-8b26-0932c51f12bf";
 const line = { ...blankLine, medicine: { id: medicationId, name: "Item QA" },
   dosage: "QA", frequency: "QA", duration: "QA", refill: "0" };
@@ -37,6 +39,7 @@ function confirm() {
 }
 beforeEach(() => {
   jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  mockReasons.mockReset().mockResolvedValue([]);
   mockFind.mockReset().mockResolvedValue(null);
   mockIssue.mockReset().mockResolvedValue({ id: "issued", status: "ACTIVE" });
   refresh.mockReset().mockResolvedValue(undefined);
@@ -94,9 +97,9 @@ function ReferralEditor() {
 
 it("requires a real referral reason and sends only the selected values after retry", async () => {
   const facility = { id: "clinic", name: "Klinik QA" };
-  mockSearch.mockReset().mockResolvedValueOnce([facility]).mockResolvedValueOnce([
-    { ...facility, referralReasons: [{ id: "r1", name: "Alasan QA" }] },
-  ]);
+  mockSearch.mockReset().mockResolvedValue([facility]);
+  mockReasons.mockRejectedValueOnce(new ApiError("denied", 403))
+    .mockResolvedValueOnce([{ id: "r1", name: "Alasan QA", description: "Rincian QA" }]);
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
     <ReferralEditor />
   </QueryClientProvider>);
@@ -105,14 +108,16 @@ it("requires a real referral reason and sends only the selected values after ret
   fireEvent.press(screen.getByText("Reguler"));
   fireEvent.press(screen.getByText("Tinjau sebelum mengirim"));
   expect(Alert.alert).not.toHaveBeenCalled();
+  expect(await screen.findByText("Hubungi bantuan")).toBeTruthy();
+  expect(mockIssue).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText("Muat ulang alasan"));
   fireEvent.press(await screen.findByText("Alasan QA"));
   fireEvent.press(screen.getByText("Tinjau sebelum mengirim"));
   confirm();
   await waitFor(() => expect(mockIssue).toHaveBeenCalledTimes(1));
-  expect(mockIssue.mock.calls[0][1].referral).toEqual(expect.objectContaining({
-    reasonId: "r1", reasonName: "Alasan QA", destinationInstitutionId: "clinic", priority: false,
-  }));
+  expect(mockIssue.mock.calls[0][1].referral).toEqual({
+    reasonId: "r1", destinationInstitutionId: "clinic", priority: false,
+  });
 });
 
 it("lets a practitioner correct a rejected prescription without retyping the other fields", async () => {
@@ -169,8 +174,8 @@ it("clears old results when switching referral facilities", async () => {
 
 it("marks incompatible catalog entries before the practitioner starts filling a prescription", async () => {
   mockSearch.mockReset().mockResolvedValue([
-    { id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", name: "Katalog QA" },
-    { id: "a9354383-71af-4419-a211-fd9ddfaf500a", name: "Pilihan QA" },
+    { id: "81ARZ3NDEKTSV4RRFFQ69G5FAV", name: "Katalog QA" },
+    { id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", name: "Pilihan QA" },
   ]);
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
     <Editor />
@@ -183,18 +188,49 @@ it("marks incompatible catalog entries before the practitioner starts filling a 
   expect(mockIssue).not.toHaveBeenCalled();
 });
 
-it("prevents stale facility reasons after the destination changes on refresh", async () => {
+it("rejects a changed destination when restoring a draft", async () => {
   const facility = { id: "clinic", name: "Nama lama" };
-  mockSearch.mockReset().mockResolvedValueOnce([facility]).mockResolvedValueOnce([
-    { ...facility, name: "Nama baru", referralReasons: [{ id: "r1", name: "Alasan baru" }] },
-  ]);
+  mockSearch.mockReset().mockResolvedValue([{ ...facility, name: "Nama baru" }]);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
+    <DocumentEditor scope={{ ...scope, kind: "referral" }}
+      draft={{ ...newDocumentDraft("referral"), choice: facility }}
+      onChange={jest.fn()} patient="Pasien QA" refresh={refresh} />
+  </QueryClientProvider>);
+  expect(mockReasons).not.toHaveBeenCalled();
+  expect(await screen.findByText(/Pilih ulang fasilitas/)).toBeTruthy();
+  expect(screen.queryByText("Alasan baru")).toBeNull();
+  expect(mockIssue).not.toHaveBeenCalled();
+});
+
+it("blocks prescription submission for a consultation ID outside the valid ULID range", () => {
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
+    <DocumentEditor scope={{ ...scope, consultationId: "81ARZ3NDEKTSV4RRFFQ69G5FAV" }}
+      draft={newDocumentDraft("prescription")} onChange={jest.fn()} patient="Pasien QA" refresh={refresh} />
+  </QueryClientProvider>);
+  expect(screen.getByText(/Resep belum bisa diterbitkan untuk sesi ini/)).toBeTruthy();
+  expect(screen.queryByText("Tinjau sebelum mengirim")).toBeNull();
+  const openEmail = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  fireEvent.press(screen.getByText("Hubungi bantuan"));
+  expect(openEmail).toHaveBeenCalledWith("mailto:support@seraphany.id");
+  expect(mockIssue).not.toHaveBeenCalled();
+});
+
+it("requires a fresh selection if a reason disappears before issue", async () => {
+  mockSearch.mockReset().mockResolvedValue([{ id: "clinic", name: "Klinik QA" }]);
+  mockReasons.mockResolvedValueOnce([{ id: "old", name: "Alasan lama" }])
+    .mockResolvedValue([{ id: "new", name: "Alasan baru" }]);
+  mockIssue.mockRejectedValueOnce(new ApiError("Referral reason not found", 404));
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
     <ReferralEditor />
   </QueryClientProvider>);
   fireEvent.press(screen.getByText("Cari fasilitas"));
-  fireEvent.press(await screen.findByText("Nama lama"));
-  fireEvent.press(screen.getByText("Muat ulang alasan"));
-  expect(await screen.findByText(/Pilih ulang fasilitas/)).toBeTruthy();
-  expect(screen.queryByText("Alasan baru")).toBeNull();
-  expect(mockIssue).not.toHaveBeenCalled();
+  fireEvent.press(await screen.findByText("Klinik QA"));
+  fireEvent.press(await screen.findByText("Alasan lama"));
+  fireEvent.press(screen.getByText("Reguler"));
+  fireEvent.press(screen.getByText("Tinjau sebelum mengirim"));
+  confirm();
+  expect(await screen.findByText(/pilih ulang alasan rujukan/)).toBeTruthy();
+  expect(await screen.findByText("Alasan baru")).toBeTruthy();
+  expect(screen.queryByText("Alasan lama")).toBeNull();
+  expect(mockIssue).toHaveBeenCalledTimes(1);
 });

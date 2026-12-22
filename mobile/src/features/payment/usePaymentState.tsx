@@ -23,7 +23,9 @@ export function usePaymentState({
     : params.channelCode || "";
 
 
-  const paymentContextQuery = useValidatedServerPaymentContext(consultationId);
+  const paymentContextQuery = useValidatedServerPaymentContext(consultationId,
+    params.holdExpiresAt != null || params.orderType === "FOLLOW_UP" ? "FOLLOW_UP"
+      : params.orderType === "EXTENSION" ? "EXTENSION" : undefined);
   const practitioner = usePractitioner(paymentContextQuery.practitionerId);
   const doctorName = practitioner.data?.fullName || "Nama belum tersedia";
   const serverContext = params.billingOrderId &&
@@ -77,6 +79,7 @@ export function usePaymentState({
   const canShowInvoice = Boolean(serverContext && isBillingOrderPaid &&
     (!paymentResult?.id || !billingOrder?.paymentId || paymentResult.id === billingOrder.paymentId));
   const isBillingOrderExpired = Boolean(
+    (billingOrder?.paymentStatus === "PENDING" && Date.parse(billingOrder.expiresAt ?? "") <= Date.now()) ||
     (billingOrder?.orderType === "FOLLOW_UP" && !isBillingOrderPaid &&
       !(Date.parse(params.holdExpiresAt ?? "") > Date.now())) ||
     billingOrder?.paymentStatus === "EXPIRED" ||

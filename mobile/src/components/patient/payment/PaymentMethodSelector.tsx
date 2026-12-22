@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { PaymentMethodGroupDto } from "@/types/api";
 
-export interface PaymentMethodSelectorProps {
+interface PaymentMethodSelectorProps {
   groups?: PaymentMethodGroupDto[];
   selectedKey?: string;
   onSelectMethod?: (method: string) => void;

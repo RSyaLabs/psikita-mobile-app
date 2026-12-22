@@ -40,7 +40,7 @@ export function TransferInstructions({ vaNumber, amount }: Pick<PaymentInstructi
           {atmOpen && (
             <VStack space="xs" className="px-4 pb-4 pt-1 border-t border-dashed border-border">
               <Text size="sm" className="text-foreground leading-relaxed">
-                1. Masukkan kartu ATM dan PIN kamu.
+                1. Masukkan kartu ATM dan PIN Anda.
               </Text>
               <Text size="sm" className="text-foreground leading-relaxed">
                 2. Pilih menu Bayar/Beli &gt; Pembayaran Lainnya &gt; Virtual Account.

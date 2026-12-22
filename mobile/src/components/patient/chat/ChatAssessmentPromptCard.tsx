@@ -3,7 +3,7 @@ import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 import { Box, VStack, HStack, Heading, Text, Button, ButtonText } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface ChatAssessmentPromptCardProps {
+interface ChatAssessmentPromptCardProps {
   isCompleted?: boolean;
   onOpenAssessment: () => void;
 }
@@ -41,7 +41,7 @@ export function ChatAssessmentPromptCard({
         </HStack>
 
         <Text className="text-sm text-muted-foreground mt-0.5 leading-relaxed">
-          Sekitar 2 menit. Jawabanmu hanya untuk sesi ini.
+          Sekitar 2 menit. Jawaban Anda hanya untuk sesi ini.
         </Text>
 
         <Button

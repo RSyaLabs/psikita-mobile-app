@@ -1,17 +1,20 @@
+import { CommunityHelp } from "./CommunityHelp";
 import React from "react";
 import { Box, Text, Heading, VStack, Pressable, ScrollView, Button, ButtonText } from "@/components/ui";
 import { MessageSquare, RefreshCw } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
-export interface CommunityEmptyViewProps {
+interface CommunityEmptyViewProps {
   isError?: boolean;
   onRetry?: () => void;
+  onOpenCrisis: () => void;
   onCreatePost: () => void;
 }
 
 export function CommunityEmptyView({
   isError = false,
   onRetry,
+  onOpenCrisis,
   onCreatePost,
 }: CommunityEmptyViewProps) {
   return (
@@ -24,11 +27,9 @@ export function CommunityEmptyView({
         {/* Header (Screen 63 · FD7) */}
         <VStack space="xs" className="pt-2">
           <Heading size="xl" bold className="text-foreground text-2xl">
-            Feed
+            Komunitas
           </Heading>
-          <Text size="sm" className="text-sm text-muted-foreground">
-            Cerita dan diskusi komunitas.
-          </Text>
+          <CommunityHelp onPress={onOpenCrisis} />
         </VStack>
 
         {/* Empty State Center Card */}
@@ -63,21 +64,17 @@ export function CommunityEmptyView({
           )}
         </VStack>
 
-        {/* Offline / Unavailable Fallback Box */}
         {isError && (
-          <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60 gap-2 mt-8">
-            <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Feed sedang tidak tersedia. Coba lagi nanti. Fitur lain tetap bisa dipakai.
-            </Text>
+          <Box className="mt-4">
             {onRetry && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Coba lagi muat feed"
+                accessibilityLabel="Muat ulang posting"
                 onPress={() => {
                   haptics.selection();
                   onRetry();
                 }}
-                className="flex-row items-center gap-1.5 pt-1"
+                className="min-h-[48px] flex-row items-center justify-center gap-2 border border-primary rounded-xl px-5"
               >
                 <RefreshCw size={14} color="#4A3B6B" />
                 <Text size="sm" bold className="text-sm font-semibold text-primary">

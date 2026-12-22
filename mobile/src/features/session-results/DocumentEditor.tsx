@@ -1,9 +1,9 @@
 import { ApiError } from "@/api/response";
 import React, { useRef, useState } from "react";
-import { Alert, TextInput } from "react-native";
+import { Alert, Linking, TextInput } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Button, ButtonText, Text, VStack } from "@/components/ui";
-import { findDocument, issueDocument, searchCatalog } from "./documents";
+import { findDocument, getReferralReasons, issueDocument, searchCatalog } from "./documents";
 import type { DocumentScope, Submission } from "./documents";
 import { blankLine, medicationIdSchema, prescriptionConsultationIdSchema, prescriptionValidationHint, type DocumentDraft } from "./documentDraft";
 
@@ -14,6 +14,19 @@ type Props = {
   patient: string;
   refresh: () => Promise<unknown>;
 };
+
+function DocumentHelp() {
+  const contact = () => {
+    void Linking.openURL("mailto:support@seraphany.id").catch(() =>
+      Alert.alert("Bantuan dokumen", "Hubungi support@seraphany.id tanpa menyertakan data pasien."),
+    );
+  };
+  return (
+    <Button variant="link" className="min-h-[48px]" onPress={contact}>
+      <ButtonText>Hubungi bantuan</ButtonText>
+    </Button>
+  );
+}
 
 const fields = [
   ["dosage", "Dosis dan satuan"], ["frequency", "Frekuensi"],
@@ -42,7 +55,15 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
   const facility = !rx && choice && options.isSuccess && !options.isFetching
     ? options.data.find(entry => entry.id === choice.id && entry.name === choice.name)
     : undefined;
-  const reasons = facility?.referralReasons ?? [];
+  const catalog = useQuery({
+    queryKey: ["referral-reasons", scope.practitionerId, scope.consultationId, facility?.id],
+    enabled: !!facility && !uncertain,
+    refetchOnMount: "always",
+    queryFn: ({ signal }) => getReferralReasons(signal),
+    retry: false,
+  });
+  const loadingReasons = options.isFetching || (!!facility && catalog.isFetching);
+  const reasons = facility && catalog.isSuccess && !loadingReasons ? catalog.data : [];
   const reason = reasons.find(r => r.id === draft.reason?.id && r.name === draft.reason.name);
 
   async function send(payload: Submission) {
@@ -66,6 +87,10 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
         setError("Dokumen belum dapat ditampilkan. Periksa status sebelum melanjutkan.");
       } else if (stage === "lookup") {
         setError("Dokumen sebelumnya belum bisa diperiksa. Isian tetap tersedia.");
+      } else if (payload.kind === "referral" && failure instanceof ApiError && failure.statusCode === 404) {
+        update({ uncertain: false, reason: undefined });
+        void catalog.refetch();
+        setError("Rujukan belum diterima. Periksa tujuan dan pilih ulang alasan rujukan.");
       } else if (failure instanceof ApiError && [400, 403, 422].includes(failure.statusCode)) {
         update({ uncertain: false });
         const hint = payload.kind === "prescription" && failure.statusCode !== 403
@@ -125,10 +150,9 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
     } else {
       if (!choice || !reason || priority === undefined) return;
       payload = { kind: "referral", referral: {
-        destinationInstitutionId: choice.id, reasonId: reason.id, reasonName: reason.name,
-        reasonDescription: description.trim() || undefined, priority,
+        destinationInstitutionId: choice.id, reasonId: reason.id, priority,
       } };
-      summary = [choice.name, reason.name, description, priority ? "Prioritas" : "Reguler"].filter(Boolean).join("\n");
+      summary = [choice.name, reason.name, reason.description, priority ? "Prioritas" : "Reguler"].filter(Boolean).join("\n");
     }
     Alert.alert(rx ? "Terbitkan resep?" : "Ajukan rujukan?", [patient, summary].join("\n\n"), [
       { text: "Periksa kembali", style: "cancel" },
@@ -144,9 +168,12 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
     </VStack>
   );
   if (incompatibleSession) return (
-    <Text accessibilityRole="alert" className="p-3">
-      Resep belum bisa diterbitkan untuk sesi ini. Isian Anda tetap tersedia. Hubungi bantuan untuk melanjutkan.
-    </Text>
+    <VStack space="sm">
+      <Text accessibilityRole="alert" className="p-3">
+        Resep belum bisa diterbitkan untuk sesi ini. Isian Anda tetap tersedia.
+      </Text>
+      <DocumentHelp />
+    </VStack>
   );
   const canAdd = choice &&
     line.dosage.trim() && line.frequency.trim() && line.duration.trim() &&
@@ -200,6 +227,7 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
           ? facilityError
           : "Pencarian gagal. Coba kembali."}
       </Text>}
+      {!rx && accessDenied && !choice && <DocumentHelp />}
       {options.isSuccess && !options.data.length && <Text>Tidak ada hasil.</Text>}
       {options.isSuccess && options.data.map(entry => rx && !medicationIdSchema.safeParse(entry.id).success ? (
         <Text key={entry.id}>{entry.name} · Belum bisa diresepkan. Hubungi bantuan untuk memeriksa daftar obat.</Text>
@@ -234,23 +262,24 @@ export function DocumentEditor({ scope, patient, refresh, draft, onChange }: Pro
       {!rx && <>
         <Text bold>Alasan rujukan</Text>
         {!choice && <Text>Pilih fasilitas untuk melihat pilihan alasan.</Text>}
-        {choice && options.isFetching && <Text>Memuat alasan rujukan…</Text>}
-        {choice && !options.isFetching && !reasons.length && <>
+        {choice && loadingReasons && <Text>Memuat alasan rujukan…</Text>}
+        {choice && !loadingReasons && !reasons.length && <>
           <Text accessibilityRole="alert">{accessDenied ? facilityError
-            : options.isError ? "Alasan rujukan belum bisa dimuat. Coba lagi."
+            : catalog.error instanceof ApiError && catalog.error.statusCode === 403 ? "Akses daftar alasan rujukan belum tersedia."
+            : options.isError || catalog.isError ? "Alasan rujukan belum bisa dimuat. Coba lagi."
             : !facility ? "Data tujuan berubah. Pilih ulang fasilitas sebelum mengajukan rujukan."
             : "Daftar alasan belum tersedia. Rujukan belum dapat diajukan."}</Text>
-          <Button variant="outline" isDisabled={busy} onPress={() => void options.refetch()}>
+          <Button variant="outline" isDisabled={busy} onPress={() => { if (facility) void catalog.refetch(); else void options.refetch(); }}>
             <ButtonText>Muat ulang alasan</ButtonText>
           </Button>
+          <DocumentHelp />
         </>}
         {reasons.map(entry => (
           <Button key={entry.id} isDisabled={busy} variant={reason?.id === entry.id ? "default" : "outline"}
             onPress={() => update({ reason: entry })}><ButtonText>{entry.name}</ButtonText></Button>
         ))}
-        <TextInput multiline accessibilityLabel="Keterangan rujukan" placeholder="Keterangan tambahan"
-          className="rounded-xl p-3 border border-border text-foreground" value={description}
-          editable={!busy} onChangeText={value => update({ description: value })} />
+        {!!reason?.description && <Text>{reason.description}</Text>}
+        {!!description && <Text>Catatan draf lama (tidak dikirim): {description}</Text>}
         {[false, true].map(flag => (
           <Button key={String(flag)} isDisabled={busy} variant={priority === flag ? "default" : "outline"}
             onPress={() => update({ priority: flag })}><ButtonText>{flag ? "Prioritas" : "Reguler"}</ButtonText></Button>

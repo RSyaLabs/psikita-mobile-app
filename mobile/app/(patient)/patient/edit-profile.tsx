@@ -1,6 +1,6 @@
-import React, { useRef } from "react";
-import { Alert } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useCallback, useRef } from "react";
+import { Alert, BackHandler } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PersonalDataView } from "@/components/patient/account";
 import { LoadingState, ErrorState } from "@/components/common/AsyncState";
@@ -19,7 +19,18 @@ export default function EditProfileScreen() {
   const avatar = useMyAvatar();
   const update = useUpdatePatientProfile();
   const busy = useRef(false);
-  const back = () => safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
+  const focused = useRef(false);
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => busy.current);
+    return () => {
+      focused.current = false;
+      sub.remove();
+    };
+  }, []));
+  const back = () => {
+    if (focused.current && !busy.current) safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
+  };
 
   if (query.isLoading) return <LoadingState label="Memuat data diri" fullScreen onBack={back} />;
   if (!profile?.id) return <ErrorState label="Profil belum tersedia" onRetry={() => void query.refetch()} fullScreen onBack={back} />;
@@ -35,9 +46,11 @@ export default function EditProfileScreen() {
     busy.current = true;
     try {
       await update.mutateAsync({ patientId: profile.id, dto: { phoneNumber: normalized.data } });
+      if (!focused.current) return;
       haptics.success();
-      back();
+      safeNavigateBack(router, ROUTES.PATIENT.PROFILE);
     } catch {
+      if (!focused.current) return;
       haptics.error();
       Alert.alert("Profil belum tersimpan", "Periksa nomor telepon dan koneksi, lalu coba lagi.");
     } finally {

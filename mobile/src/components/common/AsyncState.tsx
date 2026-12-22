@@ -9,13 +9,14 @@ import {
   Heading,
   Pressable,
   Spinner,
+  ScrollView,
   Text,
   VStack,
 } from "@/components/ui";
 
 type StateRole = "progressbar" | "summary" | "alert";
 
-export interface AsyncStateProps {
+interface AsyncStateProps {
   label?: string;
   description?: string;
   testID?: string;
@@ -26,7 +27,7 @@ export interface AsyncStateProps {
   onBack?: () => void;
 }
 
-export interface ErrorStateProps extends AsyncStateProps {
+interface ErrorStateProps extends AsyncStateProps {
   errorLabel?: string;
   onRetry?: () => void;
   retryLabel?: string;
@@ -89,7 +90,9 @@ function StateShell({
           </Pressable>
         </Box>
       ) : null}
-      <Box className="flex-1 justify-center px-6">{stack}</Box>
+      <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24 }}>
+        {stack}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -139,13 +142,13 @@ export function EmptyState({
   const action =
     actionLabel && onAction ? (
       <Button
-        size="sm"
-        variant="outline"
+        size={fullScreen ? "lg" : "sm"}
+        variant={fullScreen ? "default" : "outline"}
         onPress={onAction}
         accessibilityLabel={actionLabel}
-        className="mt-1 self-center"
+        className={fullScreen ? "w-full h-auto min-h-[48px] py-3 rounded-xl bg-primary" : "self-center min-h-[48px]"}
       >
-        <ButtonText>{actionLabel}</ButtonText>
+        <ButtonText className={fullScreen ? "text-white text-center" : undefined}>{actionLabel}</ButtonText>
       </Button>
     ) : null;
 
@@ -186,13 +189,13 @@ export function ErrorState({
   const resolvedLabel = errorLabel ?? label ?? "Terjadi kendala";
   const action = onRetry ? (
     <Button
-      size="sm"
-      variant="outline"
+      size={fullScreen ? "lg" : "sm"}
+      variant={fullScreen ? "default" : "outline"}
       onPress={onRetry}
       accessibilityLabel={retryLabel}
-      className="self-center"
+      className={fullScreen ? "w-full h-auto min-h-[48px] py-3 rounded-xl bg-primary" : "self-center min-h-[48px]"}
     >
-      <ButtonText>{retryLabel}</ButtonText>
+      <ButtonText className={fullScreen ? "text-white text-center" : undefined}>{retryLabel}</ButtonText>
     </Button>
   ) : null;
 

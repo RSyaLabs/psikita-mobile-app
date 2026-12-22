@@ -14,6 +14,7 @@ export const followUpSchema = z.object({
   validFrom: timestamp,
   validUntil: timestamp,
   scheduledAt: timestamp.nullish(),
+  timezone: z.string().nullish(),
   holdExpiresAt: timestamp.nullish(),
   requiresAdminReview: z.boolean(),
   status: z.enum(["ISSUED", "BOOKED", "CONFIRMED", "COMPLETED", "NO_SHOW", "EXPIRED", "REVOKED"]),
@@ -21,7 +22,7 @@ export const followUpSchema = z.object({
 
 export const bookingSchema = z.object({
   consultationId: id,
-  billingOrderId: id,
+  billingOrderId: id.nullable(),
   holdExpiresAt: timestamp,
 });
 

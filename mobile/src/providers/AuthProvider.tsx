@@ -131,6 +131,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const effectiveUser: AuthUser = {
         ...session.user,
         serverRole: session.user.role,
+        hasPractitionerProfile: session.user.role === "practitioner" || roleOverride === "practitioner"
+          ? true : roleOverride === "patient" ? false : undefined,
         ...(roleOverride && roleOverride !== session.user.role ? { role: roleOverride } : {}),
       };
 
@@ -171,9 +173,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const nextUser: AuthUser = {
           ...currentUser,
           serverRole: resolvedServerRole,
+          hasPractitionerProfile: role === "practitioner" || currentUser.role === "practitioner"
+            || currentUser.hasPractitionerProfile,
           role,
         };
-        enqueueStorage(() => persistSession(nextUser, role !== resolvedServerRole));
+        enqueueStorage(() => persistSession(nextUser, true));
         return { status: "authenticated", user: nextUser };
       });
     },
@@ -247,5 +251,3 @@ export function AuthLoadingState() {
     />
   );
 }
-
-export type { AppRole, AuthAttempt, AuthContextValue, AuthUser };

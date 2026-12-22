@@ -11,10 +11,11 @@ import {
   ButtonText,
 } from "@/components/ui";
 import { ChevronLeft } from "lucide-react-native";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
 import { haptics } from "@/utils/haptics";
 
-export interface CrisisHelpViewProps {
+interface CrisisHelpViewProps {
+  backLabel?: string;
   onBack: () => void;
   onConsultDoctor: () => void;
 }
@@ -27,30 +28,31 @@ interface CrisisContact {
 
 const VERIFIED_CRISIS_HOTLINES: CrisisContact[] = [
   {
-    name: "Layanan Sejiwa (Kemenkes RI)",
-    description: "Hotline kesehatan jiwa bebas pulsa 24 jam",
+    name: "Darurat medis",
+    description: "Hubungi layanan gawat darurat di 119",
     phone: "119",
   },
   {
     name: "Kedaruratan Nasional",
-    description: "Panggilan darurat terpadu kepolisian & medis",
+    description: "Telepon 112 jika tersedia di daerah Anda",
     phone: "112",
   },
   {
-    name: "Into The Light Indonesia",
-    description: "Edukasi & pencegahan krisis emosional dan bunuh diri",
-    phone: "021-500-454",
+    name: "Dukungan psikologis",
+    description: "Telepon 119, lalu pilih ekstensi 8",
+    phone: "119",
   },
 ];
 
 export function CrisisHelpView({
+  backLabel = "Kembali ke komunitas",
   onBack,
   onConsultDoctor,
 }: CrisisHelpViewProps) {
   const handleCall = (phoneNumber: string) => {
     haptics.heavy();
     Linking.openURL(`tel:${phoneNumber}`).catch(() => {
-      // Gracefully handle emulator or devices without dialer
+      Alert.alert("Telepon tidak bisa dibuka", `Hubungi ${phoneNumber} melalui aplikasi telepon.`);
     });
   };
 
@@ -60,12 +62,12 @@ export function CrisisHelpView({
       <HStack className="items-center gap-2 px-5 pt-3 pb-2 border-b border-border bg-card">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali ke feed"
+          accessibilityLabel={backLabel}
           onPress={() => {
             haptics.light();
             onBack();
           }}
-          className="w-10 h-10 rounded-full border border-border items-center justify-center active:bg-muted"
+          className="w-12 h-12 rounded-full border border-border items-center justify-center active:bg-muted"
         >
           <ChevronLeft size={22} color="#262130" />
         </Pressable>
@@ -83,10 +85,10 @@ export function CrisisHelpView({
           {/* Empathy & Urgent Care Box */}
           <Box className="border-[2.5px] border-foreground rounded-2xl p-5 bg-card gap-2">
             <Heading size="lg" bold className="text-foreground text-xl">
-              Kamu tidak sendirian
+              Anda tidak sendirian
             </Heading>
             <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Jika kamu atau seseorang sedang dalam bahaya, hubungi bantuan darurat sekarang.
+              Jika Anda atau seseorang sedang dalam bahaya, hubungi bantuan darurat sekarang.
             </Text>
           </Box>
 
@@ -98,9 +100,9 @@ export function CrisisHelpView({
 
             {VERIFIED_CRISIS_HOTLINES.map((contact) => (
               <Pressable
-                key={contact.phone}
+                key={contact.name}
                 accessibilityRole="button"
-                accessibilityLabel={`Hubungi ${contact.name}`}
+                accessibilityLabel={`Hubungi ${contact.name}. ${contact.description}`}
                 onPress={() => handleCall(contact.phone)}
                 className="border-[1.5px] border-border rounded-xl p-4 bg-card flex-row items-center justify-between active:border-primary gap-3"
               >
@@ -109,7 +111,7 @@ export function CrisisHelpView({
                     {contact.name}
                   </Text>
                   <Text size="sm" className="text-sm text-muted-foreground mt-0.5">
-                    {contact.description} · {contact.phone}
+                    {contact.description}
                   </Text>
                 </VStack>
                 <HStack className="items-center gap-1.5 flex-shrink-0">
@@ -120,13 +122,6 @@ export function CrisisHelpView({
               </Pressable>
             ))}
           </VStack>
-
-          {/* Verification Disclaimer Box */}
-          <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
-            <Text size="sm" className="text-sm text-foreground leading-relaxed">
-              Nomor layanan krisis harus diverifikasi dan diisi tim, bukan dikarang di sini.
-            </Text>
-          </Box>
 
           {/* Action CTAs */}
           <VStack space="xs" className="gap-2 pt-6">
@@ -145,15 +140,15 @@ export function CrisisHelpView({
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Kembali ke Feed"
+              accessibilityLabel={backLabel}
               onPress={() => {
                 haptics.light();
                 onBack();
               }}
-              className="min-h-[44px] items-center justify-center rounded-xl"
+              className="min-h-12 items-center justify-center rounded-xl"
             >
               <Text size="sm" bold className="text-sm font-semibold text-foreground">
-                Kembali ke Feed
+                {backLabel}
               </Text>
             </Pressable>
           </VStack>

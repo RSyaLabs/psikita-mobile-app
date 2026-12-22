@@ -47,7 +47,7 @@ export const CONSULTATION_STATUSES = [
   "CANCELLED",
 ] as const;
 
-export type ConsultationStatus = (typeof CONSULTATION_STATUSES)[number];
+type ConsultationStatus = (typeof CONSULTATION_STATUSES)[number];
 
 /** True when the value is one ConsultationResponseDto.status can be. */
 export function isConsultationStatus(

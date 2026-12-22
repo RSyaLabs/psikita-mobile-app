@@ -5,6 +5,12 @@ const page = z.object({
   unreadCount: z.number().int().nonnegative(),
   nextCursor: z.string().nullish(),
   items: z.array(z.object({
+    entityType: z.string().nullish().catch(undefined),
+    entityId: z.string().nullish().catch(undefined),
+    data: z.object({
+      action: z.string().nullish(),
+      consultationId: z.string().nullish(),
+    }).nullish().catch(undefined),
     id: z.string().min(1), title: z.string(), body: z.string(), readAt: z.string().nullish(),
   })),
 });

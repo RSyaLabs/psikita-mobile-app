@@ -1,3 +1,4 @@
+import { queueDetailMessage } from "./queueStatus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, Clock, ShieldAlert, WifiOff } from "lucide-react-native";
 import {
@@ -15,6 +16,8 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { safeNavigateBack } from "@/utils/navigation";
+import { PackagePanel, ReviewPanel } from "./PackagePanel";
+import { ticketStatus } from "@/utils/matching-allocation";
 import { WaitingPanel } from "./WaitingPanel";
 import { MatchedPanel } from "./MatchedPanel";
 import { useMatching } from "./useMatching";
@@ -38,10 +41,17 @@ export default function MatchingScreen() {
     handleRestartTriage,
   } = model;
 
-  const noTicket = emptyRoom && !awaitingTicket;
-  const showStatus = waitingRoom.isError || emptyRoom;
+  const status = ticketStatus(room?.status);
+  const ticket = matchingDetail.data;
+  const home = () => router.replace(ROUTES.PATIENT.DASHBOARD);
+  const refresh = () => Promise.all([waitingRoom.refetch(), matchingDetail.refetch()]);
+  const choosing = status === "AWAITING_PACKAGE_SELECTION";
+  const reviewing = ["REVIEW_PENDING", "MANUAL_REQUIRED", "ESCALATED"].includes(status);
+  const paused = waitingRoom.isPaused;
+  const noTicket = emptyRoom && !awaitingTicket && !paused;
+  const showStatus = waitingRoom.isError || emptyRoom || paused;
 
-  if (closed && ticketMatches && !waitingRoom.isError) {
+  if (closed && ticketMatches && !showStatus) {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center px-5 gap-4">
         <Text>Pencarian praktisi sudah berakhir.</Text>
@@ -55,12 +65,11 @@ export default function MatchingScreen() {
     );
   }
 
-  if (room?.matchingRequestId && !waitingRoom.isError && !ticketMatches) {
+  const detailMessage = queueDetailMessage(matchingDetail, ticketMatches);
+  if (room?.matchingRequestId && !showStatus && detailMessage) {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center px-5 gap-4">
-        <Text className="text-center mb-4">
-          {matchingDetail.isFetching ? "Memeriksa antrean…" : "Antrean untuk konsultasi ini belum ditemukan."}
-        </Text>
+        <Text className="text-center mb-4" accessibilityLiveRegion="polite">{detailMessage}</Text>
         <Button disabled={matchingDetail.isFetching || waitingRoom.isFetching} onPress={() => {
           void waitingRoom.refetch();
           void matchingDetail.refetch();
@@ -90,7 +99,7 @@ export default function MatchingScreen() {
               <ArrowLeft size={20} color="#262130" strokeWidth={2} />
             </Pressable>
             <Heading size="md" bold className="text-foreground">
-              {showStatus ? "Status pencarian" : isMatched ? "Praktisi ditemukan" : "Mencari praktisi"}
+              {choosing || reviewing ? "Status konsultasi" : showStatus ? "Status pencarian" : isMatched ? "Praktisi ditemukan" : "Mencari praktisi"}
             </Heading>
             <Box className="w-10" />
           </HStack>
@@ -135,7 +144,7 @@ export default function MatchingScreen() {
                     ? "Verifikasi Identitas Diperlukan"
                     : noTicket
                       ? "Belum Ada Pencarian Aktif"
-                      : awaitingTicket ? "Menunggu antrean" : "Status belum bisa diperbarui"}
+                      : paused ? "Pembaruan tertunda" : awaitingTicket ? "Menunggu antrean" : "Status belum bisa diperbarui"}
                 </Heading>
               </HStack>
               <Text size="sm" className="text-muted-foreground leading-relaxed">
@@ -143,7 +152,7 @@ export default function MatchingScreen() {
                   ? "Layanan pencocokan praktisi memerlukan akun yang terverifikasi. Selesaikan verifikasi identitas e-KTP untuk masuk ke antrean."
                   : noTicket
                     ? "Belum ada pencarian aktif. Jawab beberapa pertanyaan untuk memulai konsultasi."
-                    : awaitingTicket ? "Jawaban sudah dikirim. Periksa lagi sebentar tanpa mengisi ulang." : "Periksa kembali status pencarian sebelum mengirim jawaban baru."}
+                    : paused ? "Periksa koneksi internet Anda, lalu coba lagi." : awaitingTicket ? "Jawaban sudah dikirim. Periksa lagi sebentar tanpa mengisi ulang." : "Periksa kembali status pencarian sebelum mengirim jawaban baru."}
               </Text>
 
               {is403Forbidden ? (
@@ -175,6 +184,7 @@ export default function MatchingScreen() {
                 <Button
                   variant="default"
                   size="sm"
+                  disabled={waitingRoom.isFetching}
                   onPress={() => waitingRoom.refetch()}
                   className="mt-2 rounded-xl bg-primary h-11 flex-row items-center justify-center shadow-xs"
                 >
@@ -188,7 +198,12 @@ export default function MatchingScreen() {
 
           {/* Searching / Waiting Room State (Wireframe Screen 29) */}
           {((!waitingRoom.isLoading && !showStatus)) && !isMatched && (
-            <WaitingPanel {...model} />
+            reviewing ? <ReviewPanel escalated={status === "ESCALATED"} home={home} />
+            : choosing && ticket && ticketStatus(ticket.status) === status && !ticket.packageSelection ?
+              <PackagePanel key={ticket.id + ticket.updatedAt} ticket={ticket} refresh={refresh} home={home}
+                cancelling={isCancelling} cancel={model.handleCancelMatching} />
+            : choosing ? <Button onPress={refresh}><ButtonText>Periksa status paket</ButtonText></Button>
+            : <WaitingPanel {...model} />
           )}
 
           {((!waitingRoom.isLoading && !showStatus && isMatched)) && (

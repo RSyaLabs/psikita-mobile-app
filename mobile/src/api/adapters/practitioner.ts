@@ -81,8 +81,6 @@ const practitionerApiSchema = z.object({
   experiences: z.array(experienceSchema),
   psychologistProfile: z
     .object({
-      level: z.string(),
-      totalPracticeHours: z.number(),
       sippNumber: z.string(),
     })
     .optional(),
@@ -121,6 +119,7 @@ export const practitionerAdapter = (value: unknown): PractitionerResponseDto => 
     sippNumber,
     type: practitioner.type,
     availabilityStatus: practitioner.availabilityStatus,
+    nikVerificationStatus: practitioner.nikVerificationStatus,
     verificationStatus: practitioner.verificationStatus,
     rating: practitioner.averageRating,
     educations: practitioner.educations,
@@ -153,8 +152,6 @@ const practitionerListItemSchema = z.object({
   experiences: z.array(experienceSchema).optional().default([]),
   psychologistProfile: z
     .object({
-      level: z.string(),
-      totalPracticeHours: z.number(),
       sippNumber: z.string(),
     })
     .optional(),

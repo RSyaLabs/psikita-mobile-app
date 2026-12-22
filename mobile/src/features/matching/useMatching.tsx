@@ -30,6 +30,7 @@ export function useMatching() {
     existingWaitingConsultation,
     isMatched,
     resolvedPractitionerId,
+    allocatedPractitioner,
     closed,
     handleRestartTriage,
     resolvedDoctorName,
@@ -66,7 +67,7 @@ export function useMatching() {
           <Toast nativeID={id} action="error">
             <ToastTitle>Data Praktisi Belum Siap</ToastTitle>
             <ToastDescription>
-              Sedang memuat detail praktisi yang dialokasikan. Tekan Segarkan lalu coba kembali.
+              Periksa kembali status sesi setelah profil praktisi dimuat.
             </ToastDescription>
           </Toast>
         ),
@@ -118,6 +119,7 @@ export function useMatching() {
     if (allocated?.id && allocated.practitionerId === resolvedPractitionerId &&
         (!existingWaitingConsultation || allocated.id === existingWaitingConsultation.id) &&
         (!current.data?.assignedDoctor?.id || current.data.assignedDoctor.id === allocated.practitionerId)) {
+      let bpjs = false;
       let canEnter = allocated.status === "ACTIVE";
       if (!canEnter) {
         try {
@@ -126,6 +128,7 @@ export function useMatching() {
           if (order && (order.consultationId !== allocated.id || order.orderType !== "INITIAL")) {
             throw new Error("Tagihan tidak sesuai dengan sesi.");
           }
+          bpjs = order?.payerType === "BPJS";
           canEnter = order?.paymentStatus === "PAID";
         } catch (error) {
           if (signal.aborted) return;
@@ -151,7 +154,7 @@ export function useMatching() {
         } as never);
       } else {
         router.push({
-          pathname: ROUTES.PATIENT.CHECKOUT,
+          pathname: bpjs ? ROUTES.PATIENT.PAYMENT_BPJS : ROUTES.PATIENT.CHECKOUT,
           params: { consultationId: allocated.id },
         } as never);
       }
@@ -186,6 +189,7 @@ export function useMatching() {
     existingWaitingConsultation,
     isMatched,
     resolvedPractitionerId,
+    allocatedPractitioner,
     closed,
     handleRestartTriage,
     resolvedDoctorName,

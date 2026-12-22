@@ -1,3 +1,5 @@
+import { Eye, EyeOff } from "lucide-react-native";
+import { EnglishLegalLinks } from "@/features/auth/registration/EnglishLegalLinks";
 import { Image, KeyboardAvoidingView, Platform } from "react-native";
 import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,6 +28,7 @@ import { useLoginForm } from "./useLoginForm";
 export default function LoginScreen() {
   const {
     router,
+    screeningRedirect,
     username,
     setUsername,
     password,
@@ -58,7 +61,7 @@ export default function LoginScreen() {
         >
           {/* Main Container matching MS2 Wireframe */}
           <Box className="w-full max-w-[440px] self-center">
-            {/* MS2 Top Brand Lockup (Left aligned, Logo + SeraPhany + Ruang aman untuk bercerita) */}
+            {/* MS2 Top Brand Lockup (Left aligned, Logo + SeraPhany + Ruang untuk bercerita) */}
             <Pressable
               onPress={() => {
                 haptics.light();
@@ -79,12 +82,12 @@ export default function LoginScreen() {
                   resizeMode="contain"
                 />
               </Box>
-              <VStack>
+              <VStack className="flex-1">
                 <Heading size="xl" bold className="text-[#262130] tracking-tight">
                   SeraPhany
                 </Heading>
                 <Text size="sm" className="text-[#75618E]">
-                  Ruang aman untuk bercerita
+                  Ruang untuk bercerita
                 </Text>
               </VStack>
             </Pressable>
@@ -110,11 +113,11 @@ export default function LoginScreen() {
 
             {/* Clean Wireframe Form Inputs (No enclosing card box) */}
             <VStack space="md">
-              {/* Email atau username */}
+              {/* Email atau nama pengguna */}
               <FormControl isRequired>
                 <FormControlLabel>
                   <FormControlLabelText className="text-sm font-semibold text-[#262130] mb-1.5">
-                    Email atau username
+                    Email atau nama pengguna
                   </FormControlLabelText>
                 </FormControlLabel>
                 <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
@@ -130,7 +133,7 @@ export default function LoginScreen() {
                     autoCorrect={false}
                     keyboardType="email-address"
                     returnKeyType="next"
-                    className="text-base text-foreground flex-1"
+                    className="text-base text-foreground flex-1 min-w-0"
                   />
                 </Input>
               </FormControl>
@@ -147,7 +150,7 @@ export default function LoginScreen() {
                     onPress={() =>
                       router.push({
                         pathname: ROUTES.AUTH.FORGOT_PASSWORD,
-                        params: { mode: "reset" },
+                        params: { mode: "reset", redirect: screeningRedirect },
                       } as any)
                     }
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -169,15 +172,15 @@ export default function LoginScreen() {
                     secureTextEntry={!showPassword}
                     returnKeyType="done"
                     onSubmitEditing={handleCredentialLogin}
-                    className="text-base text-foreground flex-1"
+                    className="text-base text-foreground flex-1 min-w-0"
                   />
                   <InputSlot
                     onPress={() => setShowPassword(!showPassword)}
-                    className="pl-2"
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                    className="w-12 h-12 shrink-0"
                   >
-                    <Text className="text-sm font-semibold text-[#4A3B6B]">
-                      {showPassword ? "Tutup" : "Lihat"}
-                    </Text>
+                    {showPassword ? <EyeOff size={20} color="#4A3B6B" /> : <Eye size={20} color="#4A3B6B" />}
                   </InputSlot>
                 </Input>
               </FormControl>
@@ -212,13 +215,13 @@ export default function LoginScreen() {
                   haptics.light();
                   router.push({
                     pathname: ROUTES.AUTH.FORGOT_PASSWORD,
-                    params: { mode: "otp" },
+                    params: { mode: "otp", redirect: screeningRedirect },
                   } as any);
                 }}
                 className="w-full h-[52px] rounded-xl bg-white border-[1.5px] border-[#D6CFC7] items-center justify-center active:bg-muted mt-2"
               >
                 <Text className="text-base font-bold text-[#262130]">
-                  Masuk dengan Kode OTP
+                  Masuk dengan kode email
                 </Text>
               </Pressable>
             </VStack>
@@ -231,7 +234,7 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => {
                   haptics.light();
-                  router.push(ROUTES.AUTH.REGISTER as any);
+                  router.push({ pathname: ROUTES.AUTH.REGISTER, params: { redirect: screeningRedirect } });
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -264,22 +267,7 @@ export default function LoginScreen() {
               </Text>
               .
             </Text>
-            <HStack space="sm" className="items-center">
-              <Text className="text-sm text-[#75618E]">English:</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-                className="text-sm text-[#555060] underline"
-              >
-                Terms of Service
-              </Text>
-              <Text className="text-sm text-[#75618E]">•</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-                className="text-sm text-[#555060] underline"
-              >
-                Privacy Policy
-              </Text>
-            </HStack>
+            <EnglishLegalLinks openUrl={openUrl} />
           </VStack>
         </ScrollView>
       </KeyboardAvoidingView>

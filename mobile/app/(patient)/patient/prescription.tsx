@@ -188,7 +188,7 @@ export default function PrescriptionScreen() {
             }}
             accessibilityRole="button"
             accessibilityLabel="Kembali"
-            className="p-1 -ml-1 active:opacity-70"
+            className="w-12 h-12 items-center justify-center -ml-2 active:opacity-70"
           >
             <ArrowLeft size={22} color="#FFFFFF" />
           </Pressable>

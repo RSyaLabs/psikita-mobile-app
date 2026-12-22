@@ -1,4 +1,6 @@
-import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { createElement } from "react";
+import { WaitingPanel } from "@/features/matching/WaitingPanel";
+import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react-native";
 import { useMatching } from "@/features/matching/useMatching";
 import { ROUTES } from "@/constants/routes";
 import { ApiError } from "@/api/client";
@@ -18,7 +20,7 @@ const mockRoom = query({ matchingRequestId: "ticket", status: "CLAIMED" });
 let mockDetail = query(ticket);
 let mockSessions = query([session]);
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
-jest.mock("@/components/ui", () => ({ useToast: () => ({ show: mockToast }) }));
+jest.mock("@/components/ui", () => ({ ...jest.requireActual("@/components/ui"), useToast: () => ({ show: mockToast }) }));
 jest.mock("@/api", () => ({
   consultationService: { getById: (...args: unknown[]) => mockGetSession(...args) },
   paymentService: { getCurrentBillingOrder: (...args: unknown[]) => mockGetOrder(...args) },
@@ -92,4 +94,22 @@ it("opens checkout after verifying a staging summary with missing identifiers", 
   expect(mockRouter.push).toHaveBeenCalledWith({
     pathname: ROUTES.PATIENT.CHECKOUT, params: { consultationId: session.id },
   });
+});
+
+it("opens BPJS eligibility for an unpaid BPJS order", async () => {
+  mockGetOrder.mockResolvedValue({ ...paid, paymentStatus: "PENDING", payerType: "BPJS" });
+  const { result } = renderHook(useMatching);
+  await act(async () => { await result.current.handleContinue(); });
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: ROUTES.PATIENT.PAYMENT_BPJS, params: { consultationId: session.id },
+  });
+});
+
+it("returns home without cancelling the search", () => {
+  const { result } = renderHook(useMatching);
+  const view = render(createElement(WaitingPanel, result.current));
+  expect(view.getByText(/Status diperbarui otomatis/)).toBeTruthy();
+  fireEvent.press(view.getByText("Kembali ke Beranda"));
+  expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.PATIENT.DASHBOARD);
+  expect(mockCancel).not.toHaveBeenCalled();
 });

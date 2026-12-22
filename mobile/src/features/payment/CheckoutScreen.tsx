@@ -25,13 +25,16 @@ import {
   useOptionalNavigationRoutes,
 } from "@/utils/navigation";
 import { ROUTES } from "@/constants";
-import { EmptyState, ErrorState, LoadingState, UnavailableState } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { useCheckout } from "./useCheckout";
 
 export default function CheckoutScreen() {
   const {
     router,
     isFollowUp,
+    hasBookedSlot,
+    product,
+    needsProduct,
     serverContext,
     followUpOrderChanged,
     holdDeadline,
@@ -104,7 +107,7 @@ export default function CheckoutScreen() {
     !isContextLoading &&
     !isContextFetching &&
     !isContextError &&
-    (!serverContext || (!Number.isFinite(holdDeadline) && followUpOrderStatus === "PENDING"))
+    ((!serverContext && !hasBookedSlot) || (!Number.isFinite(holdDeadline) && followUpOrderStatus === "PENDING"))
   ) {
     return (
       <ErrorState
@@ -134,6 +137,25 @@ export default function CheckoutScreen() {
     );
   }
 
+  const goBack = isFollowUp ? openSchedule : () => safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD);
+  if (!serverContext && (isContextLoading || isContextFetching)) {
+    return <LoadingState fullScreen onBack={goBack} label="Menyiapkan rincian pembayaran" />;
+  }
+  if (!serverContext && isContextError) {
+    return <ErrorState fullScreen onBack={goBack} errorLabel="Pembayaran belum dapat dimuat"
+      onRetry={refetchContext} />;
+  }
+  if (needsProduct && product.isError) {
+    return <ErrorState fullScreen onBack={goBack} errorLabel="Perpanjangan belum tersedia"
+      description="Pilihan durasi untuk paket ini belum dapat dipastikan. Kembali ke sesi atau coba lagi."
+      onRetry={() => product.refetch()} />;
+  }
+  if (paymentUnavailable) {
+    return <EmptyState fullScreen onBack={goBack} label="Pembayaran belum tersedia"
+      description="Buka sesi Anda untuk memeriksa tagihan."
+      actionLabel="Buka daftar sesi" onAction={() => router.replace(ROUTES.PATIENT.HISTORY)} />;
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       {/* Header (Wireframe Screen 33) */}
@@ -142,7 +164,7 @@ export default function CheckoutScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Kembali"
-            onPress={isFollowUp ? openSchedule : () => safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD)}
+            onPress={goBack}
             className="p-1 -ml-1"
           >
             <ArrowLeft size={22} color="#262130" />
@@ -170,6 +192,9 @@ export default function CheckoutScreen() {
         <VStack space="lg" className="w-full max-w-[640px] md:max-w-[720px] self-center">
           {/* Section Ringkasan Konsultasi (Wireframe Screen 33) */}
           {isFollowUp && Number.isFinite(holdDeadline) && <HoldCountdown seconds={seconds} />}
+          {baseQuote.data?.priceSource === "PACKAGE" && (
+            <Text bold>Paket {baseQuote.data.pricingProduct?.name} · Rp {baseQuote.data.baseAmount.toLocaleString("id-ID")}</Text>
+          )}
           {priceReady && totalAmount != null && basePrice != null ? <PaymentOrderSummaryCard
             doctorName={doctorName}
             doctorRole={doctorRole}
@@ -180,7 +205,7 @@ export default function CheckoutScreen() {
             total={totalAmount}
           /> : priceFailed ? (
             <Button variant="outline" onPress={() => {
-              if (baseQuote.isError) void baseQuote.refetch();
+              if (baseQuote.data || baseQuote.isError) void baseQuote.refetch();
               if (!baseQuote.isError && resolvedMethodItem?.available) void channelQuote.refetch();
             }}>
               <ButtonText>Muat ulang biaya</ButtonText>
@@ -225,11 +250,6 @@ export default function CheckoutScreen() {
               description="Terjadi kendala saat menyiapkan rincian tagihan."
               onRetry={refetchContext}
             />
-          ) : paymentUnavailable ? (
-            <UnavailableState
-              label="Pembayaran belum tersedia"
-              description="Pilih jadwal atau konsultasi terlebih dahulu untuk melanjutkan pembayaran."
-            />
           ) : null}
         </VStack>
       </ScrollView>
@@ -241,7 +261,10 @@ export default function CheckoutScreen() {
             Total bayar
           </Text>
           <Text size="lg" bold className="text-foreground text-xl">
-            {priceReady && totalAmount != null ? "Rp " + totalAmount.toLocaleString("id-ID") : "—"}
+            {baseQuote.data?.priceSource === "PACKAGE" && (
+            <Text bold>Paket {baseQuote.data.pricingProduct?.name} · Rp {baseQuote.data.baseAmount.toLocaleString("id-ID")}</Text>
+          )}
+          {priceReady && totalAmount != null ? "Rp " + totalAmount.toLocaleString("id-ID") : "—"}
           </Text>
         </HStack>
 

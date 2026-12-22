@@ -161,7 +161,7 @@ export function useResultSubmission({
           throw new Error("Incomplete care plan");
         }
         const existing = plan.data;
-        if (existing && !matchesCarePlan(existing, consultationId, carePlanTasks, targetReviewDate)) {
+        if (existing && !matchesCarePlan(existing, consultationId, carePlanTasks, carePlanValidUntil)) {
           failureMessage = "Rencana tersimpan berbeda dari draf. Periksa kembali sebelum mengirim.";
           throw new Error("Plan changed");
         }
@@ -191,7 +191,7 @@ export function useResultSubmission({
           return refreshed.data;
         },
       });
-      failureMessage = "Diagnosis belum dapat disimpan. Isian Anda tetap tersedia.";
+      failureMessage = "Catatan dan saran sudah final. Kirim ulang untuk menyimpan diagnosis.";
 
       {
         const trimmedDiagnosis = diagnosis.trim();
@@ -301,5 +301,14 @@ export function useResultSubmission({
     serverTasks, serverValidUntil, requestExit, mayCreateCarePlan, canEditCarePlan, visibleView,
     handleAdviceChange, handleFollowUpChange, handleSaveDraftAndExit, reported, observed,
     handleSubmitResult, handleSaveCarePlan,
+    noteFinal: savedStepsRef.current.note?.status === "COMPLETED",
+    useStoredPlan: () => {
+      if (!carePlanQuery.data || carePlanQuery.data.consultationId !== routeConsultationId ||
+          submittingResultRef.current || savingDraftRef.current) return;
+      userEditedRef.current = true;
+      setCarePlanTasks(serverTasks);
+      setCarePlanValidUntil(carePlanQuery.data.targetReviewDate ?? "");
+      setPendingCarePlan(undefined);
+    },
   };
 }

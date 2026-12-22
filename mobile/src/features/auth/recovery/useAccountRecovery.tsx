@@ -1,6 +1,8 @@
+import { patientIntent, loginRoute } from "../loginRoute";
+import { useExclusiveAction } from "../useExclusiveAction";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import { useState, useEffect } from "react";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
@@ -9,13 +11,13 @@ import { ApiError } from "@/api/client";
 
 export function useAccountRecovery() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; email?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; email?: string; redirect?: string }>();
   const initialMode = params.mode === "otp" ? "otp" : "reset";
   const [mode, setMode] = useState<"otp" | "reset">(initialMode);
 
   const requestOtpMutation = useRequestOtp();
   const forgotPasswordMutation = useForgotPassword();
-  const [email, setEmail] = useState(params.email ?? "");
+  const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resetEmailSent, setResetEmailSent] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
@@ -42,7 +44,7 @@ export function useAccountRecovery() {
     ? forgotPasswordMutation.isPending
     : requestOtpMutation.isPending;
 
-  const handleSubmit = async () => {
+  const handleSubmit = useExclusiveAction(async () => {
     haptics.medium();
     setErrorMsg(null);
 
@@ -55,7 +57,7 @@ export function useAccountRecovery() {
 
     try {
       if (isResetMode) {
-        // Wireframe MS6 -> MS7: POST /auth/password/forgot -> Cek Emailmu
+        // Wireframe MS6 -> MS7: POST /auth/password/forgot -> Periksa email Anda
         await forgotPasswordMutation.mutateAsync(trimmedEmail);
         haptics.success();
         setResetEmailSent(trimmedEmail);
@@ -71,6 +73,7 @@ export function useAccountRecovery() {
         params: {
           email: trimmedEmail,
           mode: "otp",
+          redirect: patientIntent(params.redirect),
         },
       } as any);
     } catch (err: unknown) {
@@ -85,11 +88,11 @@ export function useAccountRecovery() {
         setErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     }
-  };
+  });
 
   const openUrl = (url: string) => {
     haptics.light();
-    Linking.openURL(url).catch(() => {});
+    Linking.openURL(url).catch(() => Alert.alert("Tautan gagal dibuka", "Coba lagi."));
   };
 
   const handleBack = () => {
@@ -101,12 +104,13 @@ export function useAccountRecovery() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace(ROUTES.AUTH.LOGIN as any);
+      router.replace(loginRoute(params.redirect));
     }
   };
 
   return {
     router,
+    loginTarget: loginRoute(params.redirect),
     setMode,
     email,
     setEmail,

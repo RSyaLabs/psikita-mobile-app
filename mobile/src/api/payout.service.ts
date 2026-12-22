@@ -92,7 +92,7 @@ const practitionerStatementItemSchema = z.object({
   templateVersion: z.string(),
 });
 
-export type PractitionerStatementItemDto = z.infer<
+type PractitionerStatementItemDto = z.infer<
   typeof practitionerStatementItemSchema
 >;
 

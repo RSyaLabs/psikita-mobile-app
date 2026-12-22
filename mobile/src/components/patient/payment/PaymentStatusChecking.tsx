@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface PaymentStatusCheckingProps {
+interface PaymentStatusCheckingProps {
   onCheckStatus: () => void;
   onViewInstructions: () => void;
   onBack?: () => void;
@@ -56,7 +56,7 @@ export function PaymentStatusChecking({
             onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel="Kembali ke instruksi pembayaran"
-            className="p-1 -ml-1"
+            className="min-w-[48px] min-h-[48px] items-center justify-center -ml-2"
           >
             <ArrowLeft size={22} color="#262130" />
           </Pressable>
@@ -79,11 +79,11 @@ export function PaymentStatusChecking({
             </Box>
 
             <Heading level={1} size="xl" bold className="text-foreground text-center font-bold text-2xl">
-              Sedang memeriksa pembayaranmu
+              Menunggu konfirmasi pembayaran
             </Heading>
 
             <Text size="sm" className="text-muted-foreground text-center leading-relaxed font-medium max-w-[340px]">
-              Biasanya selesai dalam beberapa menit. Halaman ini diperbarui otomatis.
+              Status diperbarui otomatis selama halaman ini terbuka.
             </Text>
           </VStack>
 
@@ -96,7 +96,7 @@ export function PaymentStatusChecking({
                   ✓
                 </Text>
               </Box>
-              <Text size="sm" bold className="text-foreground font-bold">
+              <Text size="sm" bold className="flex-1 text-foreground font-bold">
                 Pembayaran dibuat
               </Text>
             </HStack>
@@ -106,16 +106,16 @@ export function PaymentStatusChecking({
               <Box className="w-6 h-6 rounded-full border-2 border-primary items-center justify-center">
                 <Box className="w-2.5 h-2.5 rounded-full bg-primary" />
               </Box>
-              <Text size="sm" bold className="text-primary font-bold">
-                Menunggu konfirmasi bank
+              <Text size="sm" bold className="flex-1 text-primary font-bold">
+                Menunggu konfirmasi penyedia pembayaran
               </Text>
             </HStack>
 
             {/* Step 3 */}
             <HStack space="md" className="p-4 items-center border-t border-dashed border-border">
               <Box className="w-6 h-6 rounded-full border-2 border-dashed border-border items-center justify-center" />
-              <Text size="sm" className="text-muted-foreground font-medium">
-                Sesi siap dimulai
+              <Text size="sm" className="flex-1 text-muted-foreground font-medium">
+                Langkah berikutnya: lihat bukti pembayaran
               </Text>
             </HStack>
           </Box>
@@ -123,7 +123,7 @@ export function PaymentStatusChecking({
           {/* Notice Box */}
           <Box className="w-full border border-dashed border-border rounded-xl p-3.5 bg-card">
             <Text size="sm" className="text-foreground text-center leading-relaxed">
-              Jangan membayar ulang. Kami akan memberi tahu begitu pembayaranmu terkonfirmasi.
+              Jika saldo sudah terpotong, jangan membayar ulang. Periksa statusnya di sini.
             </Text>
           </Box>
 
@@ -140,7 +140,7 @@ export function PaymentStatusChecking({
             >
               <ButtonIcon as={RefreshCw} className="text-primary-foreground" />
               <ButtonText className="text-primary-foreground font-bold text-sm">
-                {isChecking ? "Memeriksa Status..." : "Cek Status Sekarang"}
+                {isChecking ? "Memeriksa…" : "Periksa pembayaran"}
               </ButtonText>
             </Button>
 
@@ -151,7 +151,7 @@ export function PaymentStatusChecking({
               }}
               accessibilityRole="button"
               accessibilityLabel="Lihat petunjuk pembayaran"
-              className="min-h-[44px] items-center justify-center active:opacity-80"
+              className="min-h-[48px] items-center justify-center active:opacity-80"
             >
               <Text size="sm" bold className="text-foreground font-semibold">
                 Lihat petunjuk pembayaran

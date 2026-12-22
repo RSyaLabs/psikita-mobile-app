@@ -15,3 +15,18 @@ export function timezoneLabel(zone?: string) {
   if (zone === "Asia/Jayapura") return "WIT";
   return zone;
 }
+
+// Confirmed schedules may omit the slot zone. Always label the fallback explicitly.
+export function scheduleLabel(date: Date, zone?: string | null): string {
+  if (!Number.isFinite(date.getTime())) return "Waktu belum tersedia";
+  const timeZone = zone || "Asia/Jakarta";
+  try {
+    const label = date.toLocaleString("id-ID", {
+      timeZone, day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    return `${label} ${timezoneLabel(timeZone)}`;
+  } catch {
+    return zone ? scheduleLabel(date) : "Waktu belum tersedia";
+  }
+}

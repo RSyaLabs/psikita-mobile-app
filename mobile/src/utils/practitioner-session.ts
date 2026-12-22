@@ -1,7 +1,7 @@
 import type { ConsultationResponseDto } from "@/types/api";
 import type { DraftPrescriptionOption } from "./diagnosis-draft";
 
-export interface SessionTimingSummary {
+interface SessionTimingSummary {
   statusLabel: string;
   elapsed: string;
   remaining: string;
@@ -9,7 +9,7 @@ export interface SessionTimingSummary {
 
 export type LobbySessionFilter = "today" | "upcoming" | "completed";
 
-export interface PractitionerLobbySessionItem {
+interface PractitionerLobbySessionItem {
   id: string;
   patientName: string;
   timeLabel: string;

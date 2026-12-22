@@ -118,7 +118,7 @@ export function ChangePasswordView({
       )}
 
       <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3 bg-stone-50/60">
-        <Text className="text-sm leading-relaxed text-[#333333]">
+        <Text className="text-justify text-sm leading-relaxed text-[#333333]">
           Periksa petunjuk di bawah kolom kata sandi. Semua sesi di perangkat lain otomatis keluar setelah kata sandi diubah.
         </Text>
       </View>

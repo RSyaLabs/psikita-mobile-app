@@ -29,10 +29,10 @@ export function VerificationApproved({ router }: Pick<ReturnType<typeof usePatie
 
           <VStack space="xs" className="items-center text-center">
             <Heading size="xl" bold className="text-[#262130] text-center">
-              Identitasmu terverifikasi
+              Identitas Anda terverifikasi
             </Heading>
             <Text size="sm" className="text-[#75618E] text-center leading-relaxed">
-              Terima kasih, verifikasi identitasmu berhasil. Layanan konsultasi dan matching psikolog kini aktif penuh.
+              Buka Beranda untuk melihat langkah berikutnya sebelum konsultasi.
             </Text>
           </VStack>
 

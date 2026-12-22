@@ -77,7 +77,7 @@ it("joins once per connection and restores only subscribed rooms", async () => {
 it("uses delivery state and server participant identity before sender metadata", async () => {
   await open();
   const pending = await submit();
-  expect(deliveryLabel(pending)).toBe("Tersimpan");
+  expect(deliveryLabel(pending)).toBe("Menunggu pengiriman");
   expect(deliveryLabel({ ...pending, deliveryStatus: "DELIVERED" })).toBe("Terkirim");
   expect(deliveryLabel({ ...pending, readStatus: "READ" })).toBe("Dibaca");
   expect(deliveryLabel({ ...pending, deliveryStatus: "FAILED" })).toBe("Gagal terkirim");

@@ -1,3 +1,5 @@
+import { bankStatus } from "@/features/practitioner/bankStatus";
+import { deletionNotice } from "@/features/profile/deletionNotice";
 import { canManageAvailability } from "./availabilityAccess";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState, useEffect } from "react";
@@ -20,7 +22,7 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
-export type ProfileActiveView =
+type ProfileActiveView =
   | "account-hub"
   | "ketersediaan"
   | "jadwal"
@@ -38,7 +40,8 @@ export function usePractitionerAccount() {
     enabled: true,
   });
   const { data: avatarData } = useMyAvatar({ enabled: true });
-  const { data: consultations } = useConsultations({ enabled: profile?.verificationStatus === "VERIFIED" });
+  const sessionsQuery = useConsultations({ enabled: profile?.verificationStatus === "VERIFIED" });
+  const consultations = sessionsQuery.data;
   const { getPatientName } = usePatientsMap(
     (consultations ?? []).map((c) => c.patientId),
   );
@@ -117,7 +120,7 @@ export function usePractitionerAccount() {
     return (consultations ?? [])
       .filter((c) => c.status === "WAITING" || c.status === "ACTIVE")
       .map((c) => {
-        const rawDate = c.startedAt || c.createdAt;
+        const rawDate = c.startedAt;
         const d = rawDate ? new Date(rawDate) : null;
         const validDate = d && !Number.isNaN(d.getTime()) ? d : null;
         return {
@@ -128,16 +131,16 @@ export function usePractitionerAccount() {
                 day: "numeric",
                 month: "short",
               })
-            : "Terjadwal",
+            : "Tanggal belum tersedia",
           timeLabel: validDate
             ? validDate.toLocaleTimeString("id-ID", {
                 hour: "2-digit",
                 minute: "2-digit",
               })
-            : "09.00",
+            : "Waktu belum tersedia",
           patientName: getPatientName(c.patientId, c.patientName),
-          subtitle: c.status === "ACTIVE" ? "Sesi aktif" : "Sesi terjadwal",
-          status: "confirmed" as const,
+          subtitle: c.status === "ACTIVE" ? "Sesi aktif" : "Menunggu sesi",
+          status: c.status === "ACTIVE" || c.hasSessionEntitlement ? "confirmed" as const : "waiting" as const,
         };
       });
   }, [consultations, getPatientName]);
@@ -146,32 +149,31 @@ export function usePractitionerAccount() {
     !canReadBank ? "Menunggu verifikasi mitra" :
     bankLoading ? "Memeriksa rekening…" :
     bankFailed ? "Status belum tersedia" :
-    bankData?.status === "VERIFIED"
-      ? "Terverifikasi"
-      : bankData?.status === "PENDING"
-        ? "Menunggu verifikasi"
-        : bankData?.status === "REJECTED" || bankData?.status === "BLOCKED"
-          ? "Perlu perbaikan"
-          : "Belum diatur";
+    bankStatus(bankData?.status);
 
+  const deletionPending = React.useRef(false);
   const handleDeleteAccount = () => {
+    if (deletionPending.current) return;
     haptics.medium();
     Alert.alert(
       "Hapus Akun Praktisi?",
-      "Permintaan penghapusan akun dijadwalkan selama 30 hari sesuai kebijakan privasi SeraPhany sebelum permanen.",
+      "Permintaan ini akan menjadwalkan penghapusan akun Anda. Setelah diterima, Anda akan keluar dari aplikasi.",
       [
         { text: "Batal", style: "cancel" },
         {
           text: "Hapus Akun",
           style: "destructive",
           onPress: async () => {
+            if (deletionPending.current) return;
+            deletionPending.current = true;
             try {
-              await authService.deleteMyAccount();
+              const deletion = await authService.deleteMyAccount();
               haptics.success();
-              Alert.alert("Penghapusan Dijadwalkan", "Permintaan penghapusan akun Anda sudah diterima.");
+              Alert.alert("Penghapusan Dijadwalkan", deletionNotice(deletion?.scheduledDeletionAt));
               await signOut().catch(() => {});
               router.replace(ROUTES.AUTH.LOGIN);
             } catch (err: unknown) {
+              deletionPending.current = false;
               haptics.error();
               Alert.alert(
                 "Gagal Menghapus Akun",
@@ -219,7 +221,7 @@ export function usePractitionerAccount() {
     title,
     avatarUrl,
     handleVerifyCredentials,
-    scheduleAppointments,
+    scheduleAppointments, sessionsQuery,
     bankStatusText,
     handleDeleteAccount,
     handleSignOut,

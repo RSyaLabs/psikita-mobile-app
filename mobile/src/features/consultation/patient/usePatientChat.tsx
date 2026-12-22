@@ -133,7 +133,8 @@ export function usePatientChat() {
   );
 
   const practitioner = usePractitioner(context?.practitionerId);
-  const practitionerName = practitioner.data?.fullName || "Praktisi";
+  const practitionerName = (practitioner.data?.id === context?.practitionerId
+    ? practitioner.data?.fullName : undefined) || "Praktisi";
   const handleBack = useCallback(() => {
     exitToSafeRoute(ROUTES.PATIENT.DASHBOARD);
   }, [exitToSafeRoute]);
@@ -259,6 +260,7 @@ export function usePatientChat() {
     isWaitingForPractitioner,
     canInteract,
     practitionerName,
+    practitioner,
     handleBack,
     handleSendMessage,
     handleLeaveRoom,

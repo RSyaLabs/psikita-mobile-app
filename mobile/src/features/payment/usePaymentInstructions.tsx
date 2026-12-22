@@ -4,7 +4,6 @@ import { Alert, Linking } from "react-native";
 import { haptics } from "@/utils/haptics";
 import {
   navigateClearingPaymentStack,
-  safeNavigateBack,
   useOptionalNavigationRoutes,
 } from "@/utils/navigation";
 import { API_BASE_URL } from "@/api/client";
@@ -42,7 +41,27 @@ export function usePaymentInstructions({
   } = usePaymentStatus({params, consultationId});
   const navigationRoutes = useOptionalNavigationRoutes();
   const handleBackToCheckout = () => {
-    safeNavigateBack(router, ROUTES.PATIENT.CHECKOUT);
+    if (!consultationId || !billingOrder || billingOrder.consultationId !== consultationId) {
+      router.dismissTo(ROUTES.PATIENT.HISTORY);
+      return;
+    }
+    const target = { consultationId };
+    if (billingOrder.orderType === "FOLLOW_UP") {
+      router.dismissTo({
+        pathname: ROUTES.PATIENT.CHECKOUT,
+        params: { ...target, followUp: "true", followUpOrderId: billingOrder.id, holdExpiresAt: params.holdExpiresAt },
+      });
+      return;
+    }
+    if (billingOrder.orderType === "EXTENSION") {
+      if (!billingOrder.durationMinutes || billingOrder.durationMinutes <= 0) {
+        router.dismissTo({ pathname: ROUTES.PATIENT.OVERTIME_MODAL, params: target });
+        return;
+      }
+      router.dismissTo({ pathname: ROUTES.PATIENT.CHECKOUT, params: { ...target, overtime: String(billingOrder.durationMinutes) } });
+      return;
+    }
+    router.dismissTo({ pathname: ROUTES.PATIENT.CHECKOUT, params: target });
   };
 
   const handleProceedToChatRoom = () => {
@@ -81,7 +100,7 @@ export function usePaymentInstructions({
     new URL(API_BASE_URL).hostname === "api.staging.seraphany.id",
   );
   const openHostedVa = async () => {
-    if (!hostedVaUrl) return;
+    if (!hostedVaUrl || pastDeadline()) return;
     try {
       await Linking.openURL(hostedVaUrl);
     } catch {
@@ -96,7 +115,7 @@ export function usePaymentInstructions({
         : "Memuat nomor Virtual Account...");
   const rawExpiryValue = billingOrder?.orderType === "FOLLOW_UP"
     ? earliestPaymentExpiry(params.holdExpiresAt, billingOrder.expiresAt, paymentResult?.expiryTime)
-    : paymentResult?.expiryTime || billingOrder?.expiresAt || undefined;
+    : earliestPaymentExpiry(paymentResult?.expiryTime, billingOrder?.expiresAt);
   const parsedExpiry = rawExpiryValue ? new Date(rawExpiryValue) : null;
   const hasValidExpiry = Boolean(parsedExpiry && !Number.isNaN(parsedExpiry.getTime()));
   const deadlineDisplay =
@@ -109,10 +128,11 @@ export function usePaymentInstructions({
         })
       : "Batas waktu belum tersedia";
   const deadlineMs = hasValidExpiry ? parsedExpiry?.getTime() : undefined;
-  const isInstructionReady = Boolean(paymentResult);
+  const pastDeadline = () => deadlineMs != null && Date.now() >= deadlineMs;
+  const isInstructionReady = Boolean(paymentResult) && !pastDeadline();
   const handleCountdownExpire = () => {
     if (!isBillingOrderPaid) {
-      if (billingOrder?.orderType === "FOLLOW_UP") setActiveMode("expired");
+      setActiveMode("expired");
       void handleCheckStatus({ silent: true });
     }
   };
@@ -121,12 +141,13 @@ export function usePaymentInstructions({
   };
   const handleOpenEwalletApp = async (walletLabel: string) => {
     haptics.medium();
+    if (pastDeadline()) return handleCountdownExpire();
     const checkoutUrl = hostedVaUrl;
     if (!checkoutUrl) {
       haptics.error();
       Alert.alert(
         "Tautan Belum Siap",
-        `Tautan pembayaran ${walletLabel} belum tersedia. Tunggu sebentar atau tekan Saya Sudah Bayar setelah membayar.`,
+        `Tautan pembayaran ${walletLabel} belum tersedia. Tunggu sebentar atau pilih “Periksa pembayaran” jika sudah membayar.`,
       );
       return;
     }
@@ -137,7 +158,7 @@ export function usePaymentInstructions({
       haptics.error();
       Alert.alert(
         `Gagal Membuka ${walletLabel}`,
-        `Pastikan aplikasi ${walletLabel} terpasang di perangkatmu atau pilih metode pembayaran lain.`,
+        `Pastikan aplikasi ${walletLabel} terpasang di perangkat Anda atau pilih metode pembayaran lain.`,
       );
     }
   };

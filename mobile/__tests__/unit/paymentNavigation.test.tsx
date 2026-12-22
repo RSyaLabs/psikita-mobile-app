@@ -1,6 +1,6 @@
 import React from "react";
 import { BackHandler } from "react-native";
-import { render, renderHook, act } from "@testing-library/react-native";
+import { render, renderHook, act, fireEvent } from "@testing-library/react-native";
 import { ROUTES } from "@/constants/routes";
 
 let mockParams: Record<string, string | undefined> = {};
@@ -32,13 +32,14 @@ let mockNavRoutes: Array<{ name: string }> = [
   { name: "patient/chat-room" },
 ];
 
+let mockFocused = true;
 jest.mock("@react-navigation/native", () => {
   const React = require("react");
   const NavigationContext = React.createContext({
     getState: () => ({ routes: mockNavRoutes }),
   });
   return {
-    useIsFocused: () => true,
+    useIsFocused: () => mockFocused,
     NavigationContext,
     useNavigation: () => ({
       getState: () => ({ routes: mockNavRoutes }),
@@ -173,7 +174,7 @@ jest.mock("@/features/payment/usePaymentStatus", () => ({
     serverContext: { consultationId: "cons-1" },
     activeMode: mockPaymentContext.activeMode ?? "invoice",
     setActiveMode: jest.fn(),
-    paymentResult: { billingOrderId: "ord-1", transactionStatus: "SUCCESS", grossAmount: 150000 },
+    paymentResult: mockPaymentContext.paymentResult ?? { expiryTime: mockPaymentContext.expiryTime, billingOrderId: "ord-1", transactionStatus: "SUCCESS", grossAmount: 150000 },
     isCheckingStatus: false,
     serverReason: null,
     setServerReason: jest.fn(),
@@ -189,7 +190,7 @@ jest.mock("@/features/payment/usePaymentStatus", () => ({
       totalAmount: 150000,
     },
     totalAmount: 150000,
-    isBillingOrderPaid: true,
+    isBillingOrderPaid: mockCheckoutOrderResult.billingOrder?.paymentStatus === "PAID",
     canShowInvoice: true,
     isBillingOrderExpired: false,
     handleCheckStatus: jest.fn(),
@@ -202,6 +203,7 @@ import { usePatientChat } from "@/features/consultation/patient/usePatientChat";
 import PaymentScreen from "@/features/payment/PaymentScreen";
 
 beforeEach(() => {
+  mockFocused = true;
   backCallbacks.length = 0;
   mockParams = { consultationId: "cons-1" };
   mockNavRoutes = [
@@ -235,7 +237,96 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+describe("Failed payment details", () => {
+  beforeEach(() => {
+    mockPaymentContext.activeMode = "failed";
+    mockCheckoutOrderResult.billingOrder.paymentStatus = "FAILED";
+    mockCheckoutOrderResult.billingOrder.paymentId = "pay-1";
+    mockPaymentContext.paymentResult = {
+      id: "pay-1", billingOrderId: "ord-1", paymentType: "E_WALLET", grossAmount: 152000,
+    };
+  });
+
+  it("keeps an unconfirmed payment distinct from a failure", () => {
+    mockCheckoutOrderResult.billingOrder.paymentStatus = "PENDING";
+    const view = render(<PaymentScreen />);
+    expect(view.getByText("Pembayaran belum terkonfirmasi")).toBeTruthy();
+    expect(view.queryByText("Pilih metode lain")).toBeNull();
+    fireEvent.press(view.getByText("Lihat tagihan"));
+    expect(mockRouterObj.dismissTo).toHaveBeenCalledWith({
+      pathname: ROUTES.PATIENT.CHECKOUT, params: { consultationId: "cons-1" },
+    });
+  });
+
+  it("returns to the same extension checkout without relying on back history", () => {
+    mockCheckoutOrderResult.billingOrder.orderType = "EXTENSION";
+    mockCheckoutOrderResult.billingOrder.durationMinutes = 30;
+    const view = render(<PaymentScreen />);
+    expect(view.getByText("Pembayaran tidak berhasil")).toBeTruthy();
+    fireEvent.press(view.getByText("Pilih metode lain"));
+    expect(mockRouterObj.dismissTo).toHaveBeenCalledWith({
+      pathname: ROUTES.PATIENT.CHECKOUT, params: { consultationId: "cons-1", overtime: "30" },
+    });
+    expect(mockRouterObj.back).not.toHaveBeenCalled();
+  });
+
+  it("shows the matching transaction amount and server channel over route hints", () => {
+    mockCheckoutOrderResult.billingOrder.gatewayChannel = { channelCode: "EWALLET_DANA" };
+    const view = render(<PaymentScreen />);
+    expect(view.getByText("Nominal tagihan: Rp 152.000")).toBeTruthy();
+    expect(view.getByText("Metode pembayaran: DANA")).toBeTruthy();
+  });
+
+  it("uses only the order total when transaction details have no ID", () => {
+    delete mockPaymentContext.paymentResult.id;
+    const view = render(<PaymentScreen />);
+    expect(view.getByText("Nominal tagihan: Rp 150.000")).toBeTruthy();
+    expect(view.queryByText(/Metode pembayaran/)).toBeNull();
+  });
+
+  it("does not show details from a different payment", () => {
+    mockPaymentContext.paymentResult.id = "pay-2";
+    const view = render(<PaymentScreen />);
+    expect(view.queryByText(/Nominal tagihan|Metode pembayaran/)).toBeNull();
+    expect(view.getByText("Tagihan belum tersedia atau sudah berubah.")).toBeTruthy();
+  });
+});
+
 describe("Item 5 (P1): Safe Post-Payment & Chat Back Navigation", () => {
+  it("leaves the invoice visible while checkout is blurred", () => {
+    mockFocused = false;
+    const { rerender } = renderHook(() => useCheckout());
+    expect(mockRouterObj.replace).not.toHaveBeenCalled();
+    expect(mockRouterObj.dismissTo).not.toHaveBeenCalled();
+    mockFocused = true;
+    rerender({});
+    expect(mockRouterObj.replace.mock.calls.length + mockRouterObj.dismissTo.mock.calls.length).toBeGreaterThan(0);
+  });
+
+  it("redirects a pending BPJS order before self-pay checkout", () => {
+    mockCheckoutOrderResult.billingOrder.paymentStatus = "PENDING";
+    mockCheckoutOrderResult.billingOrder.payerType = "BPJS";
+    renderHook(() => useCheckout());
+    expect(mockRouterObj.replace).toHaveBeenCalledWith({
+      pathname: ROUTES.PATIENT.PAYMENT_BPJS, params: { consultationId: "cons-1" },
+    });
+  });
+
+  it.each(["INITIAL", "EXTENSION"])("blocks %s instructions at the earlier billing deadline", orderType => {
+    const deadline = Date.now() - 1000;
+    mockPaymentContext.activeMode = "wallet";
+    mockPaymentContext.expiryTime = new Date(deadline + 60000).toISOString();
+    Object.assign(mockCheckoutOrderResult.billingOrder, {
+      orderType, paymentStatus: "PENDING", expiresAt: new Date(deadline).toISOString(),
+    });
+    const { result } = renderHook(() => usePaymentInstructions({ params: {}, consultationId: "cons-1" }));
+    expect(result.current.deadlineMs).toBe(deadline);
+    expect(result.current.isInstructionReady).toBe(false);
+    result.current.handleCountdownExpire();
+    expect(result.current.setActiveMode).toHaveBeenCalledWith("expired");
+    expect(result.current.handleCheckStatus).toHaveBeenCalledWith({ silent: true });
+  });
+
   it("handles physical Back in ChatRoom even when all modals are closed and never returns to Checkout/Payment", () => {
     renderHook(() => usePatientChat());
     expect(backCallbacks.length).toBeGreaterThan(0);
@@ -344,7 +435,10 @@ describe("Item 5 (P1): Safe Post-Payment & Chat Back Navigation", () => {
     act(() => {
       backCallbacks[backCallbacks.length - 1]();
     });
-    expect(mockRouterObj.back).toHaveBeenCalledTimes(1);
+    expect(mockRouterObj.dismissTo).toHaveBeenCalledWith({
+      pathname: ROUTES.PATIENT.CHECKOUT, params: { consultationId: "cons-1" },
+    });
+    expect(mockRouterObj.back).not.toHaveBeenCalled();
     view.unmount();
   });
 

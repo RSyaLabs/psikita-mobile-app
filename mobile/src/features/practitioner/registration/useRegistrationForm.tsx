@@ -111,7 +111,12 @@ export function useRegistrationForm() {
   const handleSelectType = (type: PractitionerType) => {
     haptics.selection();
     setPractitionerType(type);
-    if (type !== practitionerType) setSelectedSpecialty("");
+    if (type !== practitionerType) {
+      setSelectedSpecialty("");
+      setStrNumber("");
+      setSippNumber("");
+      setAgreedToEthic(false);
+    }
   };
 
   const handleNextStep1 = () => {

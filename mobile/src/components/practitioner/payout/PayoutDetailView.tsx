@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
-export interface PayoutDetailViewProps {
+interface PayoutDetailViewProps {
   amount: string;
   statusLabel: string;
   period: string;

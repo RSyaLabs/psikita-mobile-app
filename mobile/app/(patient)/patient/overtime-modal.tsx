@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { SessionOvertimeSheet } from "@/components/patient/chat";
 import { useActiveConsultation, usePractitioner } from "@/hooks/useApiQueries";
 import { ROUTES } from "@/constants/routes";
@@ -9,18 +10,19 @@ import { safeNavigateBack } from "@/utils/navigation";
 
 export default function OvertimeModalScreen() {
   const router = useRouter();
-  const { consultationId } = useLocalSearchParams<{
+  const { consultationId: routeId } = useLocalSearchParams<{
     consultationId?: string;
   }>();
 
-  const consultation = useActiveConsultation(consultationId);
+  const consultationId = typeof routeId === "string" ? routeId.trim() : "";
+  const consultation = useActiveConsultation(consultationId, true);
   const practitioner = usePractitioner(consultation.context?.practitionerId);
   const practitionerName = practitioner.data?.fullName || "Praktisi";
 
   const [isOpen, setIsOpen] = useState(true);
   const focused = useIsFocused();
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const isActive = consultation.data?.status === "ACTIVE";
+  const isActive = Boolean(consultationId && consultation.data?.id === consultationId && consultation.data.status === "ACTIVE");
 
   useEffect(() => {
     if (!focused || !isActive) return;
@@ -42,12 +44,12 @@ export default function OvertimeModalScreen() {
   };
 
   const handleProceedToPayment = (minutes: 15 | 30) => {
-    if (!consultationId || consultation.data?.id !== consultationId || consultation.data.status !== "ACTIVE") {
+    if (!isActive || consultation.isError || consultation.isFetching) {
       handleClose();
       return;
     }
     setIsOpen(false);
-    router.push({
+    router.replace({
       pathname: ROUTES.PATIENT.CHECKOUT,
       params: {
         consultationId: consultationId || "",
@@ -84,6 +86,19 @@ export default function OvertimeModalScreen() {
     }
     return "--:--";
   }, [consultation.data, nowMs]);
+
+  if (consultationId && (consultation.isLoading || consultation.isFetching)) {
+    return <LoadingState fullScreen onBack={handleClose} label="Memeriksa waktu sesi" />;
+  }
+  if (consultationId && consultation.isError) {
+    return <ErrorState fullScreen onBack={handleClose} label="Waktu sesi belum bisa dimuat"
+      onRetry={() => void consultation.refetch()} />;
+  }
+  if (!isActive) {
+    return <EmptyState fullScreen onBack={handleClose} label="Perpanjangan belum tersedia"
+      description="Anda hanya bisa menambah waktu saat sesi berlangsung."
+      actionLabel="Buka daftar sesi" onAction={() => router.replace(ROUTES.PATIENT.HISTORY)} />;
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background">

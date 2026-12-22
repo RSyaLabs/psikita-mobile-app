@@ -1,3 +1,5 @@
+import { presentTriage } from "./presentTriage";
+import { VideoCall } from "@/features/video/VideoCall";
 import { ErrorState, LoadingState } from "@/components/common";
 import { isConsultationPendingResult } from "@/utils/practitioner-session";
 import { deliveryLabel, messageRole } from "../chatMessages";
@@ -44,6 +46,7 @@ export default function PractitionerChatScreen() {
     sendMessageMutation,
     assessmentsQuery,
     latestTriage,
+    triageHistoryQuery,
     assessmentSent,
     notesDraft,
     handleNotesDraftChange,
@@ -55,7 +58,7 @@ export default function PractitionerChatScreen() {
     isResultSubmitted,
     currentRoomDraftKey,
     currentRoomInputText,
-    latestNote,
+    paramId,
     currentPatientName,
     patientBioText,
     sessionTiming,
@@ -90,6 +93,9 @@ export default function PractitionerChatScreen() {
           />
         )}
 
+        {activeView === "room" && canInteract && activeContext?.roomId && (
+          <VideoCall key={`video:${activeContext.roomId}`} roomId={activeContext.roomId} name={currentPatientName || "Peserta sesi"} />
+        )}
         {activeView === "room" && (
           <PractitionerLiveRoomView
             key={currentRoomDraftKey}
@@ -107,6 +113,9 @@ export default function PractitionerChatScreen() {
                 [currentRoomDraftKey]: text,
               }))
             }
+            sessionStatus={effectiveStatus}
+            messagesLoading={messagesQuery.isLoading}
+            retryMessages={messagesQuery.isError ? () => void messagesQuery.refetch() : undefined}
             messages={
               (messagesQuery.data ?? []).map(m => {
                 const role = messageRole(m, activeConsultation.data);
@@ -145,6 +154,7 @@ export default function PractitionerChatScreen() {
               }
             }}
             onBack={() => {
+              if (paramId) return safeNavigateBack(router, ROUTES.PRACTITIONER.WAR_ROOM);
               setActiveView("lobby");
               setConsultationId("");
             }}
@@ -161,25 +171,9 @@ export default function PractitionerChatScreen() {
           <PatientContextView
             patientName={currentPatientName}
             patientBio={patientBioText}
-            chiefComplaint={
-              latestTriage
-                ? `Skrining pra-sesi ${latestTriage.questionnaireType} (skor ${latestTriage.score}, tingkat ${latestTriage.level})`
-                : latestNote?.soap?.subjective
-            }
-            functionalImpact={
-              latestTriage
-                ? `Disposisi: ${latestTriage.disposition}${latestTriage.hasRedFlags ? " · Terdeteksi tanda perhatian" : " · Tanpa tanda bahaya"}`
-                : undefined
-            }
-            urgencyLevel={
-              latestTriage
-                ? `${latestTriage.level}${latestTriage.hasRedFlags ? " (RED FLAG)" : ""}`
-                : activeListItem?.status === "ACTIVE"
-                  ? "Sesi sedang berlangsung"
-                  : activeListItem?.status === "FINISHED"
-                    ? "Sesi selesai"
-                    : undefined
-            }
+            triage={presentTriage(activePatientId, latestTriage)}
+            triageQuery={triageHistoryQuery}
+            historyQuery={consultationsQuery}
             sessionHistory={(consultationsQuery.data ?? [])
               .filter(
                 (c) =>
@@ -207,7 +201,7 @@ export default function PractitionerChatScreen() {
                         ? "Dibatalkan"
                         : c.status === "ACTIVE"
                           ? "Berlangsung"
-                          : "Terjadwal",
+                          : c.status === "WAITING" ? "Menunggu" : "Status belum tersedia",
                 };
               })}
             onBack={() =>
@@ -228,7 +222,8 @@ export default function PractitionerChatScreen() {
 
         {activeView === "notes" && (
           <SessionNotesView
-            initialNotes={notesDraft || latestNote?.text || latestNote?.soap?.subjective || ""}
+            initialNotes={notesDraft}
+            dirty={model.notesDirty}
             isReadOnly={isRoomReadOnly}
             isSaving={isSavingNotes}
             onChangeNotes={handleNotesDraftChange}

@@ -1,3 +1,4 @@
+import { patientDestination } from "@/features/notifications/patientDestination";
 import React from "react";
 import { Alert } from "react-native";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
@@ -42,12 +43,18 @@ export default function NotificationsScreen() {
           unreadCount={inbox.data?.pages[0]?.unreadCount}
           loading={inbox.isFetching}
           isUnavailable={inbox.isError}
+          nextPageError={inbox.isFetchNextPageError}
           onRefresh={() => void inbox.refetch()}
           onMore={inbox.hasNextPage ? () => void inbox.fetchNextPage() : undefined}
           onBack={() => safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD)}
           onOpenSettings={() => router.push({ pathname: ROUTES.PATIENT.NOTIFICATIONS, params: { view: "settings" } })}
           onSelectNotification={item => {
-            Alert.alert(item.title, item.subtitle);
+            const row = unique.find(entry => entry.id === item.id);
+            const target = row && patientDestination(row);
+            Alert.alert(item.title, item.subtitle, target ? [
+              { text: "Tutup", style: "cancel" },
+              { text: target.label, onPress: () => router.push(target.href) },
+            ] : undefined);
             if (item.category === "BARU") read.mutate(item.id);
           }}
         />

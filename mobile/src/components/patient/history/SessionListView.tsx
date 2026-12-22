@@ -33,7 +33,7 @@ export interface SessionItem {
   followUpAvailable?: boolean;
 }
 
-export interface SessionListViewProps {
+interface SessionListViewProps {
   activeTab: "berlangsung" | "selesai";
   onTabChange: (tab: "berlangsung" | "selesai") => void;
   activeSession?: SessionItem | null;
@@ -72,7 +72,7 @@ export function SessionListView({
           Sesi
         </Heading>
         <Text size="md" className="text-muted-foreground text-[15px]">
-          Semua konsultasimu di satu tempat.
+          Semua konsultasi Anda di satu tempat.
         </Text>
       </VStack>
 

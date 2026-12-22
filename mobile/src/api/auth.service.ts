@@ -241,9 +241,13 @@ export const authService = {
   async updatePassword(dto: {
     oldPassword?: string;
     newPassword: string;
-  }): Promise<void> {
+  }, resetAccessToken?: string): Promise<void> {
     await apiRequest<void>("/user/password", {
       method: "PUT",
+      ...(resetAccessToken ? {
+        skipAuth: true,
+        headers: { Authorization: `Bearer ${resetAccessToken}` },
+      } : {}),
       body: JSON.stringify({
         password: dto.newPassword,
       }),

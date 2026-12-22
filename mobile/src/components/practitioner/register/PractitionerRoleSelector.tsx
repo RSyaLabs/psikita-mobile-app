@@ -46,7 +46,7 @@ export function PractitionerRoleSelector({
             Psikolog Klinis
           </Text>
           <Text size="sm" className="text-muted-foreground font-medium text-sm mt-0.5">
-            Konseling, tes psikologi & psikoterapi
+            Konseling dan tes psikologi
           </Text>
         </Pressable>
 
@@ -80,7 +80,7 @@ export function PractitionerRoleSelector({
             Psikiater (Sp.KJ)
           </Text>
           <Text size="sm" className="text-muted-foreground font-medium text-sm mt-0.5">
-            Diagnosa medis & wewenang resep obat
+            Diagnosis medis dan resep obat
           </Text>
         </Pressable>
       </HStack>

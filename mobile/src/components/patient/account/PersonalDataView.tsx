@@ -28,6 +28,8 @@ export function PersonalDataView({
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       className="flex-1 bg-[#FAF8F5]"
       contentContainerStyle={{ padding: 24, gap: 18 }}
       showsVerticalScrollIndicator={false}
@@ -37,9 +39,11 @@ export function PersonalDataView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali"
+          disabled={isSaving}
+          accessibilityState={{ disabled: isSaving }}
           testID="btn-personal-data-back"
           onPress={() => { haptics.light(); onBack?.(); }}
-          className="w-11 h-11 items-center justify-center rounded-full active:bg-stone-200/50"
+          className="w-12 h-12 items-center justify-center rounded-full active:bg-stone-200/50"
         >
           <AppIcon icon={ChevronLeft} size={24} tone="foreground" />
         </Pressable>
@@ -84,6 +88,7 @@ export function PersonalDataView({
       <View className="gap-1.5">
         <Text className="text-[15px] font-semibold text-[#222222]">Nomor telepon</Text>
         <TextInput
+          keyboardType="phone-pad"
           placeholder="+62 812-3456-7890"
           placeholderTextColor="#777777"
           value={phone}
@@ -131,6 +136,8 @@ export function PersonalDataView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Batal"
+          disabled={isSaving}
+          accessibilityState={{ disabled: isSaving }}
           testID="btn-personal-data-cancel"
           onPress={() => { haptics.light(); onCancel ? onCancel() : onBack?.(); }}
           className="min-h-[44px] items-center justify-center active:opacity-70"

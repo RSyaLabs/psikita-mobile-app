@@ -6,17 +6,15 @@ type Props = Pick<
   CompleteSessionResultViewProps,
   | "clinicalNote"
   | "initialDiagnosis"
-  | "documentPanel"
   | "documentReady"
   | "isReadOnly"
   | "onOpenClinicalDecision"
   | "onViewNotes"
-> & { noteReady: boolean; busy: boolean; hasDiagnosis: boolean; prescriptionLabel: string };
+> & { noteReady: boolean; busy: boolean; hasDiagnosis: boolean; documentRequired: boolean; prescriptionLabel: string };
 
 export function ClinicalChecklist({
   clinicalNote,
   initialDiagnosis,
-  documentPanel,
   documentReady,
   isReadOnly,
   onOpenClinicalDecision,
@@ -24,6 +22,7 @@ export function ClinicalChecklist({
   noteReady,
   busy,
   hasDiagnosis,
+  documentRequired,
   prescriptionLabel,
 }: Props) {
   return (
@@ -45,7 +44,7 @@ export function ClinicalChecklist({
             accessibilityLabel="Lihat catatan klinis"
             disabled={busy}
             onPress={onViewNotes}
-            className="min-h-[44px] justify-center px-2"
+            className="min-h-[48px] min-w-[48px] items-center justify-center px-2"
           >
             <Text size="sm" bold className="text-foreground">
               Lihat
@@ -58,9 +57,9 @@ export function ClinicalChecklist({
         {clinicalNote && (
           <VStack className="px-4 pb-4 gap-2">
             <Text size="sm">Keluhan yang disampaikan pasien</Text>
-            <Textarea className="h-[76px]"><TextareaInput editable={!busy} value={clinicalNote.reported} onChangeText={clinicalNote.onReported} /></Textarea>
+            <Textarea className="h-[76px]"><TextareaInput accessibilityLabel="Keluhan yang disampaikan pasien" editable={!busy && !isReadOnly} value={clinicalNote.reported} onChangeText={clinicalNote.onReported} /></Textarea>
             <Text size="sm">Observasi praktisi</Text>
-            <Textarea className="h-[76px]"><TextareaInput editable={!busy} value={clinicalNote.observed} onChangeText={clinicalNote.onObserved} /></Textarea>
+            <Textarea className="h-[76px]"><TextareaInput accessibilityLabel="Observasi praktisi" editable={!busy && !isReadOnly} value={clinicalNote.observed} onChangeText={clinicalNote.onObserved} /></Textarea>
           </VStack>
         )}
         {/* Item 2: Diagnosis */}
@@ -94,7 +93,7 @@ export function ClinicalChecklist({
               accessibilityLabel="Isi diagnosis"
               disabled={busy}
               onPress={onOpenClinicalDecision}
-              className="min-h-[44px] justify-center px-2"
+              className="min-h-[48px] min-w-[48px] items-center justify-center px-2"
             >
               <Text size="sm" bold className="text-foreground">
                 {hasDiagnosis ? "Ubah" : "Isi"}
@@ -109,7 +108,7 @@ export function ClinicalChecklist({
         <HStack className="items-center justify-between p-3.5">
           <HStack space="sm" className="items-center flex-1 pr-2">
             <Box className="w-6 h-6 rounded-full bg-foreground items-center justify-center">
-              {documentReady || isReadOnly ? <Check size={14} color="#ffffff" strokeWidth={3} /> : <Circle size={14} color="#ffffff" />}
+              {!documentRequired ? <Text className="text-white">–</Text> : documentReady || isReadOnly ? <Check size={14} color="#ffffff" strokeWidth={3} /> : <Circle size={14} color="#ffffff" />}
             </Box>
             <Text size="sm" className="text-foreground flex-1">
               {prescriptionLabel}
@@ -121,7 +120,7 @@ export function ClinicalChecklist({
               accessibilityLabel="Ubah opsi resep atau rujukan"
               disabled={busy}
               onPress={onOpenClinicalDecision}
-              className="min-h-[44px] justify-center px-2"
+              className="min-h-[48px] min-w-[48px] items-center justify-center px-2"
             >
               <Text size="sm" bold className="text-foreground">
                 Ubah
@@ -130,8 +129,6 @@ export function ClinicalChecklist({
           )}
         </HStack>
       </Box>
-
-      {documentPanel}
 
     </>
   );

@@ -1,5 +1,5 @@
+import { EnglishLegalLinks } from "@/features/auth/registration/EnglishLegalLinks";
 import { KeyboardAvoidingView, Platform } from "react-native";
-import { ROUTES } from "@/constants/routes";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronLeft, Mail, RotateCcw } from "lucide-react-native";
 import {
@@ -25,7 +25,7 @@ import { useAccountRecovery } from "./useAccountRecovery";
 
 export default function ForgotPasswordScreen() {
   const {
-    router,
+    router, loginTarget,
     setMode,
     email,
     setEmail,
@@ -87,7 +87,7 @@ export default function ForgotPasswordScreen() {
                   bold
                   className="text-[#262130] text-center"
                 >
-                  Cek Emailmu
+                  Periksa email Anda
                 </Heading>
 
                 <Text className="text-sm text-[#555060] text-center leading-relaxed max-w-[340px]">
@@ -100,15 +100,20 @@ export default function ForgotPasswordScreen() {
 
                 <Button
                   size="lg"
-                  onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                  onPress={() => router.replace(loginTarget)}
                   className="w-full h-[52px] rounded-xl bg-[#4A3B6B] items-center justify-center mt-4"
                 >
                   <ButtonText className="text-white font-bold text-base">
-                    Kembali ke Masuk
+                    {typeof loginTarget === "string" ? "Kembali ke Masuk" : "Masuk untuk tes mandiri"}
                   </ButtonText>
                 </Button>
 
-                <HStack space="sm" className="items-center justify-center pt-2">
+                {errorMsg && (
+                  <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" className="text-red-800">
+                    Tautan baru belum terkirim. Coba lagi.
+                  </Text>
+                )}
+                <HStack space="sm" className="items-center justify-center pt-2 flex-wrap">
                   <Text className="text-sm text-[#555060]">
                     Tidak menerima email?
                   </Text>
@@ -131,7 +136,8 @@ export default function ForgotPasswordScreen() {
                 </HStack>
 
                 <Pressable
-                  onPress={() => setResetEmailSent(null)}
+                  disabled={isLoading}
+                  onPress={() => { setErrorMsg(null); setResetEmailSent(null); }}
                   className="py-1 active:opacity-80"
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
@@ -150,12 +156,12 @@ export default function ForgotPasswordScreen() {
                     bold
                     className="text-[#262130] tracking-tight"
                   >
-                    {isResetMode ? "Lupa Kata Sandi?" : "Masuk dengan Kode OTP"}
+                    {isResetMode ? "Lupa Kata Sandi?" : "Masuk dengan kode email"}
                   </Heading>
                   <Text className="text-sm text-[#555060] leading-relaxed">
                     {isResetMode
-                      ? "Masukkan email akunmu. Kami akan mengirim tautan untuk mengatur ulang kata sandi."
-                      : "Masukkan email akunmu. Kami akan mengirim kode 6 digit ke email tersebut."}
+                      ? "Kami akan mengirim tautan untuk membuat kata sandi baru ke email akun Anda."
+                      : "Kami akan mengirim kode 6 digit ke email akun Anda."}
                   </Text>
                 </VStack>
 
@@ -203,7 +209,7 @@ export default function ForgotPasswordScreen() {
                       <ButtonSpinner className="text-primary-foreground" />
                     ) : (
                       <ButtonText className="text-white font-bold text-base">
-                        {isResetMode ? "Kirim Tautan Reset" : "Kirim Kode OTP"}
+                        {isResetMode ? "Kirim tautan pemulihan" : "Kirim kode"}
                       </ButtonText>
                     )}
                   </Button>
@@ -221,22 +227,22 @@ export default function ForgotPasswordScreen() {
                           className="py-1"
                         >
                           <Text className="text-sm font-bold text-[#262130] underline">
-                            Masuk dengan Kode OTP saja
+                            Masuk dengan kode email
                           </Text>
                         </Pressable>
                         <Pressable
-                          onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                          onPress={() => router.replace(loginTarget)}
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           className="py-1"
                         >
                           <Text className="text-sm font-bold text-[#262130] underline">
-                            Kembali ke Masuk
+                            {typeof loginTarget === "string" ? "Kembali ke Masuk" : "Masuk untuk tes mandiri"}
                           </Text>
                         </Pressable>
                       </>
                     ) : (
                       <Pressable
-                        onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                        onPress={() => router.replace(loginTarget)}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         className="py-1"
                       >
@@ -273,22 +279,7 @@ export default function ForgotPasswordScreen() {
               </Text>
               .
             </Text>
-            <HStack space="sm" className="items-center">
-              <Text className="text-sm text-[#75618E]">English:</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-                className="text-sm text-[#555060] underline"
-              >
-                Terms of Service
-              </Text>
-              <Text className="text-sm text-[#75618E]">•</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-                className="text-sm text-[#555060] underline"
-              >
-                Privacy Policy
-              </Text>
-            </HStack>
+            <EnglishLegalLinks openUrl={openUrl} />
           </VStack>
         </ScrollView>
       </KeyboardAvoidingView>

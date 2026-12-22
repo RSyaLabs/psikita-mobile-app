@@ -1,3 +1,5 @@
+import { PractitionerProfileButton } from "./PractitionerProfileButton";
+import { VideoCall } from "@/features/video/VideoCall";
 import { DeclineAssessment } from "./DeclineAssessment";
 import { JoiningRoom } from "@/features/consultation/JoiningRoom";
 import { actionErrorMessage } from "@/utils/action-error-message";
@@ -14,7 +16,7 @@ import {
 } from "@/components/patient/chat";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils";
-import { EmptyState, ErrorState, LoadingState, UnavailableState } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { usePatientChat } from "./usePatientChat";
 
 export default function ChatRoomScreen() {
@@ -44,6 +46,7 @@ export default function ChatRoomScreen() {
     isWaitingForPractitioner,
     canInteract,
     practitionerName,
+    practitioner,
     handleBack,
     handleSendMessage,
     handleLeaveRoom,
@@ -55,6 +58,24 @@ export default function ChatRoomScreen() {
     return <JoiningRoom failed={join.failed} retry={join.retry} back={handleBack} />;
   }
 
+  if (!context && !isConsultationFinished && !isWaitingForPractitioner) {
+    if (consultation.isLoading) {
+      return <LoadingState fullScreen onBack={handleBack} label="Memuat sesi konsultasi" />;
+    }
+    if (consultation.isError) {
+      return <ErrorState fullScreen onBack={handleBack} errorLabel="Sesi belum bisa dimuat"
+        onRetry={() => void consultation.refetch()} />;
+    }
+    return (
+      <EmptyState fullScreen onBack={handleBack}
+        label="Ruang chat tidak aktif"
+        description="Pilih sesi yang sedang berlangsung untuk membuka chat."
+        actionLabel="Buka daftar sesi"
+        onAction={() => router.replace(ROUTES.PATIENT.HISTORY)}
+      />
+    );
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
@@ -64,18 +85,29 @@ export default function ChatRoomScreen() {
         {/* Screen 43: Canonical Chat Header */}
         <ChatHeaderBar
           practitionerName={practitionerName}
+          profileButton={context?.practitionerId ? (
+            <PractitionerProfileButton
+              compact
+              practitionerId={context.practitionerId}
+              query={practitioner}
+              name={practitionerName}
+            />
+          ) : undefined}
           timeRemaining={remainingLabel}
           statusText={
             terminalStatus === "CANCELLED" ? "Sesi dibatalkan"
               : isConsultationFinished ? "Sesi konsultasi telah berakhir"
               : isWaitingForPractitioner
                 ? "Menunggu praktisi bergabung"
-                : undefined
+                : !canInteract ? "Memeriksa status sesi" : undefined
           }
           onBack={handleBack}
           onOpenOvertime={canInteract ? () => setIsOvertimeOpen(true) : undefined}
         />
 
+        {canInteract && context?.roomId && (
+          <VideoCall key={context.roomId} roomId={context.roomId} name={practitionerName || "Peserta sesi"} />
+        )}
         <ScrollView
           ref={scrollViewRef}
           onContentSizeChange={() => {
@@ -87,25 +119,7 @@ export default function ChatRoomScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Messages & Connection State */}
-          {!context ? (
-            consultation.isLoading ? (
-              <LoadingState
-                label="Memuat sesi konsultasi"
-                description="Menyiapkan ruang konsultasi."
-              />
-            ) : consultation.isError ? (
-              <ErrorState
-                errorLabel="Sesi konsultasi belum tersedia"
-                description="Periksa koneksi lalu coba muat ulang sesi."
-                onRetry={() => void consultation.refetch()}
-              />
-            ) : (
-              <UnavailableState
-                label="Ruang chat tidak aktif"
-                description="Buka chat melalui jadwal atau konsultasi yang sedang berlangsung."
-              />
-            )
-          ) : isWaitingForPractitioner ? (
+          {!context ? null : isWaitingForPractitioner ? (
             serverMessages.map((msg) => (
               <ChatMessageBubble key={msg.id} message={msg} />
             ))
@@ -140,7 +154,7 @@ export default function ChatRoomScreen() {
               serverMessages.length === 0 ? (
                 <EmptyState
                   label="Belum ada pesan"
-                  description="Kirim pesan pertama untuk memulai percakapan dengan praktisi."
+                  description={canInteract ? "Kirim pesan pertama untuk memulai percakapan dengan praktisi." : undefined}
                 />
               ) : (
                 serverMessages.map((msg) => (
@@ -180,7 +194,9 @@ export default function ChatRoomScreen() {
                 pathname: ROUTES.PATIENT.SESSION_SUMMARY,
                 params: { consultationId, step: "result" },
               })}>
-                <ButtonText>Buka hasil konsultasi</ButtonText>
+                <ButtonText>
+                  {consultation.data?.resultStatus === "RESULT_SUBMITTED" ? "Lihat hasil konsultasi" : "Periksa status hasil"}
+                </ButtonText>
               </Button>
             )}
           </Box>
@@ -190,20 +206,17 @@ export default function ChatRoomScreen() {
               Menunggu praktisi bergabung ke ruang konsultasi...
             </Text>
           </Box>
-        ) : (
+        ) : context?.status === "ACTIVE" ? (
           <ChatInputBar
             key={context?.roomId}
             placeholder="Tulis pesan..."
             draftKey={
               context?.roomId ? `patient:${context.roomId}` : undefined
             }
-            disabled={
-              sendMessageMutation.isPending ||
-              !canInteract
-            }
+            disabled={sendMessageMutation.isPending || !canInteract}
             onSendMessage={handleSendMessage}
           />
-        )}
+        ) : null}
 
         {/* Screen 44: In-Session Clinical Assessment Modal */}
         {canInteract && pendingAssessment && formReady && questions && (
@@ -265,7 +278,7 @@ export default function ChatRoomScreen() {
               <Heading size="md" bold className="text-foreground text-lg">
                 Keluar dari Ruang Chat?
               </Heading>
-              <Text className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              <Text className="text-justify text-sm text-muted-foreground mt-2 leading-relaxed">
                 Sesi hanya dapat diakhiri oleh praktisi yang ditugaskan. Keluar dari ruang chat tidak menyelesaikan sesi klinis.
               </Text>
               <HStack space="sm" className="mt-5">

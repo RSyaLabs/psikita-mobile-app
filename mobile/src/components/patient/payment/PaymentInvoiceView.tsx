@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface PaymentInvoiceViewProps {
+interface PaymentInvoiceViewProps {
   invoiceNumber?: string;
   dateText?: string;
   doctorName?: string;

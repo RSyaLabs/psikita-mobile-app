@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, apiRequest } from "../client";
-import { zodAdapter } from "../response";
+import { zodAdapter, withQueryParams } from "../response";
 import { assertCapabilityLive } from "@/config/capabilities";
 import {
   type BillingOrderResponseDto,
@@ -15,6 +15,16 @@ const billingPreviewSchema = z.object({
   payerType: z.string(),
   durationMinutes: z.number().positive(),
   currency: z.literal("IDR"),
+  priceSource: z.enum(["SERVICE_RATE", "PACKAGE", "EXTENSION_PRODUCT"]).optional(),
+  priceSourceId: z.string().min(1).optional(),
+  priceSourceVersion: z.number().int().positive().optional(),
+  pricingProduct: z.object({
+    name: z.string().trim().min(1).optional(),
+    productId: z.string().optional(),
+    version: z.number().optional(),
+    amount: z.number().optional(),
+    currency: z.string().optional(),
+  }).nullish(),
   baseAmount: z.number().nonnegative(),
   discountAmount: z.number().nonnegative(),
   discountEligible: z.boolean(),
@@ -46,7 +56,7 @@ const billingOrderResponseSchema = z
   })
   .passthrough();
 
-export interface BrandedBillingOrderDto extends BillingOrderResponseDto {
+interface BrandedBillingOrderDto extends BillingOrderResponseDto {
   serverPaymentContext: ServerPaymentContext;
 }
 
@@ -82,7 +92,7 @@ function stableSerialize(value: unknown): string {
     .join(",")}}`;
 }
 
-export type BillingOrderIntent = Omit<
+type BillingOrderIntent = Omit<
   CreateBillingOrderDto,
   "idempotencyKey"
 > & {
@@ -103,6 +113,7 @@ export function createBillingOrderIdempotencyKey(
     stableSerialize(intent.level),
     intent.discountCode ?? "",
     intent.gatewayChannel ?? "",
+    ...(intent.extensionProductId ? [intent.extensionProductId] : []),
   ];
 
   return `billing-order:${parts.map((part) => encodeURIComponent(part ?? "")).join("|")}`;
@@ -146,7 +157,7 @@ export const billingOrders = {
    */
   async getCurrentBillingOrder(
     consultationId: string,
-    signalOrOptions?: AbortSignal | { signal?: AbortSignal; forceRefresh?: boolean },
+    signalOrOptions?: AbortSignal | { signal?: AbortSignal; forceRefresh?: boolean; orderType?: CreateBillingOrderDto["orderType"] },
   ): Promise<BrandedBillingOrderDto | null> {
     assertCapabilityLive("payment");
     const normalizedConsultationId = requireContextValue(
@@ -162,20 +173,22 @@ export const billingOrders = {
         ? Boolean(signalOrOptions.forceRefresh)
         : false;
 
+    const orderType = signalOrOptions && !("aborted" in signalOrOptions)
+      ? signalOrOptions.orderType : undefined;
     if (!forceRefresh) {
       const cached = latestBillingOrderCache.get(normalizedConsultationId);
-      if (cached && Date.now() - cached.cachedAt < BILLING_ORDER_CACHE_TTL_MS) {
+      if (cached && cached.order.orderType === (orderType ?? "INITIAL") && Date.now() - cached.cachedAt < BILLING_ORDER_CACHE_TTL_MS) {
         return cached.order;
       }
     }
     const order = await apiRequest<BrandedBillingOrderDto | null>(
-      `/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders/current`,
+      withQueryParams(`/consultations/${encodeURIComponent(normalizedConsultationId)}/billing-orders/current`, { orderType: orderType === "INITIAL" ? undefined : orderType }),
       {
         method: "GET",
         signal,
         allowEmpty: true,
         adapter: (value) =>
-          value == null ? null : billingOrderWithContextAdapter(value, normalizedConsultationId),
+          value == null ? null : billingOrderWithContextAdapter(value, normalizedConsultationId, orderType),
       },
     ).catch((error: unknown) => {
       if (error instanceof ApiError && error.statusCode === 404) {
@@ -202,6 +215,7 @@ export const billingOrders = {
     dto: {
       orderType: "INITIAL" | "EXTENSION" | "FOLLOW_UP";
       durationMinutes: number;
+      extensionProductId?: string;
       payerType?: "SELF_PAY" | "BPJS";
       discountCode?: string;
       gatewayChannel?: string;
@@ -223,6 +237,14 @@ export const billingOrders = {
           const quote = billingPreviewSchema.parse(value);
           if (quote.consultationId !== normalizedConsultationId || quote.orderType !== dto.orderType ||
               quote.durationMinutes !== dto.durationMinutes || quote.payerType !== dto.payerType ||
+              (dto.extensionProductId && (quote.priceSource !== "EXTENSION_PRODUCT" ||
+                quote.priceSourceId !== dto.extensionProductId)) ||
+              (quote.priceSource === "PACKAGE" && (dto.orderType !== "INITIAL" ||
+                !quote.priceSourceId || !quote.priceSourceVersion ||
+                quote.pricingProduct?.productId !== quote.priceSourceId ||
+                quote.pricingProduct.version !== quote.priceSourceVersion ||
+                quote.pricingProduct.amount !== quote.baseAmount ||
+                quote.pricingProduct.currency !== quote.currency)) ||
               !(Date.parse(quote.estimateExpiresAt) > Date.now())) {
             throw new ApiError("Rincian biaya perlu dimuat ulang.", 409, "QUOTE_MISMATCH");
           }

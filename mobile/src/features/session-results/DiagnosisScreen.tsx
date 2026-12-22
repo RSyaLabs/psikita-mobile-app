@@ -1,10 +1,10 @@
-import { displayDeadline } from "./carePlan";
+import { displayDeadline, matchesCarePlan } from "./carePlan";
 import type { DiagnosisParams, DiagnosisView } from "./diagnosisTypes";
 import { DocumentEditor } from "@/features/session-results/DocumentEditor";
 import { newDocumentDraft } from "@/features/session-results/documentDraft";
 import { ClinicalAlerts } from "@/features/session-results/ClinicalAlerts";
 import { useAuth } from "@/hooks/useAuth";
-import { Keyboard, Text } from "react-native";
+import { Keyboard, Text, Button, Alert } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
@@ -13,7 +13,6 @@ import {
   CompleteSessionResultView,
   ClinicalDecisionView,
   CarePlanEditorView,
-  FollowUpRecommendationsView,
 } from "@/components/practitioner/diagnosis";
 import { ROUTES } from "@/constants/routes";
 import { haptics, safeNavigateBack } from "@/utils";
@@ -35,7 +34,7 @@ export default function DiagnosisScreen() {
       key={JSON.stringify([owner, routeConsultationId])}
       owner={owner}
       routeConsultationId={routeConsultationId}
-      routeView={params.view}
+      routeView={params.view === "follow-up" ? "complete-result" : params.view}
     />
   );
 }
@@ -47,7 +46,6 @@ function DiagnosisSession({
 }: DiagnosisParams) {
   const {
     router,
-    activeView,
     setActiveView,
     consultation,
     soapMutation,
@@ -104,12 +102,12 @@ function DiagnosisSession({
     reported,
     observed,
     handleSubmitResult,
-    handleSaveCarePlan,
+    handleSaveCarePlan, noteFinal, useStoredPlan,
   } = useResultSubmission({owner, routeConsultationId, routeView});
 
   const checkingStatus = consultation.isPending || (consultation.isFetchedAfterMount === false && consultation.isFetching);
   const unavailable = !canEditResult && !isResultSubmitted;
-  if (activeView !== "follow-up" && (unavailable || !draftLoaded)) {
+  if (unavailable || !draftLoaded) {
     const goBack = () => safeNavigateBack(router, ROUTES.PRACTITIONER.DASHBOARD);
     if (unavailable && !checkingStatus && routeConsultationId) {
       return (
@@ -158,7 +156,10 @@ function DiagnosisSession({
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       {!isResultSubmitted && visibleView === "complete-result" && (
-        <Text accessibilityLiveRegion="polite" style={{ textAlign: "center", paddingVertical: 4 }}>
+        <Text
+          accessibilityLiveRegion={draftStatus.includes("belum tersimpan") ? "polite" : "none"}
+          style={{ textAlign: "center", paddingVertical: 4 }}
+        >
           {draftStatus || " "}
         </Text>
       )}
@@ -206,8 +207,23 @@ function DiagnosisSession({
               <>
                 {!mayCreateCarePlan && permittedDocument === "prescription" &&
                   (carePlanTasks.length > 0 || pendingCarePlan) && serverTasks.length === 0 && (
-                    <Text>Draf rencana perawatan lama tidak akan dikirim. Hanya psikolog yang dapat membuat rencana perawatan.</Text>
+                    <Text className="text-justify">Draf rencana perawatan lama tidak akan dikirim. Hanya psikolog yang dapat membuat rencana perawatan.</Text>
                   )}
+                {mayCreateCarePlan && carePlanQuery.data && !carePlanQuery.isError &&
+                  carePlanQuery.data.consultationId === routeConsultationId && routeConsultationId &&
+                  (pendingCarePlan || (carePlanTasks.length > 0 &&
+                    !matchesCarePlan(carePlanQuery.data, routeConsultationId, carePlanTasks, carePlanValidUntil))) && (
+                  <>
+                    <Text>Rencana di perangkat berbeda dari rencana tersimpan.</Text>
+                    <Text>Draf ({displayDeadline(carePlanValidUntil)})</Text>
+                    {carePlanTasks.map(task => <Text key={task.id}>{task.title} · {task.frequency}</Text>)}
+                    {pendingCarePlan && <Text>Ada perubahan yang belum disimpan di editor.</Text>}
+                    <Button title="Gunakan rencana tersimpan" disabled={isSubmittingResult || isSavingDraft}
+                      onPress={() => Alert.alert("Ganti draf perawatan?", "Tugas dan tanggal di perangkat akan diganti dengan rencana tersimpan.", [
+                        {text: "Batal", style: "cancel"}, {text: "Ganti draf", onPress: useStoredPlan},
+                      ])} />
+                  </>
+                )}
                 <ClinicalAlerts
                   alerts={sessionAlerts.filter(item => item.status === "OPEN")}
                   refresh={alertQuery.refetch}
@@ -220,6 +236,7 @@ function DiagnosisSession({
             hasCarePlan={(canEditCarePlan ? carePlanTasks : serverTasks).length > 0}
             carePlanTasks={canEditCarePlan ? carePlanTasks : serverTasks}
             carePlanValidUntil={canEditCarePlan ? displayDeadline(carePlanValidUntil) : serverValidUntil}
+            noteFinal={noteFinal}
             isReadOnly={isResultSubmitted}
             isCarePlanReadOnly={!canEditCarePlan}
             carePlanLoading={carePlanQuery.isPending}
@@ -307,20 +324,6 @@ function DiagnosisSession({
           />
         )}
 
-        {visibleView === "follow-up" && (
-          <FollowUpRecommendationsView
-            onBack={() =>
-              safeNavigateBack(router, ROUTES.PRACTITIONER.WAR_ROOM)
-            }
-            onSelectFollowUp={(id) => {
-              haptics.light();
-              router.push({
-                pathname: ROUTES.PRACTITIONER.WAR_ROOM,
-                params: { view: "my-cases", selectedId: id },
-              } as never);
-            }}
-          />
-        )}
       </Box>
     </SafeAreaView>
   );

@@ -7,6 +7,8 @@ import { MatchingOfferItem } from "./NewCaseListView";
 
 interface CaseSummaryViewProps {
   caseData?: MatchingOfferItem;
+  onRetryBrief?: () => void;
+  claimBlocked?: boolean;
   isClaiming?: boolean;
   onBack?: () => void;
   onAcceptCase?: () => void;
@@ -14,17 +16,17 @@ interface CaseSummaryViewProps {
 
 export function CaseSummaryView({
   caseData,
+  claimBlocked = false,
   isClaiming = false,
+  onRetryBrief,
   onBack,
   onAcceptCase,
 }: CaseSummaryViewProps) {
-  const remaining = caseData?.remainingTime || "-";
-  const urgency = caseData?.urgency || "Terjadwal";
+  const remaining = caseData?.remainingTime;
+  const urgency = caseData?.urgency || "Urgensi belum tersedia";
   const waitingMinutes = caseData?.waitingMinutes;
-  const chiefComplaint = caseData?.chiefComplaint || "Konsultasi Klinis";
-  const functional = caseData?.functionalImpact || "Belum ada detail dampak fungsional tambahan.";
-  const requiredCompetency = caseData?.requiredCompetency || "Praktisi kesehatan mental berizin";
-  const serviceFormat = caseData?.serviceFormat || "Chat Konsultasi Real-Time";
+  const chiefComplaint = caseData?.chiefComplaint;
+  const { requiredCompetency, serviceFormat } = caseData ?? {};
 
   return (
     <ScrollView
@@ -34,90 +36,110 @@ export function CaseSummaryView({
       testID="case-summary-scroll"
     >
       {/* Top Header */}
-      <View className="flex-row items-center justify-between -ml-3">
+      <View className="flex-row flex-wrap items-center justify-between -ml-3">
         <View className="flex-row items-center gap-1">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Kembali ke daftar kasus"
             testID="btn-back-to-offers"
             onPress={() => { haptics.light(); onBack?.(); }}
-            className="w-11 h-11 items-center justify-center rounded-full active:bg-stone-200/50"
+            className="w-12 h-12 items-center justify-center rounded-full active:bg-stone-200/50"
           >
             <AppIcon icon={ChevronLeft} size={24} tone="foreground" />
           </Pressable>
           <Text className="text-[17px] font-bold text-[#222222]">Ringkasan kasus</Text>
         </View>
-        <View className="border-2 border-[#222222] rounded-xl px-2.5 py-0.5 -mr-3">
-          <Text className="text-sm font-bold text-[#222222]">Sisa {remaining}</Text>
-        </View>
-      </View>
-
-      {/* Urgency & Waiting Pill */}
-      <View className="flex-row items-center gap-2">
-        <View className="border-[1.5px] border-[#222222] rounded-xl px-2.5 py-0.5">
-          <Text className="text-sm font-bold text-[#222222]">{urgency}</Text>
-        </View>
-        {waitingMinutes !== undefined ? (
-          <Text className="text-sm text-[#555555]">Menunggu {waitingMinutes} menit</Text>
-        ) : null}
-      </View>
-
-      {/* Section: Keluhan Utama */}
-      <View className="gap-2">
-        <Text className="text-sm font-bold tracking-wider text-[#555555]">KELUHAN UTAMA</Text>
-        <View className="flex-row gap-2 flex-wrap">
-          <View className="border-[1.5px] border-[#333333] rounded-xl px-3 py-1 bg-white">
-            <Text className="text-sm text-[#222222]">{chiefComplaint}</Text>
+        {remaining && remaining !== "—" && (
+          <View className="border border-border rounded-xl px-2.5 py-0.5">
+            <Text className="text-sm font-bold text-[#222222]">Sisa {remaining}</Text>
           </View>
-        </View>
+        )}
       </View>
 
-      {/* Details Box */}
-      <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
-        <View className="gap-1 p-3.5">
-          <Text className="text-sm text-[#555555]">Dampak fungsional</Text>
-          <Text className="text-[15px] text-[#222222]">{functional}</Text>
-        </View>
-        <View className="border-t border-dashed border-[#999999] gap-1 p-3.5">
-          <Text className="text-sm text-[#555555]">Kompetensi dibutuhkan</Text>
-          <Text className="text-[15px] text-[#222222]">{requiredCompetency}</Text>
-        </View>
-        <View className="border-t border-dashed border-[#999999] gap-1 p-3.5">
-          <Text className="text-sm text-[#555555]">Format layanan</Text>
-          <Text className="text-[15px] text-[#222222]">{serviceFormat}</Text>
-        </View>
-      </View>
-
-      {/* Privacy Notice */}
-      <View className="flex-row items-start gap-2.5 border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-stone-50/60">
-        <AppIcon icon={Lock} size={18} tone="foreground" />
-        <Text className="flex-1 text-sm leading-relaxed text-[#333333]">
-          Identitas dan jawaban lengkap pasien baru terlihat setelah kamu menerima kasus.
+      {!caseData?.id ? (
+        <Text accessibilityLiveRegion="polite" className="text-base text-foreground">
+          Kasus tidak tersedia. Kembali ke daftar untuk melihat penawaran terbaru.
         </Text>
-      </View>
+      ) : (
+        <>
+          {/* Urgency & Waiting Pill */}
+          <View className="flex-row flex-wrap items-center gap-2">
+            <View className="border border-border rounded-xl px-2.5 py-0.5">
+              <Text className="text-sm font-bold text-[#222222]">{urgency}</Text>
+            </View>
+            {waitingMinutes !== undefined ? (
+              <Text className="text-sm text-[#555555]">Menunggu {waitingMinutes} menit</Text>
+            ) : null}
+          </View>
 
+          {onRetryBrief && (
+            <View className="gap-1">
+              <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
+                Detail kasus belum bisa diperbarui.
+              </Text>
+              <Pressable accessibilityRole="button" onPress={onRetryBrief}
+                className="min-h-[48px] justify-center">
+                <Text className="text-base font-semibold text-primary">Muat ulang detail</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {chiefComplaint && (
+            <View className="gap-2">
+              <Text className="text-sm font-bold tracking-wider text-[#555555]">KELUHAN UTAMA</Text>
+              <Text className="text-base text-[#222222]">{chiefComplaint}</Text>
+            </View>
+          )}
+
+          {[
+            { title: "Ringkasan awal", value: caseData.summary },
+            { title: "Kompetensi dibutuhkan", value: requiredCompetency },
+            { title: "Format layanan", value: serviceFormat },
+          ].map(({ title, value }) => value ? (
+            <View key={title} className="gap-1">
+              <Text className="text-sm text-muted-foreground">{title}</Text>
+              <Text className="text-base text-foreground">{value}</Text>
+            </View>
+          ) : null)}
+          {!caseData.summary && !chiefComplaint && !onRetryBrief && (
+            <Text className="text-sm text-muted-foreground">Ringkasan belum tersedia.</Text>
+          )}
+
+          {/* Privacy Notice */}
+          <View className="flex-row items-start gap-2.5 rounded-xl p-3.5 bg-stone-50/60">
+            <AppIcon icon={Lock} size={18} tone="foreground" />
+            <Text className="flex-1 text-sm leading-relaxed text-[#333333]">
+              Identitas pasien disembunyikan hingga Anda menerima kasus.
+            </Text>
+          </View>
+
+        </>
+      )}
       {/* Action Buttons */}
       <View className="mt-auto gap-1">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Terima Kasus"
-          testID="btn-accept-case"
-          disabled={isClaiming}
-          onPress={() => { haptics.success(); onAcceptCase?.(); }}
-          className={`h-[52px] border-[1.5px] border-[#222222] rounded-[10px] items-center justify-center active:opacity-90 ${
-            isClaiming ? "bg-[#555555] opacity-70" : "bg-[#222222]"
-          }`}
-        >
-          <Text className="text-[16px] font-semibold text-white">
-            {isClaiming ? "Memproses..." : "Terima Kasus"}
-          </Text>
-        </Pressable>
+        {caseData?.id && onAcceptCase ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={claimBlocked ? "Klaim belum tersedia" : "Terima Kasus"}
+            testID="btn-accept-case"
+            disabled={isClaiming || claimBlocked}
+            accessibilityState={{ disabled: isClaiming || claimBlocked, busy: isClaiming }}
+            onPress={onAcceptCase}
+            className={`min-h-[52px] px-4 py-3 rounded-xl items-center justify-center active:opacity-90 ${
+              isClaiming || claimBlocked ? "bg-[#555555] opacity-70" : "bg-primary"
+            }`}
+          >
+            <Text className="text-[16px] font-semibold text-white">
+              {isClaiming ? "Memproses..." : claimBlocked ? "Klaim belum tersedia" : "Terima Kasus"}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali ke daftar"
           testID="btn-cancel-summary"
           onPress={() => { haptics.light(); onBack?.(); }}
-          className="min-h-[44px] items-center justify-center active:opacity-70"
+          className="min-h-[48px] items-center justify-center active:opacity-70"
         >
           <Text className="text-[15px] font-semibold text-[#222222]">Kembali ke daftar</Text>
         </Pressable>

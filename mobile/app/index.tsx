@@ -1,5 +1,6 @@
+import { EnglishLegalLinks } from "@/features/auth/registration/EnglishLegalLinks";
 import React from "react";
-import { View, Image, ActivityIndicator, Linking } from "react-native";
+import { View, Image, ActivityIndicator, Alert, Linking } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { Text, Heading, VStack, HStack, Box, Button, ButtonText, ScrollView, Pressable } from "@/components/ui";
 import { useAuth, getHomeRouteForRole } from "@/hooks/useAuth";
@@ -8,7 +9,7 @@ import { colors } from "@/theme/colors";
 import { WEB_BASE_URL } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, ShieldCheck, HeartHandshake } from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
 
 export default function IndexGatewayScreen() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function IndexGatewayScreen() {
 
   const openUrl = (url: string) => {
     haptics.light();
-    Linking.openURL(url).catch(() => {});
+    Linking.openURL(url).catch(() => Alert.alert("Tautan gagal dibuka", "Coba lagi."));
   };
 
   if (status === "loading") {
@@ -34,12 +35,12 @@ export default function IndexGatewayScreen() {
               resizeMode="contain"
             />
           </Box>
-          <VStack space="sm" className="items-center">
+          <VStack space="sm" className="items-center justify-center flex-wrap">
             <Heading size="2xl" bold className="text-foreground tracking-tight">
               SeraPhany
             </Heading>
             <Text size="sm" className="text-muted-foreground text-center">
-              Ruang aman untuk bercerita
+              Ruang untuk bercerita
             </Text>
           </VStack>
           <Box className="mt-4 flex-row items-center gap-2">
@@ -86,56 +87,25 @@ export default function IndexGatewayScreen() {
             </Heading>
           </HStack>
 
-          {/* MS1 Hero Illustration Card */}
-          <Box className="w-full rounded-2xl border border-[#DDD7CF] bg-white p-5 mb-6 items-center justify-center">
-            <Box className="w-20 h-20 rounded-2xl bg-[#4A3B6B]/10 items-center justify-center mb-3">
-              <Image
-                source={require("../assets/icon.png")}
-                style={{ width: 56, height: 56 }}
-                resizeMode="contain"
-              />
-            </Box>
-            <HStack space="sm" className="items-center justify-center flex-wrap gap-2">
-              <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">
-                <ShieldCheck size={14} color="#4A3B6B" />
-                <Text size="sm" className="text-[#262130] font-medium">
-                  Privat & Aman
-                </Text>
-              </Box>
-              <Box className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5E0D8] flex-row items-center gap-1.5">
-                <HeartHandshake size={14} color="#4A3B6B" />
-                <Text size="sm" className="text-[#262130] font-medium">
-                  Psikolog Berizin
-                </Text>
-              </Box>
-            </HStack>
-          </Box>
-
           {/* MS1 Value Proposition */}
           <VStack space="sm" className="mb-6">
             <Heading size="2xl" bold className="text-[#262130] tracking-tight leading-tight">
-              Ruang aman untuk bercerita
+              Ruang untuk bercerita
             </Heading>
-            <Text size="md" className="text-[#555060] leading-relaxed">
-              Kenali kondisimu, temukan psikolog atau psikiater yang sesuai, dan mulai sesi konsultasi dengan tenang.
-            </Text>
           </VStack>
 
           {/* MS1 Primary & Secondary CTAs */}
           <VStack space="sm" className="gap-3">
             <Button
               size="lg"
-              className="w-full h-[52px] bg-[#4A3B6B] rounded-xl flex-row items-center justify-center"
+              className="w-full min-h-[52px] h-auto py-3 bg-[#4A3B6B] rounded-xl flex-row items-center justify-center"
               onPress={() => {
                 haptics.medium();
-                router.push({
-                  pathname: ROUTES.AUTH.LOGIN,
-                  params: { redirect: ROUTES.PATIENT.SELF_SCREENING },
-                } as any);
+                router.push({ pathname: ROUTES.AUTH.LOGIN, params: { redirect: "consultation" } });
               }}
             >
-              <ButtonText className="text-white font-bold text-base mr-2">
-                Cari Tahu Kondisimu
+              <ButtonText className="text-white font-bold text-base mr-2 shrink text-center">
+                Masuk untuk konsultasi
               </ButtonText>
               <ArrowRight size={18} color="#FFFFFF" />
             </Button>
@@ -143,25 +113,28 @@ export default function IndexGatewayScreen() {
             <Button
               variant="outline"
               size="lg"
-              className="w-full h-[52px] border-[1.5px] border-[#DDD7CF] bg-white rounded-xl items-center justify-center"
+              className="w-full min-h-[52px] h-auto py-3 border-[1.5px] border-[#DDD7CF] bg-white rounded-xl items-center justify-center"
               onPress={() => {
                 haptics.light();
-                router.push(ROUTES.AUTH.LOGIN as any);
+                router.push({
+                  pathname: ROUTES.AUTH.LOGIN,
+                  params: { redirect: ROUTES.PATIENT.SELF_SCREENING },
+                });
               }}
             >
               <ButtonText className="text-[#262130] font-semibold text-base">
-                Masuk dengan Akun
+                Masuk untuk tes mandiri
               </ButtonText>
             </Button>
 
-            <HStack space="sm" className="items-center justify-center pt-2">
+            <HStack space="sm" className="items-center justify-center flex-wrap pt-2">
               <Text size="sm" className="text-[#555060]">
                 Belum punya akun?
               </Text>
               <Pressable
                 onPress={() => {
                   haptics.light();
-                  router.push(ROUTES.AUTH.REGISTER as any);
+                  router.push(ROUTES.AUTH.REGISTER);
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -170,6 +143,10 @@ export default function IndexGatewayScreen() {
                 </Text>
               </Pressable>
             </HStack>
+            <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.AUTH.LOGIN)}
+              className="min-h-[48px] items-center justify-center">
+              <Text size="sm" bold className="text-primary">Masuk sebagai praktisi</Text>
+            </Pressable>
           </VStack>
         </Box>
 
@@ -178,7 +155,7 @@ export default function IndexGatewayScreen() {
           space="sm"
           className="w-full max-w-[440px] self-center items-center border-t border-dashed border-[#D6CFC7] pt-4 mt-8"
         >
-          <HStack space="sm" className="items-center">
+          <HStack space="sm" className="items-center justify-center flex-wrap">
             <Text
               size="sm"
               onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}
@@ -195,24 +172,7 @@ export default function IndexGatewayScreen() {
               Kebijakan Privasi
             </Text>
           </HStack>
-          <HStack space="sm" className="items-center">
-            <Text size="sm" className="text-[#75618E]">English:</Text>
-            <Text
-              size="sm"
-              onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-              className="text-[#555060] underline"
-            >
-              Terms of Service
-            </Text>
-            <Text size="sm" className="text-[#75618E]">•</Text>
-            <Text
-              size="sm"
-              onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-              className="text-[#555060] underline"
-            >
-              Privacy Policy
-            </Text>
-          </HStack>
+          <EnglishLegalLinks openUrl={openUrl} />
         </VStack>
       </ScrollView>
     </SafeAreaView>

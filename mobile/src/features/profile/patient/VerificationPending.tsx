@@ -32,7 +32,7 @@ export function VerificationPending({ router }: Pick<ReturnType<typeof usePatien
               Verifikasi sedang ditinjau
             </Heading>
             <Text size="sm" className="text-[#75618E] text-center leading-relaxed">
-              Dokumenmu sudah kami terima.
+              Dokumen Anda sudah kami terima.
             </Text>
           </VStack>
 
@@ -73,7 +73,7 @@ export function VerificationPending({ router }: Pick<ReturnType<typeof usePatien
           </Box>
 
           <Text size="sm" className="text-[#75618E] text-center leading-relaxed px-4">
-            Kamu bisa memeriksa hasil verifikasi di halaman akun.
+            Anda bisa memeriksa hasil verifikasi di halaman akun.
           </Text>
 
           <Button

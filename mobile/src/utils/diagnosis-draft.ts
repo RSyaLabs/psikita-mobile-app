@@ -4,7 +4,7 @@ import { readDecision, type FollowUpDraft } from "@/features/session-results/fol
 
 export type DraftPrescriptionOption = "none" | "referral" | "prescription";
 
-export interface DraftCarePlanTask {
+interface DraftCarePlanTask {
   id: string;
   title: string;
   frequency: string;
@@ -12,20 +12,20 @@ export interface DraftCarePlanTask {
 
 export type DiagnosisCoding = { system: "ICD10" | "DSM5"; code: string };
 
-export interface PendingClinicalDecisionDraft {
+interface PendingClinicalDecisionDraft {
   coding?: DiagnosisCoding;
   diagnosis: string;
   prescriptionOption: DraftPrescriptionOption;
 }
 
-export interface PendingCarePlanDraft {
+interface PendingCarePlanDraft {
   tasks: DraftCarePlanTask[];
   validUntil: string;
   pendingTitle: string;
   pendingFrequency: string;
 }
 
-export interface DiagnosisDraft {
+interface DiagnosisDraft {
   coding?: DiagnosisCoding;
   subjective?: string;
   objective?: string;

@@ -12,7 +12,7 @@ const qrCore = require("qrcode/lib/core/qrcode") as {
   };
 };
 
-export interface QrSvgMatrix {
+interface QrSvgMatrix {
   moduleCount: number;
   viewBoxSize: number;
   pathData: string;

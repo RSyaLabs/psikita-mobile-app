@@ -11,8 +11,6 @@ import {
   HStack,
   Pressable,
   ScrollView,
-  Badge,
-  BadgeText,
   Toast,
   ToastTitle,
   ToastDescription,
@@ -101,7 +99,7 @@ export default function PractitionerRegisterScreen() {
                   <Toast nativeID={id} action="info">
                     <ToastTitle>Panduan Registrasi Mitra</ToastTitle>
                     <ToastDescription>
-                      Lengkapi verifikasi e-KTP dan data STR/SIP Kemenkes.
+                      Lengkapi verifikasi e-KTP dan data izin praktik sesuai profesi Anda.
                     </ToastDescription>
                   </Toast>
                 ),
@@ -109,7 +107,7 @@ export default function PractitionerRegisterScreen() {
             }}
             accessibilityRole="button"
             accessibilityLabel="Bantuan registrasi praktisi"
-            className="w-9 h-9 items-center justify-center rounded-lg active:bg-muted"
+            className="w-12 h-12 items-center justify-center rounded-lg active:bg-muted"
           >
             <HelpCircle size={18} color="#75618E" />
           </Pressable>
@@ -126,26 +124,11 @@ export default function PractitionerRegisterScreen() {
       >
         {/* Sleek Step Progress Indicator */}
         <VStack space="xs" className="mb-5">
-          <HStack space="xs" className="items-center justify-between">
-            <Text
-              size="sm"
-              className="font-bold text-foreground tracking-wide uppercase text-sm"
-            >
-              {step === 1
-                ? "Langkah 1/2 • Identitas & Profesi"
-                : "Langkah 2/2 • Legalitas Kemenkes"}
-            </Text>
-            <Badge
-              variant="outline"
-              className="border-primary/30 bg-primary/5 px-2.5 py-0.5 rounded-full"
-            >
-              <BadgeText className="text-sm font-bold text-primary">
-                {practitionerType === "PSYCHOLOGIST"
-                  ? "Psikolog Klinis"
-                  : "Dokter Psikiater"}
-              </BadgeText>
-            </Badge>
-          </HStack>
+          <Text size="sm" className="font-semibold text-primary">
+            {step === 1
+              ? "1 dari 2  ·  Identitas dan profesi"
+              : "2 dari 2  ·  Legalitas Kemenkes"}
+          </Text>
 
           {/* Minimal 2-segment progress line */}
           <HStack space="xs" className="items-center mt-1">

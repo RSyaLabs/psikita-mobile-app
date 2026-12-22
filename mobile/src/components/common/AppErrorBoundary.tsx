@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { ScrollView, View, Text, Pressable, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
 
@@ -33,19 +33,20 @@ export class AppErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={styles.container}>
           <View style={styles.iconCircle}>
             <AlertTriangle size={32} color="#4A3B6B" />
           </View>
-          <Text style={styles.title}>Terjadi Kendala Teknis</Text>
+          <Text style={styles.title}>Tampilan gagal dimuat</Text>
           <Text style={styles.description}>
-            Tenang, data konsultasi Anda aman. Silakan muat ulang tampilan untuk
-            melanjutkan sesi.
+            Muat ulang, lalu periksa apakah perubahan terakhir tersimpan.
           </Text>
           <Pressable onPress={this.handleReset} style={styles.button}>
             <RefreshCw size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
             <Text style={styles.buttonText}>Muat Ulang Layar</Text>
           </Pressable>
+          </ScrollView>
         </SafeAreaView>
       );
     }
@@ -56,7 +57,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: "#F8F7EE",
     alignItems: "center",
     justifyContent: "center",
@@ -93,10 +94,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#4A3B6B",
     paddingHorizontal: 24,
-    height: 48,
+    minHeight: 48,
     borderRadius: 16,
   },
   buttonText: {
+    flexShrink: 1,
     color: "#FFFFFF",
     fontWeight: "bold",
     fontSize: 16,

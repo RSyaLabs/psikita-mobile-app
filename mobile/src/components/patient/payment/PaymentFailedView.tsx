@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertCircle } from "lucide-react-native";
+import { AlertCircle, Clock3 } from "lucide-react-native";
 import {
   Box,
   Text,
@@ -10,18 +10,29 @@ import {
   ButtonText,
   ScrollView,
 } from "@/components/ui";
+import { formatRupiah } from "@/utils/format";
 import { haptics } from "@/utils/haptics";
 
-export interface PaymentFailedViewProps {
+interface PaymentFailedViewProps {
+  confirmedFailure?: boolean;
+  amount?: number;
   methodName?: string;
   serverReason?: string;
+  paymentId?: string;
+  onOpenHelp: () => void;
+  onViewSchedule?: () => void;
   onSelectOtherMethod: () => void;
   onCheckStatus: () => void;
 }
 
 export function PaymentFailedView({
-  methodName = "e-wallet / bank",
+  confirmedFailure = false,
+  amount,
+  methodName,
   serverReason,
+  paymentId,
+  onOpenHelp,
+  onViewSchedule,
   onSelectOtherMethod,
   onCheckStatus,
 }: PaymentFailedViewProps) {
@@ -34,33 +45,37 @@ export function PaymentFailedView({
         <VStack space="xl" className="w-full max-w-[640px] md:max-w-[720px] self-center items-center">
           {/* Header Visual */}
           <VStack space="md" className="items-center mt-8 text-center">
-            <Box className="w-[76px] h-[76px] rounded-full border-2 border-destructive items-center justify-center bg-destructive/10">
-              <AlertCircle size={36} color="#DC2626" />
+            <Box className="w-[76px] h-[76px] rounded-full border border-border bg-muted items-center justify-center">
+              {confirmedFailure ? <AlertCircle size={36} color="#DC2626" /> : <Clock3 size={36} color="#4A3B6B" />}
             </Box>
 
             <Heading level={1} size="xl" bold className="text-foreground text-center font-bold text-2xl">
-              Pembayaran tidak berhasil
+              {confirmedFailure ? "Pembayaran tidak berhasil" : "Pembayaran belum terkonfirmasi"}
             </Heading>
 
-            <Text size="sm" className="text-muted-foreground text-center leading-relaxed font-medium max-w-[340px]">
-              Pembayaran dibatalkan atau ditolak oleh {methodName}. Kamu belum dikenai biaya.
-            </Text>
+            {amount != null && Number.isFinite(amount) && amount >= 0 && (
+              <Text bold className="text-foreground text-center">
+                Nominal tagihan: {formatRupiah(amount)}
+              </Text>
+            )}
+            {methodName && (
+              <Text size="sm" className="text-muted-foreground text-center leading-relaxed font-medium max-w-[340px]">
+                Metode pembayaran: {methodName}
+              </Text>
+            )}
           </VStack>
 
-          {/* Reason Box */}
-          <Box className="w-full border border-border bg-card rounded-xl p-4">
-            <Text size="sm" className="text-foreground leading-relaxed font-medium">
-              {serverReason ||
-                "Saldo tidak cukup, pembayaran dibatalkan, atau batas transaksi tercapai."}
+          <VStack space="sm" className="w-full rounded-2xl bg-card border border-border p-4">
+            {!!serverReason && <Text className="text-foreground">{serverReason}</Text>}
+            <Text className="text-justify text-foreground leading-relaxed">
+              Saldo sudah terpotong? Jangan bayar lagi. Cek dulu status pembayaran Anda.
             </Text>
-          </Box>
-
-          {/* Notice Box */}
-          <Box className="w-full border border-dashed border-border rounded-xl p-3.5 bg-card">
-            <Text size="sm" className="text-foreground text-center leading-relaxed">
-              Merasa sudah terpotong? Tekan Cek Status. Jangan membayar ulang dulu.
-            </Text>
-          </Box>
+            {!!paymentId?.trim() && (
+              <Text selectable className="text-foreground">
+                ID pembayaran: {paymentId.trim()}
+              </Text>
+            )}
+          </VStack>
 
           {/* Action Buttons */}
           <VStack space="xs" className="w-full pt-2">
@@ -68,26 +83,37 @@ export function PaymentFailedView({
               size="lg"
               onPress={() => {
                 haptics.medium();
-                onSelectOtherMethod();
+                onCheckStatus();
               }}
               className="w-full h-[52px] bg-primary rounded-xl flex-row items-center justify-center active:opacity-90"
             >
               <ButtonText className="text-primary-foreground font-bold text-sm">
-                Pilih Metode Lain
+                Periksa pembayaran
               </ButtonText>
             </Button>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Buka pusat bantuan untuk menghubungi tim bantuan."
+              onPress={onOpenHelp}
+              className="min-h-[48px] items-center justify-center active:opacity-80"
+            >
+              <Text size="sm" bold className="text-primary text-center underline">
+                Bantuan jika saldo terpotong
+              </Text>
+            </Pressable>
+
+            <Pressable
               onPress={() => {
                 haptics.selection();
-                onCheckStatus();
+                if (onViewSchedule) onViewSchedule();
+                else onSelectOtherMethod();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Cek Status Sekarang"
-              className="min-h-[44px] items-center justify-center active:opacity-80"
+              className="min-h-[48px] items-center justify-center active:opacity-80"
             >
               <Text size="sm" bold className="text-foreground font-semibold">
-                Cek Status Sekarang
+                {onViewSchedule ? "Lihat jadwal" : confirmedFailure ? "Pilih metode lain" : "Lihat tagihan"}
               </Text>
             </Pressable>
           </VStack>

@@ -46,7 +46,7 @@ describe("Tahap 11: Skrining Mandiri & Pelacak Suasana Hati (Screens 64–66)", 
     it("should display main heading and clinical disclaimer subtitle", () => {
       expect(catalogContent).toContain("Tes mandiri");
       expect(catalogContent).toContain(
-        "Cek singkat untuk mengenali dirimu. Hasilnya bukan diagnosis.",
+        "Cek singkat untuk mengenali diri Anda. Hasilnya bukan diagnosis.",
       );
     });
 

@@ -69,11 +69,12 @@ export default function ReferralScreen() {
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        goBack();
+        if (showCareTeamModal) setShowCareTeamModal(false);
+        else goBack();
         return true;
       });
       return () => sub.remove();
-    }, [goBack]),
+    }, [goBack, showCareTeamModal]),
   );
 
   const {
@@ -135,7 +136,7 @@ export default function ReferralScreen() {
         <HStack space="md" className="items-center">
           <Pressable
             onPress={goBack}
-            className="p-1 -ml-1 active:opacity-70"
+            className="w-12 h-12 items-center justify-center -ml-2 active:opacity-70"
             accessibilityRole="button"
             accessibilityLabel="Kembali"
           >
@@ -248,7 +249,7 @@ export default function ReferralScreen() {
                   Butuh bantuan menggunakan surat ini?
                 </Text>
                 <Text size="sm" className="text-muted-foreground font-medium">
-                  Care Team SeraPhany siap dampingi proses rujukan ke RS.
+                  Hubungi tim bantuan SeraPhany.
                 </Text>
               </VStack>
             </HStack>

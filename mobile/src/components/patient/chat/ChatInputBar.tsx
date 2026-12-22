@@ -6,7 +6,7 @@ import { haptics } from "@/utils/haptics";
 
 import { chatDraftStore } from "@/features/consultation/chatDrafts";
 
-export interface ChatInputBarProps {
+interface ChatInputBarProps {
   placeholder?: string;
   disabled?: boolean;
   draftKey?: string;

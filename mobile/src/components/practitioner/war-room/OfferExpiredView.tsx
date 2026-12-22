@@ -21,19 +21,19 @@ export function OfferExpiredView({
       <View className="items-center gap-2.5 mt-14 text-center">
         <View
           aria-hidden={true}
-          className="w-[72px] h-[72px] border-[2.5px] border-dashed border-[#222222] rounded-full items-center justify-center bg-white"
+          className="w-[72px] h-[72px]  rounded-full items-center justify-center bg-white"
         >
           <Text className="text-sm font-bold text-[#222222]">00:00</Text>
         </View>
         <Text className="text-[26px] font-bold text-[#222222] mt-1.5">Waktu penawaran habis</Text>
         <Text className="text-[15px] leading-relaxed text-[#555555] text-center">
-          Kasus ini diteruskan ke praktisi lain. Kamu tidak perlu melakukan apa pun.
+          Tawaran ini sudah berakhir. Anda dapat melihat tawaran lain.
         </Text>
       </View>
 
-      <View className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-stone-50/60 mt-4">
+      <View className="rounded-xl p-3.5 bg-stone-50/60 mt-4">
         <Text className="text-sm leading-relaxed text-[#333333]">
-          Kasus lain bisa datang kapan saja selama status kamu siap menerima kasus.
+          Tetap aktifkan status siap menerima kasus untuk mendapatkan tawaran baru.
         </Text>
       </View>
 
@@ -43,7 +43,7 @@ export function OfferExpiredView({
           accessibilityLabel="Lihat Kasus Lain"
           testID="btn-expired-view-other-offers"
           onPress={() => { haptics.medium(); onViewOtherOffers?.(); }}
-          className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-primary items-center justify-center active:opacity-90"
         >
           <Text className="text-[16px] font-semibold text-white">Lihat Kasus Lain</Text>
         </Pressable>
@@ -52,7 +52,7 @@ export function OfferExpiredView({
           accessibilityLabel="Ke Beranda"
           testID="btn-expired-back-dashboard"
           onPress={() => { haptics.light(); onBackToDashboard?.(); }}
-          className="min-h-[44px] items-center justify-center active:opacity-70"
+          className="min-h-[48px] items-center justify-center active:opacity-70"
         >
           <Text className="text-[15px] font-semibold text-[#222222]">Ke Beranda</Text>
         </Pressable>

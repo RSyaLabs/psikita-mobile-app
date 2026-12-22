@@ -10,7 +10,7 @@ jest.mock("@/api/auth.service", () => ({
 it("rejects external links, keeps input on failure and confirms only after retry", async () => {
   const onSuccess = jest.fn();
   const view = render(<ActivateInApp onSuccess={onSuccess} />);
-  fireEvent.press(view.getByText("Aktivasi lewat aplikasi"));
+  fireEvent.press(view.getByText("Gunakan tautan aktivasi"));
   const input = view.getByLabelText("Tautan aktivasi");
   const submit = () => fireEvent.press(view.getByText("Aktifkan akun"));
   fireEvent.changeText(input, "https://example.org/");

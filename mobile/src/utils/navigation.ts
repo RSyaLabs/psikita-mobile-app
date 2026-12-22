@@ -3,7 +3,7 @@ import * as ReactNavigation from "@react-navigation/native";
 import { Router } from "expo-router";
 import { haptics } from "./haptics";
 
-export type StackRouteEntry = { name?: string };
+type StackRouteEntry = { name?: string };
 
 const UNSAFE_PAYMENT_ROUTE_PATTERN = /checkout|payment|matching|triage/i;
 

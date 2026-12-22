@@ -6,8 +6,6 @@ import {
   Card,
   HStack,
   Heading,
-  Input,
-  InputField,
   Pressable,
   ScrollView,
   Text,
@@ -15,7 +13,7 @@ import {
 } from "@/components/ui";
 import { ArrowLeft, WifiOff } from "lucide-react-native";
 
-export interface SessionDisconnectedViewProps {
+interface SessionDisconnectedViewProps {
   patientName?: string;
   remainingTime?: string;
   onReconnect: () => void;
@@ -38,7 +36,7 @@ export function SessionDisconnectedView({
           accessibilityRole="button"
           accessibilityLabel="Kembali"
           onPress={onBack}
-          className="w-11 h-11 items-center justify-center -ml-2"
+          className="w-12 h-12 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
@@ -58,7 +56,7 @@ export function SessionDisconnectedView({
         showsVerticalScrollIndicator={false}
       >
         {/* Disconnection Alert */}
-        <Card className="border-2 border-foreground rounded-2xl p-4 bg-card gap-2">
+        <Card className="border border-border rounded-2xl p-4 bg-card gap-2">
           <HStack className="items-center gap-2">
             <WifiOff size={20} color="#262130" />
             <Heading size="sm" bold className="text-foreground">
@@ -66,43 +64,20 @@ export function SessionDisconnectedView({
             </Heading>
           </HStack>
           <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Kami menyambungkan ulang otomatis. Pesan yang sudah terkirim tidak hilang.
+            Periksa koneksi internet Anda, lalu sambungkan kembali untuk melanjutkan percakapan.
           </Text>
         </Card>
 
-        {/* Previous Message Bubbles */}
-        <Box className="self-end max-w-[80%] p-3.5 rounded-2xl border border-border bg-muted rounded-br-sm">
-          <Text size="sm" className="text-foreground leading-relaxed">
-            Halo, boleh ceritakan apa yang mengganggumu?
-          </Text>
-        </Box>
-
-        <Box className="self-start max-w-[80%] p-3.5 rounded-2xl border border-border bg-card rounded-bl-sm">
-          <Text size="sm" className="text-foreground leading-relaxed">
-            Akhir-akhir ini saya susah tidur karena cemas.
-          </Text>
-        </Box>
       </ScrollView>
 
-      {/* Disabled Input Row */}
+      {/* Recovery actions */}
       <VStack className="p-4 border-t border-border bg-card gap-3">
-        <HStack className="items-center gap-2 opacity-60">
-          <Input className="flex-1 h-[52px] rounded-full border border-border bg-muted/60 px-4">
-            <InputField
-              editable={false}
-              placeholder="Tulis pesan..."
-              className="text-foreground text-sm"
-            />
-          </Input>
-          <Box className="w-12 h-12 rounded-full bg-muted-foreground/40 items-center justify-center" />
-        </HStack>
-
         <Button
-          className="h-[52px] bg-foreground rounded-xl"
+          className="h-[52px] bg-primary rounded-xl"
           onPress={onReconnect}
         >
-          <ButtonText className="text-background font-semibold">
-            Coba Sambungkan Sekarang
+          <ButtonText className="text-primary-foreground font-semibold">
+            Sambungkan kembali
           </ButtonText>
         </Button>
 

@@ -14,22 +14,26 @@ export interface DocumentScope {
 
 const text = z.string().trim().min(1);
 const choice = z.object({ id: text, name: text });
-export type Choice = z.infer<typeof choice>;
 const item = z.object({
   medicationId: medicationIdSchema, dosage: text, frequency: text, duration: text,
   refill: z.number().int().nonnegative(), instructions: text.optional(), indication: text.optional(),
 });
 const referral = z.object({
-  destinationInstitutionId: text, reasonId: text, reasonName: text,
-  reasonDescription: text.optional(), priority: z.boolean(),
+  destinationInstitutionId: text, reasonId: text, priority: z.boolean(),
 });
 export type Submission =
   | { kind: "prescription"; items: z.infer<typeof item>[] }
   | { kind: "referral"; referral: z.infer<typeof referral> };
 
-const catalogEntry = choice.extend({
-  referralReasons: choice.array().refine(rows => new Set(rows.map(row => row.id)).size === rows.length).optional(),
-});
+const reasonEntry = choice.extend({ description: z.string().nullish() });
+const reasonCatalog = reasonEntry.array().refine(rows => new Set(rows.map(row => row.id)).size === rows.length);
+
+export function getReferralReasons(signal: AbortSignal) {
+  return apiRequest<z.infer<typeof reasonCatalog>>("/referral/reasons", {
+    signal,
+    adapter: value => reasonCatalog.parse(collectionAdapter(row => row)(value)),
+  });
+}
 
 export function searchCatalog(scope: DocumentScope, term: string, signal: AbortSignal) {
   const medicines = scope.kind === "prescription";
@@ -38,7 +42,7 @@ export function searchCatalog(scope: DocumentScope, term: string, signal: AbortS
     : withQueryParams("/referral/nearest-facilities", {
         patientId: text.parse(scope.patientId), city: term.trim() || undefined, limit: 20,
       });
-  return apiRequest<z.infer<typeof catalogEntry>[]>(path, { signal, adapter: collectionAdapter(value => catalogEntry.parse(value)) });
+  return apiRequest<z.infer<typeof choice>[]>(path, { signal, adapter: collectionAdapter(value => choice.parse(value)) });
 }
 
 function documentPath(scope: DocumentScope) {

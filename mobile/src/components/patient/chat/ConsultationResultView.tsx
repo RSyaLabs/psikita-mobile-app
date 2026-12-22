@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface ConsultationResultViewProps {
+interface ConsultationResultViewProps {
   dateLabel?: string;
   practitionerName?: string;
   doctorNotes?: string;
@@ -68,7 +68,7 @@ export function ConsultationResultView({
         {/* Title & Date */}
         <VStack space="xs">
           <Heading className="text-2xl font-bold text-foreground">
-            Ringkasan sesimu
+            Ringkasan sesi Anda
           </Heading>
           <Text className="text-sm font-medium text-muted-foreground">
             {dateLabel} · {practitionerName}
@@ -80,7 +80,7 @@ export function ConsultationResultView({
             <Text className="text-sm font-bold tracking-wider text-muted-foreground uppercase">
               SARAN DARI PRAKTISI
             </Text>
-            <Text className="text-[15px] text-foreground leading-relaxed mt-1">
+            <Text className="text-justify text-[15px] text-foreground leading-relaxed mt-1">
               {doctorNotes}
             </Text>
           </VStack>

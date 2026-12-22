@@ -56,6 +56,39 @@ export interface WaitingRoomStatusDto {
   };
 }
 
+export type ClinicalRouting =
+  | "EMERGENCY_ESCALATION" | "URGENT_PSYCHIATRIC" | "URGENT_PSYCHOLOGICAL"
+  | "PRIORITY_CONSULTATION" | "STANDARD_CONSULTATION" | "MANUAL_CLINICAL_REVIEW";
+
+export interface ClinicalRequirements {
+  practitionerType: "PSYCHOLOGIST" | "PSYCHIATRIST";
+  practitionerDomains?: string[];
+  conditionsTreated?: string[];
+  approaches?: string[];
+  requiresCrisisCapability?: boolean;
+}
+
+export interface MatchingPackageSelectionDto {
+  quoteId: string;
+  productId: string;
+  code: string;
+  version: number;
+  name: string;
+  description: string;
+  pricingPhaseId: string;
+  pricingPhaseVersion: number;
+  practitionerType: ClinicalRequirements["practitionerType"];
+  entitlements: Array<{
+    mediaType: "CHAT" | "VIDEO" | "OTHER";
+    included: boolean;
+    quantity?: number;
+    unit?: "MESSAGE" | "MINUTE" | "SESSION" | "DAY";
+  }>;
+  amount: number;
+  currency: string;
+  selectedAt: string;
+}
+
 export interface MatchingResponseDto {
   id: string;
   patientId: string;
@@ -64,7 +97,10 @@ export interface MatchingResponseDto {
   matchScore?: number;
   createdAt: string;
   triageId: string;
-  requiredLevel: "level_1" | "level_2" | "level_3" | "level_4";
+  clinicalRouting: ClinicalRouting;
+  routingPolicyVersion: string;
+  clinicalRequirements?: ClinicalRequirements;
+  packageSelection?: MatchingPackageSelectionDto | null;
   candidatePractitionerIds: string[];
   assignedPractitionerId?: string | null;
   deadlineAt?: string | null;
@@ -89,7 +125,9 @@ export interface MatchingOfferDto {
   matchingRequestId: string;
   deadlineAt?: string | null;
   onSchedule?: boolean;
-  requiredLevel?: "level_1" | "level_2" | "level_3" | "level_4" | string;
+  clinicalRouting: ClinicalRouting;
+  routingPolicyVersion: string;
+  clinicalRequirements: ClinicalRequirements;
   brief?: MatchingOfferBriefDto;
 }
 
@@ -159,14 +197,6 @@ export interface MessageResponseDto {
   content: string;
   contentType: "TEXT" | "IMAGE" | "DOCUMENT" | "AUDIO" | "UNKNOWN";
   createdAt: string;
-}
-
-export interface RtcConfigurationResponseDto {
-  iceServers: {
-    urls: string | string[];
-    username?: string;
-    credential?: string;
-  }[];
 }
 
 // CLINICAL NOTES & SOAP DTOs

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react-native";
 import { Box, Text, HStack, Badge, BadgeText } from "@/components/ui";
 
-export interface PaymentCountdownTimerProps {
+interface PaymentCountdownTimerProps {
   deadlineText?: string;
   deadlineMs?: number;
   onExpire?: () => void;

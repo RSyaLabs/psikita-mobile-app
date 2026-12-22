@@ -3,7 +3,7 @@ import { isRecord, withQueryParams } from "./response";
 import { parseQuestions, normalizeInstrument, parsePatientAssessment, normalizePsychometricCode } from "./adapters/psychometrics";
 import type { PsychometricInstrumentDto, PsychometricFormDto, ScoreAnswersRequestDto, ScoreResultResponseDto, PatientAssessmentDto } from "@/types/psychometrics";
 
-export type { PsychometricQuestionDto, PsychometricInstrumentDto, PsychometricFormDto, ScoreAnswersRequestDto, ScoreResultResponseDto, PatientAssessmentDto } from "@/types/psychometrics";
+export type { PsychometricQuestionDto, PsychometricInstrumentDto, PsychometricFormDto, PatientAssessmentDto } from "@/types/psychometrics";
 export { normalizePsychometricCode };
 
 export const psychometricsService = {

@@ -57,10 +57,11 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
         "utf-8",
       );
       expect(content).toContain("Sesi berlangsung · sisa");
-      expect(content).toContain("Konteks pasien");
+      expect(content).toContain("Detail pasien");
       expect(content).toContain("Minta asesmen");
       expect(content).toContain("Catatan");
-      expect(content).toContain("Sesi dimulai. Percakapan ini privat.");
+      expect(content).toContain("Menunggu sesi dimulai");
+      expect(content).toContain("Pesan belum diperbarui");
       expect(content).toContain("Asesmen dikirim ke pasien · lihat jawaban ›");
       expect(content).toContain("Tulis pesan...");
       expect(content).toContain("Akhiri Sesi");
@@ -73,8 +74,8 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
         path.join(sessionDir, "PatientContextView.tsx"),
         "utf-8",
       );
-      expect(content).toContain("Konteks pasien");
-      expect(content).toContain("Hanya kamu sebagai praktisi penanggung jawab");
+      expect(content).toContain("Detail pasien");
+      expect(content).toContain("Jaga kerahasiaan data pasien. Jangan bagikan di luar aplikasi.");
       expect(content).toContain("RINGKASAN TRIASE");
       expect(content).toContain("Keluhan utama");
       expect(content).toContain("Dampak fungsional");
@@ -115,7 +116,7 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
       expect(content).toContain("JAWABAN");
       expect(content).toContain("Skor total");
       expect(content).toContain("Interpretasi");
-      expect(content).toContain("Skor adalah alat bantu. Penilaian klinis tetap milikmu.");
+      expect(content).toContain("Skor adalah alat bantu. Penilaian klinis tetap milik Anda.");
       expect(content).toContain("Masukkan ke Catatan");
       expect(content).toContain("Kembali ke Sesi");
     });
@@ -142,8 +143,8 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
         "utf-8",
       );
       expect(content).toContain("Koneksi terputus");
-      expect(content).toContain("Kami menyambungkan ulang otomatis. Pesan yang sudah terkirim tidak hilang.");
-      expect(content).toContain("Coba Sambungkan Sekarang");
+      expect(content).toContain("Periksa koneksi internet Anda, lalu sambungkan kembali untuk melanjutkan percakapan.");
+      expect(content).toContain("Sambungkan kembali");
       expect(content).toContain("Butuh bantuan?");
     });
   });
@@ -155,10 +156,10 @@ describe("Tahap 14.2: Ruang Sesi Praktisi, Asesmen & Catatan Sesi (Screens 81–
         "utf-8",
       );
       expect(content).toContain("Akhiri sesi dengan");
-      expect(content).toContain("Setelah sesi diakhiri, kamu perlu mengirim hasil");
+      expect(content).toContain("Setelah sesi diakhiri, Anda perlu mengirim hasil");
       expect(content).toContain("Durasi berjalan");
       expect(content).toContain("Sisa waktu");
-      expect(content).toContain("Pasien belum menerima hasil sampai kamu mengirimnya.");
+      expect(content).toContain("Pasien belum menerima hasil sampai Anda mengirimnya.");
       expect(content).toContain("Akhiri & Isi Hasil");
       expect(content).toContain("Lanjutkan Sesi");
     });

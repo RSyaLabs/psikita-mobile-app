@@ -19,7 +19,7 @@ import type { DiagnosisCoding } from "@/utils/diagnosis-draft";
 
 export type PrescriptionOption = "none" | "referral" | "prescription";
 
-export interface ClinicalDecisionViewProps {
+interface ClinicalDecisionViewProps {
   permittedDocument?: "referral" | "prescription";
   initialDiagnosis?: string;
   initialCoding?: DiagnosisCoding;
@@ -136,7 +136,7 @@ export function ClinicalDecisionView({
         {/* Notice */}
         <Box className="border border-border rounded-xl p-3.5 bg-muted/40">
           <Text size="sm" className="text-foreground leading-relaxed">
-            Isi sesuai kewenangan profesimu. Bagian ini tidak otomatis terlihat oleh pasien.
+            Isi sesuai kewenangan profesi Anda. Bagian ini tidak otomatis terlihat oleh pasien.
           </Text>
         </Box>
 

@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { BackHandler } from "react-native";
 import type { PaymentParams } from "./paymentParams";
+import { extractBillingGatewayChannelCode } from "@/api/payment.service";
 import { resolvePaymentChannelDisplay } from "./instructions";
 import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -26,6 +27,7 @@ export default function PaymentRegularScreen() {
   const params = useLocalSearchParams<{
     consultationId?: string;
     billingOrderId?: string;
+    orderType?: string;
     holdExpiresAt?: string;
     method?: string;
     mode?: string;
@@ -133,21 +135,33 @@ function PaymentSession({
         fullScreen
         onBack={back}
         label="Tagihan belum tersedia atau sudah berubah."
-        retryLabel="Kembali"
-        onRetry={back}
+        retryLabel="Buka daftar sesi"
+        onRetry={exitPaidHistory}
       />
     );
   }
 
-  if (billingOrder.orderType === "FOLLOW_UP" && (activeMode === "failed" || activeMode === "expired")) {
-    const openSchedule = () => router.dismissTo({
-      pathname: ROUTES.PATIENT.HISTORY,
-      params: { step: "upcoming" },
-    });
+  const transaction = paymentResult?.id && (!billingOrder.paymentId || paymentResult.id === billingOrder.paymentId)
+    ? paymentResult
+    : undefined;
+  const paymentStatus = transaction?.status;
+  const confirmedFailure = billingOrder.paymentStatus === "FAILED" || billingOrder.paymentStatus === "CANCELLED" ||
+    (billingOrder.paymentStatus === "PENDING" && (paymentStatus === "FAILED" || paymentStatus === "CANCELLED"));
+  const failedMethod = [
+    extractBillingGatewayChannelCode(billingOrder.gatewayChannel),
+    transaction?.paymentType,
+  ].map(code => resolvePaymentChannelDisplay(code).methodLabel)
+    .find(label => label !== "Pembayaran");
+
+  const openSchedule = () => router.dismissTo({
+    pathname: ROUTES.PATIENT.HISTORY,
+    params: { step: "upcoming" },
+  });
+  if (billingOrder.orderType === "FOLLOW_UP" && activeMode === "expired") {
     return (
       <ErrorState
         fullScreen
-        label={activeMode === "expired" ? "Waktu pembayaran habis" : "Pembayaran tidak berhasil"}
+        label="Waktu pembayaran habis"
         description={serverReason || "Periksa jadwal untuk melihat status slot dan pilihan yang tersedia."}
         onBack={openSchedule}
         retryLabel="Lihat jadwal"
@@ -207,7 +221,7 @@ function PaymentSession({
         />
       )}
 
-      {/* Screen 39: Status Pembayaran (Sedang memeriksa pembayaranmu) */}
+      {/* Screen 39: Status Pembayaran (Sedang memeriksa pembayaran Anda) */}
       {(activeMode === "checking" || (activeMode === "invoice" && !canShowInvoice)) && (
         <PaymentStatusChecking
           onBack={() => {
@@ -249,14 +263,13 @@ function PaymentSession({
       {/* Screen 41: Pembayaran Tidak Berhasil */}
       {activeMode === "failed" && (
         <PaymentFailedView
-          methodName={
-            lastInstructionMode === "va"
-              ? "Bank VA"
-              : lastInstructionMode === "qris"
-                ? "QRIS"
-                : "E-wallet"
-          }
+          confirmedFailure={confirmedFailure}
+          amount={transaction?.grossAmount ?? totalAmount}
+          methodName={failedMethod}
           serverReason={serverReason}
+          paymentId={paymentResult?.id || billingOrder.paymentId || undefined}
+          onOpenHelp={() => router.push(ROUTES.PATIENT.HELP)}
+          onViewSchedule={billingOrder.orderType === "FOLLOW_UP" ? openSchedule : undefined}
           onSelectOtherMethod={handleBackToCheckout}
           onCheckStatus={handleCheckStatus}
         />
@@ -265,18 +278,16 @@ function PaymentSession({
       {/* Screen 42: Pembayaran Kedaluwarsa */}
       {activeMode === "expired" && (
         <PaymentExpiredView
-          onBackToCheckout={handleBackToCheckout}
-          onCreateNewPayment={() => {
-            if (consultationId) {
-              router.replace({
-                pathname: ROUTES.PATIENT.CHECKOUT,
-                params: {
-                  consultationId,
-                },
-              } as never);
-            } else {
-              handleBackToCheckout();
+          onBackToCheckout={() => {
+            if (!consultationId) {
+              exitPaidHistory();
+              return;
             }
+            if (billingOrder.orderType === "EXTENSION") {
+              router.replace({ pathname: ROUTES.PATIENT.OVERTIME_MODAL, params: { consultationId } });
+              return;
+            }
+            router.replace({ pathname: ROUTES.PATIENT.CHECKOUT, params: { consultationId } });
           }}
           onCheckStatus={handleCheckStatus}
         />

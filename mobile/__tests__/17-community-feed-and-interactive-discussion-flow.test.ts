@@ -49,9 +49,9 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
       "utf8",
     );
 
-    it("should display main heading and community subtitle", () => {
-      expect(feedContent).toContain("Feed");
-      expect(feedContent).toContain("Cerita dan edukasi komunitas.");
+    it("should display main heading and a dedicated help action", () => {
+      expect(feedContent).toContain("Komunitas");
+      expect(feedContent).toContain("CommunityHelp");
     });
 
     it("should contain + Posting CTA button", () => {
@@ -59,14 +59,14 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
       expect(feedContent).toContain("onCreatePost");
     });
 
-    it("should render filter pills for 'Semua' and 'Postinganmu'", () => {
+    it("should render filter pills for 'Semua' and 'Postingan Anda'", () => {
       expect(feedContent).toContain("Semua");
-      expect(feedContent).toContain("Postinganmu");
+      expect(feedContent).toContain("Postingan Anda");
     });
 
-    it("should render clinical disclaimer dashed notice box", () => {
+    it("should render clinical disclaimer", () => {
       expect(feedContent).toContain(
-        "Isi Feed adalah cerita dan edukasi dari pengguna, bukan nasihat klinis atau pengganti konsultasi.",
+        "Cerita pengguna tidak menggantikan konsultasi.",
       );
     });
 
@@ -84,12 +84,12 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
 
     it("should render back navigation and 'Posting' heading", () => {
       expect(detailContent).toContain("Posting");
-      expect(detailContent).toContain("Kembali ke feed");
+      expect(detailContent).toContain("Kembali ke komunitas");
     });
 
     it("should render self-post actions notice and buttons for author", () => {
       expect(detailContent).toContain(
-        "Tombol di kanan hanya tampil di postinganmu sendiri",
+        "Postingan Anda",
       );
       expect(detailContent).toContain("Ubah");
       expect(detailContent).toContain("Hapus");
@@ -103,7 +103,7 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     it("should include professional referral card leading to clinical consultation", () => {
       expect(detailContent).toContain("Butuh bicara dengan profesional?");
       expect(detailContent).toContain(
-        "Diskusi di sini tidak menggantikan konsultasi. Kamu bisa mulai konsultasi dari sini.",
+        "Diskusi tidak menggantikan konsultasi.",
       );
       expect(detailContent).toContain("Mulai konsultasi ›");
     });
@@ -128,27 +128,26 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     it("should provide radio selector for Pengalaman and Edukasi", () => {
       expect(createContent).toContain("Jenis posting");
       expect(createContent).toContain("Pengalaman");
-      expect(createContent).toContain("Ceritakan yang kamu alami");
       expect(createContent).toContain("Edukasi");
-      expect(createContent).toContain("Bagikan informasi yang bermanfaat");
+      expect(createContent).toContain('accessibilityRole="radio"');
     });
 
     it("should enforce privacy disclaimer against sharing medical or personal data", () => {
       expect(createContent).toContain(
-        "Jangan membagikan data pribadi (nomor telepon, alamat, nama praktisi) atau data medis.",
+        "Jangan bagikan data pribadi atau medis.",
       );
     });
 
     it("should provide emergency notice linking to crisis support", () => {
       expect(createContent).toContain(
-        "Sedang dalam kondisi darurat? Posting tidak dibaca langsung.",
+        "Posting tidak langsung dibaca.",
       );
       expect(createContent).toContain("Lihat bantuan segera");
     });
 
     it("should include fallback error banner when submission fails", () => {
       expect(createContent).toContain(
-        "Posting belum terkirim. Isinya aman, coba lagi.",
+        "Posting belum terkirim. Coba lagi.",
       );
     });
 
@@ -190,14 +189,14 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     });
   });
 
-  describe("6. Screen 61 (FD5 · Postinganmu) Content & Elements", () => {
+  describe("6. Screen 61 (FD5 · Postingan Anda) Content & Elements", () => {
     const myPostsContent = fs.readFileSync(
       path.join(componentsDir, "MyPostsView.tsx"),
       "utf8",
     );
 
-    it("should render 'Postinganmu' heading", () => {
-      expect(myPostsContent).toContain("Postinganmu");
+    it("should render 'Postingan Anda' heading", () => {
+      expect(myPostsContent).toContain("Postingan Anda");
     });
 
     it("should render post cards with Lihat, Ubah, and Hapus actions", () => {
@@ -212,7 +211,7 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     });
 
     it("should display empty state when user has no posts", () => {
-      expect(myPostsContent).toContain("Kamu belum punya posting");
+      expect(myPostsContent).toContain("Anda belum punya posting");
     });
 
     it("should contain bottom '+ Buat Posting' CTA button", () => {
@@ -228,31 +227,31 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
 
     it("should render 'Bantuan segera' title and empathy statement", () => {
       expect(crisisContent).toContain("Bantuan segera");
-      expect(crisisContent).toContain("Kamu tidak sendirian");
+      expect(crisisContent).toContain("Anda tidak sendirian");
       expect(crisisContent).toContain(
-        "Jika kamu atau seseorang sedang dalam bahaya, hubungi bantuan darurat sekarang.",
+        "Jika Anda atau seseorang sedang dalam bahaya, hubungi bantuan darurat sekarang.",
       );
     });
 
     it("should render verified crisis hotlines with phone trigger actions", () => {
       expect(crisisContent).toContain("HUBUNGI SEKARANG");
-      expect(crisisContent).toContain("Layanan Sejiwa (Kemenkes RI)");
+      expect(crisisContent).toContain("Darurat medis");
       expect(crisisContent).toContain("119");
       expect(crisisContent).toContain("Kedaruratan Nasional");
       expect(crisisContent).toContain("112");
-      expect(crisisContent).toContain("Into The Light Indonesia");
+      expect(crisisContent).toContain("pilih ekstensi 8");
       expect(crisisContent).toContain("Telepon ›");
     });
 
-    it("should state verification disclaimer from official team", () => {
-      expect(crisisContent).toContain(
+    it("does not expose internal review instructions", () => {
+      expect(crisisContent).not.toContain(
         "Nomor layanan krisis harus diverifikasi dan diisi tim, bukan dikarang di sini.",
       );
     });
 
-    it("should have 'Mulai konsultasi' and 'Kembali ke Feed' CTAs", () => {
+    it("should have 'Mulai konsultasi' and 'Kembali ke komunitas' CTAs", () => {
       expect(crisisContent).toContain("Mulai konsultasi");
-      expect(crisisContent).toContain("Kembali ke Feed");
+      expect(crisisContent).toContain("Kembali ke komunitas");
     });
   });
 
@@ -263,7 +262,7 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
     );
 
     it("should render Feed heading and empty state copy", () => {
-      expect(emptyContent).toContain("Feed");
+      expect(emptyContent).toContain("Komunitas");
       expect(emptyContent).toContain("Belum ada posting");
       expect(emptyContent).toContain("Jadilah yang pertama membuka percakapan.");
     });
@@ -274,7 +273,7 @@ describe("Tahap 10: Komunitas Feed & Diskusi Interaktif (Screens 57–63)", () =
 
     it("should display error and offline fallback disclaimer with retry action", () => {
       expect(emptyContent).toContain(
-        "Feed sedang tidak tersedia. Coba lagi nanti. Fitur lain tetap bisa dipakai.",
+        "Posting belum dapat dimuat",
       );
       expect(emptyContent).toContain("Coba Lagi");
     });

@@ -5,9 +5,9 @@ import { Text, Card, VStack, HStack, Pressable } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 import type { usePatientAccount } from "./usePatientAccount";
 
-export function AccountSettings({ router }: Pick<ReturnType<typeof usePatientAccount>,
-  "router"
->) {
+export function AccountSettings({ router, patientEmail }: Pick<ReturnType<typeof usePatientAccount>, "patientEmail"> & {
+  router: Pick<ReturnType<typeof usePatientAccount>["router"], "push">;
+}) {
   return (
     <Card className="bg-white rounded-2xl p-4 border border-[#EBE7E0] shadow-xs mb-4">
       <VStack space="xs">
@@ -20,17 +20,23 @@ export function AccountSettings({ router }: Pick<ReturnType<typeof usePatientAcc
         </Text>
 
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ubah profil dan data medis"
+          accessibilityHint={patientEmail}
           onPress={() => {
             haptics.light();
-            router.push(ROUTES.PATIENT.EDIT_PROFILE as any);
+            router.push(ROUTES.PATIENT.EDIT_PROFILE);
           }}
-          className="py-3 flex-row items-center justify-between active:opacity-80"
+          className="min-h-[48px] py-3 flex-row items-center justify-between active:opacity-80"
         >
-          <HStack space="md" className="items-center">
+          <HStack space="md" className="items-center flex-1 pr-2">
             <AppIcon icon={User} size={20} tone="primary" />
-            <Text size="sm" className="font-semibold text-[#262130]">
-              Data diri
-            </Text>
+            <VStack className="flex-1 min-w-0">
+              <Text size="sm" className="font-semibold text-[#262130]">Ubah profil</Text>
+              {!!patientEmail && (
+                <Text size="sm" className="text-muted-foreground mt-0.5">{patientEmail}</Text>
+              )}
+            </VStack>
           </HStack>
           <AppIcon icon={ChevronRight} size={18} tone="muted" />
         </Pressable>

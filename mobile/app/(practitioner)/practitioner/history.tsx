@@ -1,3 +1,5 @@
+import { bankStatus } from "@/features/practitioner/bankStatus";
+import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState, useEffect, useCallback } from "react";
 import { Alert, BackHandler } from "react-native";
@@ -49,7 +51,8 @@ export default function PractitionerHistoryScreen() {
     setActiveView(params.view || "earnings");
   }, [params.view]);
 
-  const { data: bankData } = usePayoutBankAccountQuery({});
+  const bank = usePayoutBankAccountQuery({});
+  const bankData = bank.data;
   const { data: earningsData, isLoading: isEarningsLoading, isError, refetch } =
     useMyEarningsQuery({});
   const { data: taxProfileData } = useMyTaxProfileQuery({});
@@ -71,11 +74,8 @@ export default function PractitionerHistoryScreen() {
     }
   }, [npwp, practitionerProfile?.taxIdentificationNumber]);
 
-  useEffect(() => {
-    if (taxProfileData?.npwpVerified) {
-      setTaxAgreed(true);
-    }
-  }, [taxProfileData?.npwpVerified]);
+  const savedNpwp = React.useRef<string>();
+  const savingTax = React.useRef(false);
 
   const leaveSubviewOrEarnings = useCallback(() => {
     if (activeView === "payout-detail") {
@@ -104,12 +104,8 @@ export default function PractitionerHistoryScreen() {
 
 
 
-  const bankStatusLabel =
-    bankData?.status === "VERIFIED"
-      ? "Terverifikasi ›"
-      : bankData?.status === "PENDING"
-        ? "Menunggu verifikasi ›"
-        : "Belum diatur ›";
+  const bankStatusLabel = bank.isError ? "Gagal dimuat · Coba lagi" :
+    bank.isPending ? "Memeriksa rekening…" : bankStatus(bankData?.status) + " ›";
 
   const taxStatusLabel = taxProfileData?.npwpVerified
     ? "Terverifikasi ›"
@@ -182,7 +178,7 @@ export default function PractitionerHistoryScreen() {
     npwp: string;
     agreed: boolean;
   }) => {
-    if (isTaxSaving) return;
+    if (savingTax.current) return;
 
     if (!data.agreed) {
       haptics.error();
@@ -190,9 +186,16 @@ export default function PractitionerHistoryScreen() {
       return;
     }
 
+    savingTax.current = true;
     setIsTaxSaving(true);
     try {
-      await payoutService.submitTaxProfile({ npwp: data.npwp });
+      if (savedNpwp.current !== data.npwp) {
+        await payoutService.submitTaxProfile({ npwp: data.npwp });
+        savedNpwp.current = data.npwp;
+        setNpwp(data.npwp);
+        setTaxAgreed(false);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.payout.taxProfile() });
+      }
       await payoutService.acceptPayoutAgreement();
       queryClient.invalidateQueries({ queryKey: queryKeys.payout.taxProfile() });
       queryClient.invalidateQueries({ queryKey: queryKeys.payout.all });
@@ -203,11 +206,16 @@ export default function PractitionerHistoryScreen() {
       leaveSubviewOrEarnings();
     } catch (err: unknown) {
       haptics.error();
+      if (savedNpwp.current === data.npwp) {
+        Alert.alert("NPWP tersimpan", "Persetujuan belum terkonfirmasi. Ketuk Simpan lagi untuk mengulang persetujuan.");
+        return;
+      }
       Alert.alert(
         "Gagal Menyimpan Profil Pajak",
         actionErrorMessage(err, "Terjadi kendala saat menyimpan profil pajak."),
       );
     } finally {
+      savingTax.current = false;
       setIsTaxSaving(false);
     }
   };
@@ -238,13 +246,12 @@ export default function PractitionerHistoryScreen() {
             eligibleAmount={
               earningsData ? formatIdr(earningsData.summary.available) : "—"
             }
-            paidAmount={
-              earningsData ? formatIdr(earningsData.summary.paidOut) : "—"
-            }
+            loading={isEarningsLoading}
+            onRetry={isError ? () => void refetch() : undefined}
             bankStatusLabel={bankStatusLabel}
             taxStatusLabel={taxStatusLabel}
             payoutAgreed={taxAgreed}
-            onOpenBankAccount={() => setActiveView("bank-account")}
+            onOpenBankAccount={() => bank.isError ? void bank.refetch() : setActiveView("bank-account")}
             onOpenTaxProfile={() => setActiveView("tax-profile")}
             onOpenPayoutHistory={() => setActiveView("payout-history")}
           />
@@ -294,6 +301,8 @@ export default function PractitionerHistoryScreen() {
         )}
 
         {activeView === "bank-account" && (
+          bank.isError ? <ErrorState fullScreen label="Rekening gagal dimuat" onRetry={() => void bank.refetch()} onBack={leaveSubviewOrEarnings} /> :
+          bank.isPending ? <LoadingState fullScreen label="Memeriksa rekening" onBack={leaveSubviewOrEarnings} /> :
           <BankAccountFormView
             initialBankCode={bankData?.bankCode || ""}
             initialAccountNumber={bankData?.accountNumber || ""}

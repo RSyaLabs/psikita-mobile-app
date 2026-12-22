@@ -54,10 +54,12 @@ export function useRestoreSession({
         if (user.role === "patient" && !persisted.manualRoleOverride) {
           const isPractitioner = await practitionerService.hasPractitionerProfileForToken(activeToken);
           if (!current()) return;
-          if (isPractitioner) {
-            user = { ...user, role: "practitioner" };
-            enqueueStorage(() => persistSession(user));
-          }
+          user = {
+            ...user,
+            role: isPractitioner ? "practitioner" : "patient",
+            hasPractitionerProfile: isPractitioner ?? undefined,
+          };
+          enqueueStorage(() => persistSession(user));
         }
         setState({ status: "authenticated", user });
       } catch {

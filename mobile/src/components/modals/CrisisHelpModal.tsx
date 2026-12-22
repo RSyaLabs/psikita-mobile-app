@@ -59,10 +59,10 @@ export function CrisisHelpModal({
           <ScrollView showsVerticalScrollIndicator={false}>
             <VStack space="md">
               <Heading size="sm" bold className="text-foreground">
-                Kamu tidak harus menghadapi ini sendirian
+                Anda tidak harus menghadapi ini sendirian
               </Heading>
               <Text size="sm" className="text-muted-foreground leading-relaxed">
-                Jika kamu merasa dalam kondisi krisis emosional berat, memiliki pikiran menyakiti diri, atau membutuhkan pertolongan darurat medis, segera hubungi layanan krisis resmi di bawah ini:
+                Jika Anda merasa dalam kondisi krisis emosional berat, memiliki pikiran menyakiti diri, atau membutuhkan pertolongan darurat medis, segera hubungi layanan krisis resmi di bawah ini:
               </Text>
 
               {/* Hotline Card */}

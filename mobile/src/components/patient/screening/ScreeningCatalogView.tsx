@@ -12,7 +12,7 @@ export interface ScreeningHistoryItem {
   date: string;
 }
 
-export interface ScreeningCatalogViewProps {
+interface ScreeningCatalogViewProps {
   instruments?: PsychometricInstrumentDto[];
   history?: ScreeningHistoryItem[];
   onBack: () => void;
@@ -61,7 +61,7 @@ export function ScreeningCatalogView({
         <VStack space="md" className="max-w-[640px] w-full self-center gap-4">
           {/* Subtitle */}
           <Text size="sm" className="text-sm text-muted-foreground leading-relaxed">
-            Cek singkat untuk mengenali dirimu. Hasilnya bukan diagnosis.
+            Cek singkat untuk mengenali diri Anda. Hasilnya bukan diagnosis.
           </Text>
 
           {/* Instruments List */}
@@ -127,8 +127,8 @@ export function ScreeningCatalogView({
             <Box className="border-[1.5px] border-border rounded-xl bg-card overflow-hidden">
               {displayHistory.length === 0 ? (
                 <Box className="p-4">
-                  <Text size="sm" className="text-muted-foreground">
-                    Belum ada riwayat tes mandiri. Mulai salah satu tes di atas untuk melihat hasilmu di sini.
+                  <Text size="sm" className="text-justify text-muted-foreground">
+                    Belum ada riwayat tes mandiri. Mulai salah satu tes di atas untuk melihat hasil Anda di sini.
                   </Text>
                 </Box>
               ) : (

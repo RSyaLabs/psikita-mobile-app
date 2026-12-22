@@ -64,20 +64,15 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
       expect(content).toContain("Keamanan");
       expect(content).toContain("MASUK");
       expect(content).toContain("Ubah kata sandi");
-      expect(content).toContain("Masuk dengan kode OTP");
-      expect(content).toContain("Akun Google");
+      expect(content).toContain("Cara masuk dengan kode email");
+      expect(content).not.toContain("Akun Google");
       expect(content).toContain("PERANGKAT AKTIF");
       expect(content).toContain("Perangkat saat ini");
       expect(content).toContain("Sesi aktif sekarang");
-      expect(content).toContain("Perangkat lain yang masuk");
-      expect(content).toContain("Keluar ›");
-      expect(content).not.toContain("[Perangkat ini]");
-      expect(content).toContain("Keluar dari Semua Perangkat");
-      expect(content).toContain("ZONA SENSITIF");
+      expect(content).toContain("Keluar dari perangkat ini");
+      expect(content).not.toContain("Keluar dari Semua Perangkat");
       expect(content).toContain("Hapus akun");
-      expect(content).toContain(
-        "Menghapus akun membutuhkan konfirmasi di halaman penuh, bukan modal.",
-      );
+      expect(content).toContain("mengonfirmasi sebelum mengajukan penghapusan akun");
     });
   });
 
@@ -138,24 +133,24 @@ describe("20. Tahap 13: Akun & Keamanan Pasien (Screens 70–73) Flow Suite", ()
     it("should contain exact Wireframe AC4 irreversible warning, PDP legal retention, and actions", () => {
       const content = readScreenSource(deleteAccountFile, "utf-8");
       expect(content).toContain("Hapus akun");
-      expect(content).toContain("Hapus akunmu?");
+      expect(content).toContain("Ajukan penghapusan akun?");
       expect(content).toContain(
-        "Tindakan ini tidak bisa dibatalkan. Permintaan penghapusan akun dijadwalkan dalam 30 hari sesuai kebijakan privasi dan hukum yang berlaku.",
+        "Penghapusan akun dijadwalkan setelah permintaan diterima. Tindakan ini berbeda dari keluar akun.",
       );
-      expect(content).toContain("Kamu tidak bisa masuk lagi dengan akun ini.");
-      expect(content).toContain("Profil pribadi, preferensi, dan sesi masuk akan dihapus permanen setelah masa tunggu 30 hari.");
+      expect(content).toContain("Anda akan keluar dari akun ini setelah permintaan diterima.");
+      expect(content).toContain("Setelah akun dihapus, Anda tidak dapat lagi menggunakannya untuk masuk.");
       expect(content).toContain(
         "Riwayat transaksi dan rekam medis klinis disimpan sesuai kewajiban hukum layanan kesehatan.",
       );
       expect(content).not.toContain("bukan di sini");
       expect(content).toContain(
-        "Ada konsultasi atau pembayaran yang berjalan? Selesaikan dulu. Server bisa menolak penghapusan sampai semuanya beres.",
+        "Selesaikan konsultasi dan pembayaran yang masih berjalan sebelum mengajukan penghapusan.",
       );
-      expect(content).toContain("Kata sandi");
-      expect(content).toContain("Konfirmasi dengan kata sandimu");
+      expect(content).not.toContain("secureTextEntry");
+      expect(content).toContain("Ketik HAPUS untuk mengonfirmasi");
       expect(content).toContain("Saya mengerti dan ingin menghapus akun");
       expect(content).toContain("Hapus Akun Saya");
-      expect(content).toContain("Batal, simpan akunku");
+      expect(content).toContain("Batal dan kembali");
     });
   });
 

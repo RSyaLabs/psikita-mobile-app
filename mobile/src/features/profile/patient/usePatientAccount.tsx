@@ -1,8 +1,12 @@
+import { verificationState } from "@/features/onboarding/verificationState";
+import { useExclusiveAction } from "@/features/auth/useExclusiveAction";
 import { actionErrorMessage } from "@/utils/action-error-message";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Animated } from "react-native";
+import { getAuthToken } from "@/api/client";
+import { practitionerService } from "@/api/practitioner.service";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert } from "react-native";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
 import {
@@ -13,35 +17,40 @@ import {
 } from "@/hooks/useApiQueries";
 import { launchDiditVerification } from "@/services/didit-kyc";
 import { useAuth } from "@/hooks/useAuth";
-import { getPendingDisplayName, isKycVerifiedStatus, resolvePatientDisplayName } from "@/utils/profile-name";
+import { getPendingDisplayName, resolvePatientDisplayName } from "@/utils/profile-name";
 
 export function usePatientAccount() {
-const PROFILE_HEADER_MAX_HEIGHT = 240;
-const PROFILE_HEADER_MIN_HEIGHT = 76;
-const PROFILE_HEADER_SCROLL_DISTANCE =
-  PROFILE_HEADER_MAX_HEIGHT - PROFILE_HEADER_MIN_HEIGHT;
   const router = useRouter();
   const params = useLocalSearchParams<{ kyc?: string }>();
 
 
-  const { data: patient } = usePatientProfile();
+  const profile = usePatientProfile();
+  const patient = profile.data;
   const { data: avatarData } = useMyAvatar();
-  const { data: kycStatus, refetch: refetchKyc } = useMyVerificationStatus();
+  const verification = useMyVerificationStatus();
+  const { data: kycStatus, refetch: refetchKyc } = verification;
+  const state = verificationState(verification);
   const startKycMutation = useStartDiditVerification();
   const isKycStarting = startKycMutation.isPending;
-  const isKycVerified = isKycVerifiedStatus(kycStatus?.status);
-  const pending = kycStatus?.status === "PENDING";
-  const kycView = !params.kyc ? undefined
+  const isKycVerified = state === "verified";
+  const pending = state === "pending";
+  const kycView = !params.kyc || state === "unknown" || state === "loading" ? undefined
     : isKycVerified ? "verified"
     : pending ? "reviewing"
     : kycStatus?.status === "DECLINED" && params.kyc !== "start" ? "rejected"
     : params.kyc === "start" ? "start" : undefined;
   const { user, signOut, setAppRole } = useAuth();
   const queryClient = useQueryClient();
-  const canSwitchToPractitioner = Boolean(user?.serverRole === "practitioner" && setAppRole);
+  const ownership = user?.serverRole === "practitioner" ? true : user?.hasPractitionerProfile;
+  const profileProbe = useQuery({
+    queryKey: ["practitionerOwnership", user?.id],
+    enabled: false,
+    queryFn: async () => practitionerService.hasPractitionerProfileForToken(await getAuthToken() ?? ""),
+  });
+  const hasProfile = ownership ?? profileProbe.data;
+  const canSwitchToPractitioner = Boolean(hasProfile && setAppRole);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
-  const scrollY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let mounted = true;
@@ -58,11 +67,12 @@ const PROFILE_HEADER_SCROLL_DISTANCE =
     verifiedFullName: kycStatus?.identity?.fullName,
     savedDisplayName,
     email: user?.email,
-    fallback: "Pasien SeraPhany",
+    fallback: "Akun saya",
   });
-  const patientEmail = user?.email || "Akun terverifikasi";
+  const patientEmail = user?.email || undefined;
 
-  const handleStartRealKyc = async () => {
+  const handleStartRealKyc = useExclusiveAction(async () => {
+    if (state !== "new" && state !== "declined") return;
     haptics.selection();
     try {
       const session = await startKycMutation.mutateAsync();
@@ -91,7 +101,7 @@ const PROFILE_HEADER_SCROLL_DISTANCE =
         actionErrorMessage(err, "Terjadi kesalahan saat memulai sesi verifikasi identitas. Silakan coba lagi.");
       Alert.alert("Gagal Memulai Verifikasi", message);
     }
-  };
+  });
 
   const handleSignOut = async () => {
     haptics.medium();
@@ -110,19 +120,27 @@ const PROFILE_HEADER_SCROLL_DISTANCE =
     router,
     patient,
     avatarData,
-    kycStatus,
+    kycStatus, state,
+    profileLoading: profile.isPending || profile.isFetching,
+    profileError: profile.isError,
+    retryStatus: () => {
+      void refetchKyc();
+      void profile.refetch();
+    },
     isKycStarting,
     isKycVerified,
     pending,
     kycView,
     showPrivacyModal,
     setShowPrivacyModal,
-    scrollY,
     patientName,
     patientEmail,
     handleStartRealKyc,
     handleSignOut,
     canSwitchToPractitioner,
+    profileUnknown: hasProfile == null,
+    checkingProfile: profileProbe.isFetching,
+    recheckProfile: () => void profileProbe.refetch(),
     handleSwitchToPractitioner: () => {
       if (!setAppRole) return;
       haptics.selection();
@@ -130,8 +148,5 @@ const PROFILE_HEADER_SCROLL_DISTANCE =
       setAppRole("practitioner");
       router.replace(ROUTES.PRACTITIONER.DASHBOARD as any);
     },
-    PROFILE_HEADER_MAX_HEIGHT,
-    PROFILE_HEADER_MIN_HEIGHT,
-    PROFILE_HEADER_SCROLL_DISTANCE,
   };
 }

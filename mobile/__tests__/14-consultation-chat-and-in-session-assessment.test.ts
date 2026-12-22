@@ -69,7 +69,7 @@ describe("Tahap 7: Ruang Konsultasi Chat & Asesmen dalam Sesi (Screens 43-47)", 
       );
       expect(content).toContain("Praktisi meminta asesmen singkat");
       expect(content).toContain(
-        "Sekitar 2 menit. Jawabanmu hanya untuk sesi ini.",
+        "Sekitar 2 menit. Jawaban Anda hanya untuk sesi ini.",
       );
       expect(content).toContain("Isi Sekarang");
     });
@@ -151,14 +151,14 @@ describe("Tahap 7: Ruang Konsultasi Chat & Asesmen dalam Sesi (Screens 43-47)", 
   });
 
   describe("Screen 46: Sesi Selesai", () => {
-    it("should verify SessionCompletedView has checkmark, 3-step vertical progress timeline, and info banner", () => {
+    it("includes distinct messages for pending, published and unavailable results", () => {
       const content = readScreenSource(
         path.join(chatComponentsDir, "SessionCompletedView.tsx"),
         "utf-8",
       );
       expect(content).toContain("Sesi selesai");
       expect(content).toContain(
-        "Praktisi sedang menyusun hasil dan sarannya untukmu.",
+        "Lihat hasilnya nanti di menu Sesi.",
       );
       expect(content).toContain("Hasil sedang disusun");
       expect(content).toContain("Hasil siap dibaca");
@@ -174,7 +174,7 @@ describe("Tahap 7: Ruang Konsultasi Chat & Asesmen dalam Sesi (Screens 43-47)", 
         "utf-8",
       );
       expect(content).toContain("Hasil konsultasi");
-      expect(content).toContain("Ringkasan sesimu");
+      expect(content).toContain("Ringkasan sesi Anda");
       expect(content).toContain("SARAN DARI PRAKTISI");
       expect(content).not.toContain("RENCANA PERAWATAN");
       expect(content).not.toContain("Lihat rencana lengkap");

@@ -21,6 +21,13 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://api.staging.seraphany.id/core"
       }
     },
+    "production-apk": {
+      "extends": "production",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "android": {
         "buildType": "app-bundle"

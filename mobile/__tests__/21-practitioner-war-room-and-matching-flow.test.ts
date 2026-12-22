@@ -33,17 +33,17 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
 
     it("should contain exact Wireframe D1 greetings, urgent action, and schedule sections", () => {
       const content = readScreenSource(dashboardComponentFile, "utf-8");
-      expect(content).toContain("Yang perlu kamu selesaikan hari ini.");
+      expect(content).toContain("Ringkasan praktik Anda");
       expect(content).toContain("Siap menerima kasus");
-      expect(content).toContain("Kasus baru hanya masuk saat ini aktif.");
+      expect(content).toContain("Aktifkan untuk menerima tawaran baru.");
       expect(content).toContain("PERLU TINDAKAN");
       expect(content).toContain("Periksa");
       expect(content).toContain("Hasil sesi belum dikirim");
       expect(content).toContain("Selesaikan Hasil");
       expect(content).toContain("Penawaran kasus baru");
       expect(content).toContain("Periksa permintaan konsultasi masuk dari pasien");
-      expect(content).toContain("JADWAL BERIKUTNYA");
-      expect(content).toContain("Pendapatan bulan ini:");
+      expect(content).toContain("SESI ANDA");
+      expect(content).toContain("Pendapatan dan rekening:");
     });
   });
 
@@ -61,7 +61,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
       const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus baru");
       expect(content).toContain("Siap");
-      expect(content).toContain("Data lengkap pasien baru terlihat setelah kamu menerima kasus.");
+      expect(content).toContain("Identitas pasien disembunyikan hingga Anda menerima kasus.");
       expect(content).toContain("Mendesak");
       expect(content).toContain("offers = []");
       expect(content).toContain("Kasus yang sudah diterima praktisi lain tidak tampil di sini.");
@@ -84,10 +84,11 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
       expect(content).toContain("Ringkasan kasus");
       expect(content).toContain("KELUHAN UTAMA");
       expect(content).toContain("{chiefComplaint}");
-      expect(content).toContain("Dampak fungsional");
+      expect(content).toContain("Ringkasan awal");
+      expect(content).not.toContain("Dampak fungsional");
       expect(content).toContain("Kompetensi dibutuhkan");
       expect(content).toContain("Format layanan");
-      expect(content).toContain("Identitas dan jawaban lengkap pasien baru terlihat setelah kamu menerima kasus.");
+      expect(content).toContain("Identitas pasien disembunyikan hingga Anda menerima kasus.");
       expect(content).toContain("Terima Kasus");
       expect(content).toContain("Kembali ke daftar");
     });
@@ -106,14 +107,14 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
     it("should contain exact Wireframe D4 stepper and consultation ready CTA", () => {
       const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus diterima");
-      expect(content).toContain("Kasus ini sekarang ditugaskan kepadamu.");
+      expect(content).toContain("Periksa apakah Anda sudah bisa masuk ke ruang konsultasi.");
       expect(content).toContain("PASIEN");
       expect(content).toContain("Lihat konteks klinis lengkap ›");
-      expect(content).toContain("Kasus ditugaskan kepadamu");
-      expect(content).toContain("Menunggu pasien membayar");
-      expect(content).toContain("Sesi siap dimulai");
+      expect(content).toContain("Akses belum diperiksa");
+      expect(content).toContain("Menunggu konfirmasi sesi");
+      expect(content).toContain("Akses sesi tersedia");
       expect(content).toContain("Masuk Sesi");
-      expect(content).toContain("Aktif setelah pembayaran pasien terkonfirmasi.");
+      expect(content).toContain("Buka Kasus Saya untuk memeriksa status sesi ini kembali.");
     });
   });
 
@@ -131,7 +132,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
       const content = readScreenSource(file, "utf-8");
       expect(content).toContain("00:00");
       expect(content).toContain("Waktu penawaran habis");
-      expect(content).toContain("Kasus ini diteruskan ke praktisi lain. Kamu tidak perlu melakukan apa pun.");
+      expect(content).toContain("Tawaran ini sudah berakhir. Anda dapat melihat tawaran lain.");
       expect(content).toContain("Lihat Kasus Lain");
       expect(content).toContain("Ke Beranda");
     });
@@ -150,8 +151,8 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
     it("should contain exact Wireframe D6 already-claimed notification", () => {
       const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus sudah diambil praktisi lain");
-      expect(content).toContain("Server mencatat satu pengambil lebih dulu. Tidak ada tindakan yang perlu kamu lakukan.");
-      expect(content).toContain("Aktifkan notifikasi supaya penawaran berikutnya langsung terlihat.");
+      expect(content).toContain("Anda dapat kembali ke daftar untuk melihat tawaran lain.");
+      expect(content).toContain("Tawaran baru akan muncul di daftar kasus saat Anda siap menerima kasus.");
       expect(content).toContain("Lihat Kasus Lain");
       expect(content).toContain("Ke Beranda");
     });
@@ -170,7 +171,7 @@ describe("21. Tahap 14.1: Practitioner Dashboard, War Room & Matching Suite (Scr
     it("should contain exact Wireframe D7 cases list and tabs", () => {
       const content = readScreenSource(file, "utf-8");
       expect(content).toContain("Kasus");
-      expect(content).toContain("Semua kasus yang kamu pegang.");
+      expect(content).toContain("Kasus yang Anda tangani.");
       expect(content).toContain("Aktif");
       expect(content).toContain("Selesai");
       expect(content).toContain("cases = []");

@@ -31,14 +31,6 @@ export interface VerifyOtpDto {
   otp: string;
 }
 
-export interface OtpVerifyResponseDto {
-  message: string;
-}
-
-export interface RefreshTokenDto {
-  refreshToken: string;
-}
-
 export interface TokenResponseDto {
   accessToken: string;
   /** staging-openapi.json TokenResponseDto requires refreshToken. */

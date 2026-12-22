@@ -2,7 +2,7 @@ import React from "react";
 import { Box, Text, VStack, HStack, Avatar, AvatarImage, AvatarFallbackText } from "@/components/ui";
 import { getInitials } from "@/utils/format";
 
-export interface PaymentOrderSummaryCardProps {
+interface PaymentOrderSummaryCardProps {
   doctorName?: string;
   doctorRole?: string;
   doctorAvatar?: string;

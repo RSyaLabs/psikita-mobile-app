@@ -18,7 +18,7 @@ const assessmentResultSchema = z.object({
   updatedAt: z.string().min(1),
 });
 
-export type ValidatedAssessmentResult = z.infer<typeof assessmentResultSchema>;
+type ValidatedAssessmentResult = z.infer<typeof assessmentResultSchema>;
 
 export function validateAssessmentResult(
   value: unknown,

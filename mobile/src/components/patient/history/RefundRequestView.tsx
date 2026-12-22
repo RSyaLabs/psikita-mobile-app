@@ -4,15 +4,17 @@ import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, ScrollView } 
 import { AppIcon } from "@/components/common/AppIcon";
 import { haptics } from "@/utils/haptics";
 
-export interface RefundRequestViewProps {
+interface RefundRequestViewProps {
   onBack: () => void;
   onSubmit: () => void;
+  transaction?: string;
   isSubmitting?: boolean;
 }
 
 export function RefundRequestView({
   onBack,
   onSubmit,
+  transaction,
   isSubmitting = false,
 }: RefundRequestViewProps) {
   const handleSubmit = () => {
@@ -47,9 +49,10 @@ export function RefundRequestView({
         </Text>
       </HStack>
 
+      <Text bold>{transaction}</Text>
       {/* Review Policy Card (Wireframe RW4) */}
       <Box className="border-[1.5px] border-border rounded-xl p-3 bg-card">
-        <Text size="sm" className="text-foreground text-sm leading-relaxed">
+        <Text size="sm" className="text-justify text-foreground text-sm leading-relaxed">
           Pengajuan ditinjau tim SeraPhany. Hasilnya belum tentu disetujui, tergantung kebijakan.
         </Text>
       </Box>

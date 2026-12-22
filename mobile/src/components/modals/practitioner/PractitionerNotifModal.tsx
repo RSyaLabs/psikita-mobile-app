@@ -27,19 +27,23 @@ import { haptics } from "@/utils/haptics";
 /* -------------------------------------------------------------------------- */
 /*                          PractitionerNotifModal                            */
 /* -------------------------------------------------------------------------- */
-export interface PractitionerNotifModalProps {
+interface PractitionerNotifModalProps {
   isOpen: boolean;
   onClose: () => void;
   queueCount?: number;
+  inactive?: boolean;
+  retry?: () => void;
+  onOpenProfile?: () => void;
   onOpenWarRoom: () => void;
 }
 
 export function PractitionerNotifModal({
   isOpen,
   onClose,
-  queueCount,
+  queueCount, inactive, retry, onOpenProfile,
   onOpenWarRoom,
 }: PractitionerNotifModalProps) {
+  const disabled = !inactive && !retry && !queueCount;
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="md">
       <ModalBackdrop
@@ -60,7 +64,7 @@ export function PractitionerNotifModal({
                 Notifikasi Praktisi
               </Heading>
             </HStack>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Tutup" className="p-1 rounded-full">
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Tutup" className="w-12 h-12 items-center justify-center rounded-full">
               <X size={18} color="#6E667A" />
             </Pressable>
           </HStack>
@@ -72,7 +76,7 @@ export function PractitionerNotifModal({
               <HStack space="xs" className="items-center mb-1">
                 <Box className="w-2 h-2 rounded-full bg-secondary" />
                 <Text size="sm" bold className="text-foreground text-sm font-semibold">
-                  {queueCount === undefined
+                  {inactive ? "Penerimaan kasus belum aktif" : retry ? "Antrean gagal dimuat" : queueCount === undefined
                     ? "Memuat daftar antrean"
                     : queueCount === 0
                       ? "Belum ada pasien dalam antrean"
@@ -98,21 +102,23 @@ export function PractitionerNotifModal({
 
             <Button
               size="default"
-              isDisabled={queueCount === undefined || queueCount === 0}
+              isDisabled={disabled}
               onPress={() => {
                 haptics.medium();
-                onOpenWarRoom();
+                if (inactive) onOpenProfile?.();
+                else if (retry) retry();
+                else onOpenWarRoom();
               }}
               accessibilityState={{
-                disabled: queueCount === undefined || queueCount === 0,
+                disabled: disabled,
               }}
               className="w-full bg-secondary h-11 rounded-xl mt-2"
             >
               <ButtonText className="text-sm font-bold text-secondary-foreground">
-                {queueCount === undefined
-                  ? "Status antrian belum tersedia"
+                {inactive ? "Buka akun" : retry ? "Coba lagi" : queueCount === undefined
+                  ? "Memuat antrean…"
                   : queueCount === 0
-                    ? "Antrian kosong"
+                    ? "Antrean kosong"
                     : `Lihat antrean (${queueCount})`}
               </ButtonText>
               <ButtonIcon as={ArrowRight} />

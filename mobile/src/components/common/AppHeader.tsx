@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { Box, Heading, Text, HStack, Pressable } from "@/components/ui";
 import { safeNavigateBack } from "@/utils/navigation";
 
-export interface AppHeaderProps {
+interface AppHeaderProps {
   title: string;
   subtitle?: string;
   onBack?: () => void;
@@ -51,7 +51,7 @@ export function AppHeader({
               onPress={handleBack}
               accessibilityRole="button"
               accessibilityLabel="Kembali ke layar sebelumnya"
-              className="p-1 -ml-1 active:opacity-70"
+              className="w-12 h-12 items-center justify-center -ml-2 active:opacity-70"
             >
               <ArrowLeft
                 size={22}

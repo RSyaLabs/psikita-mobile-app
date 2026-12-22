@@ -1,8 +1,8 @@
 import { AssessmentAnswersView } from "@/components/practitioner/session";
 import type { usePractitionerChat } from "./usePractitionerChat";
 
-export function SessionAssessmentAnswers({ setActiveView, setNotesDraft, latestAssessment, currentPatientName }: Pick<ReturnType<typeof usePractitionerChat>,
-  "setActiveView" | "setNotesDraft" | "latestAssessment" | "currentPatientName"
+export function SessionAssessmentAnswers({ setActiveView, notesDraft, handleNotesDraftChange, canTransferScore, latestAssessment, currentPatientName }: Pick<ReturnType<typeof usePractitionerChat>,
+  "setActiveView" | "notesDraft" | "handleNotesDraftChange" | "canTransferScore" | "latestAssessment" | "currentPatientName"
 >) {
   const closed = latestAssessment?.status === "DECLINED" ? "Ditolak pasien"
     : latestAssessment?.status === "CANCELLED" ? "Dibatalkan" : undefined;
@@ -50,20 +50,16 @@ export function SessionAssessmentAnswers({ setActiveView, setNotesDraft, latestA
             : closed ?? "Menunggu jawaban pasien"
           : "Belum tersedia"
       }
-      onTransferToNotes={latestAssessment?.status !== "COMPLETED" ? undefined : () => {
+      onTransferToNotes={!canTransferScore || latestAssessment?.status !== "COMPLETED" ? undefined : () => {
         if (latestAssessment) {
           const summaryLine = `[Asesmen ${latestAssessment.typeCode}] Skor: ${
             typeof latestAssessment.totalScore === "number"
               ? latestAssessment.totalScore
               : "-"
           }${latestAssessment.hasRedFlags ? " (Perlu perhatian)" : ""}`;
-          setNotesDraft((prev) =>
-            prev.includes(summaryLine)
-              ? prev
-              : prev
-                ? `${prev}\n${summaryLine}`
-                : summaryLine,
-          );
+          if (!notesDraft.includes(summaryLine)) {
+            handleNotesDraftChange(notesDraft ? `${notesDraft}\n${summaryLine}` : summaryLine);
+          }
         }
         setActiveView("notes");
       }}

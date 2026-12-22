@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@5/overview/configuration-schema.json",
   "entry": [
     "src/utils/storage.native.ts",
+    "src/features/video/VideoCall.native.tsx",
     "app/**/*.{ts,tsx}",
     "scripts/**/*.{ts,js}",
     "__tests__/**/*.{ts,tsx}"

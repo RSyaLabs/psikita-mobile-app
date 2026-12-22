@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { ArrowLeft, CheckCircle2, Circle } from "lucide-react-native";
 
-export interface BankAccountFormViewProps {
+interface BankAccountFormViewProps {
   initialBankCode?: string;
   initialAccountNumber?: string;
   initialAccountName?: string;
@@ -78,8 +78,8 @@ export function BankAccountFormView({
               {isVerified ? "Terverifikasi" : "Menunggu verifikasi"}
             </Text>
           </Box>
-          <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Rekening diperiksa sebelum pencairan pertama. Nama pemilik harus sesuai identitasmu.
+          <Text size="sm" className="text-justify text-muted-foreground leading-relaxed">
+            Rekening diperiksa sebelum pencairan pertama. Nama pemilik harus sesuai identitas Anda.
           </Text>
         </Card>
 

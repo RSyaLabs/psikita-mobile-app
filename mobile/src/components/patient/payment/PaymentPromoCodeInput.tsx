@@ -4,7 +4,7 @@ import { Box, Text, HStack, Pressable } from "@/components/ui";
 import { Check } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 
-export interface PaymentPromoCodeInputProps {
+interface PaymentPromoCodeInputProps {
   appliedCode?: string;
   discountAmount?: number;
   onApplyPromo: (code: string) => void;

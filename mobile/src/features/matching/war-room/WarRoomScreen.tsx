@@ -1,3 +1,4 @@
+import { caseBrief } from "./caseBrief";
 import { ErrorState, LoadingState } from "@/components/common";
 import React, { useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,11 +27,11 @@ export default function WarRoomScreen() {
     acceptedName,
     acceptedPatientId,
     practitionerProfile,
-    profileQuery, offersQuery, canReceiveOffers,
+    profileQuery, offersQuery, consultationsQuery, canReceiveOffers,
     selectedBriefQuery,
     accepted,
     readyToJoin,
-    claimMutation,
+    claimMutation, claimBlocked,
     getPatientName,
     mappedCases,
     mappedOffers,
@@ -57,12 +58,37 @@ export default function WarRoomScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "bottom"]}>
-      {view === "offers" && (
+      {(view === "offers" || view === "my-cases") && (
         <>
-          {profileQuery.isError ? (
+          {profileQuery.isError || profileQuery.isPaused ? (
             <ErrorState fullScreen label="Profil belum bisa dimuat" onRetry={() => void profileQuery.refetch()} />
           ) : profileQuery.isPending ? (
             <LoadingState fullScreen label="Memeriksa status praktisi" />
+          ) : view === "my-cases" && practitionerProfile?.verificationStatus === "VERIFIED" ? (
+            consultationsQuery.isError || consultationsQuery.isPaused ? (
+              <ErrorState fullScreen label="Daftar kasus belum bisa dimuat"
+                description="Periksa koneksi internet Anda, lalu coba lagi."
+                onRetry={() => void consultationsQuery.refetch()} />
+            ) : consultationsQuery.isPending ? (
+              <LoadingState fullScreen label="Memuat daftar kasus" />
+            ) : (
+              <MyCasesListView
+                cases={mappedCases}
+                onOpenSession={(id) =>
+                  router.push({
+                    pathname: ROUTES.PRACTITIONER.CHAT,
+                    params: { consultationId: id },
+                  } as any)
+                }
+                onOpenDiagnosis={(id) =>
+                  router.push({
+                    pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
+                    params: { consultationId: id },
+                  } as any)
+                }
+                onGoToNewOffers={() => setView("offers")}
+              />
+            )
           ) : !canReceiveOffers ? (
             <View className="flex-1">
               <View className="mx-5 mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 gap-2">
@@ -81,7 +107,7 @@ export default function WarRoomScreen() {
                   {!practitionerProfile?.id
                     ? "Penawaran kasus baru aktif setelah verifikasi e-KTP dan data STR/SIP selesai dikirim."
                     : practitionerProfile.verificationStatus === "REJECTED"
-                      ? "Perbarui dokumen & data kredensial Anda di menu Profil terlebih dahulu."
+                      ? "Buka Akun → Profil profesional. Ketuk izin untuk meminta bantuan perbaikan."
                       : practitionerProfile.verificationStatus !== "VERIFIED"
                         ? "Penawaran kasus tersedia setelah verifikasi disetujui dan status praktik aktif."
                         : practitionerProfile.availabilityStatus === "SUSPENDED"
@@ -98,7 +124,7 @@ export default function WarRoomScreen() {
                         : ROUTES.PRACTITIONER.PROFILE) as any,
                     );
                   }}
-                  className="self-start px-3 py-1.5 rounded-lg bg-[#222222]"
+                  className="self-start min-h-[48px] justify-center px-3 py-2 rounded-xl bg-primary"
                 >
                   <Text className="text-sm font-semibold text-white">
                     {!practitionerProfile?.id
@@ -108,16 +134,17 @@ export default function WarRoomScreen() {
                 </Pressable>
               </View>
             </View>
-          ) : offersQuery.isError ? (
+          ) : offersQuery.isError || offersQuery.isPaused ? (
             <ErrorState fullScreen label="Penawaran kasus belum bisa dimuat" onRetry={() => void offersQuery.refetch()} />
           ) : offersQuery.isPending ? (
             <LoadingState fullScreen label="Memuat penawaran kasus" />
           ) : (
-          <NewCaseListView
-            offers={mappedOffers}
-            onBack={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
-            onSelectOffer={handleSelectOffer}
-          />
+            <NewCaseListView
+              offers={mappedOffers}
+              onViewCases={() => setView("my-cases")}
+              onBack={() => router.replace(ROUTES.PRACTITIONER.DASHBOARD)}
+              onSelectOffer={handleSelectOffer}
+            />
           )}
           <PractitionerTabBar activeTab="kasus" />
         </>
@@ -129,13 +156,14 @@ export default function WarRoomScreen() {
             selectedOffer
               ? {
                   ...selectedOffer,
-                  chiefComplaint:
-                    selectedBriefQuery.data?.brief?.chiefComplaint ||
-                    selectedBriefQuery.data?.brief?.summaryText ||
-                    selectedOffer.chiefComplaint,
+                  ...caseBrief(selectedBriefQuery.data?.brief, selectedOffer),
                 }
               : undefined
           }
+          onRetryBrief={selectedBriefQuery.isError || selectedBriefQuery.isPaused
+            ? () => void selectedBriefQuery.refetch()
+            : undefined}
+          claimBlocked={claimBlocked}
           isClaiming={claimMutation.isPending}
           onBack={() => setView("offers")}
           onAcceptCase={handleAcceptCase}
@@ -143,41 +171,48 @@ export default function WarRoomScreen() {
       )}
 
       {view === "accepted" && (
-        <CaseAcceptedView
-          patientName={
-            acceptedPatientId
-                ? getPatientName(acceptedPatientId, acceptedName)
-                : "Pasien Terkonfirmasi"
-          }
-          isPaid={readyToJoin}
-          canCheckAccess={accepted.data?.status === "WAITING" && accepted.data.hasSessionEntitlement == null}
-          onViewPatientContext={() => {
-            if (!readyToJoin) {
-              haptics.light();
-              Alert.alert(
-                "Menunggu Konfirmasi Pembayaran",
-                "Konteks ruang konsultasi akan tersedia setelah pasien menyelesaikan pembayaran.",
-              );
-              return;
+        accepted.isError || accepted.isPaused ? (
+          <ErrorState fullScreen label="Kasus diterima, tetapi akses sesi belum bisa diperiksa"
+            onRetry={() => void accepted.refetch()} onBack={() => setView("my-cases")} />
+        ) : accepted.isPending ? (
+          <LoadingState fullScreen label="Memeriksa akses sesi" onBack={() => setView("my-cases")} />
+        ) : (
+          <CaseAcceptedView
+            patientName={
+              acceptedPatientId
+                  ? getPatientName(acceptedPatientId, acceptedName)
+                  : "Pasien Terkonfirmasi"
             }
-            router.push({
-              pathname: ROUTES.PRACTITIONER.CHAT,
-              params: {
-                view: "context",
-                ...(acceptedConsultationId ? { consultationId: acceptedConsultationId } : {}),
-              },
-            } as any);
-          }}
-          onEnterSession={() =>
-            router.push({
-              pathname: ROUTES.PRACTITIONER.CHAT,
-              params: {
-                ...(acceptedConsultationId ? { consultationId: acceptedConsultationId } : {}),
-              },
-            } as any)
-          }
-          onBackToCases={() => setView("my-cases")}
-        />
+            readyToJoin={readyToJoin}
+            canCheckAccess={accepted.data?.status === "WAITING" && accepted.data.hasSessionEntitlement == null}
+            onViewPatientContext={() => {
+              if (!readyToJoin) {
+                haptics.light();
+                Alert.alert(
+                  "Menunggu akses sesi",
+                  "Konteks pasien tersedia setelah Anda mendapat akses ke sesi.",
+                );
+                return;
+              }
+              router.push({
+                pathname: ROUTES.PRACTITIONER.CHAT,
+                params: {
+                  view: "context",
+                  ...(acceptedConsultationId ? { consultationId: acceptedConsultationId } : {}),
+                },
+              } as any);
+            }}
+            onEnterSession={() =>
+              router.push({
+                pathname: ROUTES.PRACTITIONER.CHAT,
+                params: {
+                  ...(acceptedConsultationId ? { consultationId: acceptedConsultationId } : {}),
+                },
+              } as any)
+            }
+            onBackToCases={() => setView("my-cases")}
+          />
+        )
       )}
 
       {view === "expired" && (
@@ -194,27 +229,6 @@ export default function WarRoomScreen() {
         />
       )}
 
-      {view === "my-cases" && (
-        <>
-          <MyCasesListView
-            cases={mappedCases}
-            onOpenSession={(id) =>
-              router.push({
-                pathname: ROUTES.PRACTITIONER.CHAT,
-                params: { consultationId: id },
-              } as any)
-            }
-            onOpenDiagnosis={(id) =>
-              router.push({
-                pathname: ROUTES.PRACTITIONER.DIAGNOSIS,
-                params: { consultationId: id },
-              } as any)
-            }
-            onGoToNewOffers={() => setView("offers")}
-          />
-          <PractitionerTabBar activeTab="kasus" />
-        </>
-      )}
     </SafeAreaView>
   );
 }

@@ -1,4 +1,6 @@
-import { UserCheck, Star, ArrowRight } from "lucide-react-native";
+import { formatRupiah } from "@/utils/format";
+import { PractitionerProfileButton } from "@/features/consultation/patient/PractitionerProfileButton";
+import { Star, ArrowRight } from "lucide-react-native";
 import {
   Box,
   Button,
@@ -10,20 +12,21 @@ import {
   Heading,
   Text,
   VStack,
-  Badge,
-  BadgeText,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { safeNavigateBack } from "@/utils/navigation";
+
 import type { useMatching } from "./useMatching";
 
 export function MatchedPanel({
   router,
   checking,
+  waitingRoom,
+  room,
   patientConsultations,
   matchingDetail,
   existingWaitingConsultation,
   resolvedPractitionerId,
+  allocatedPractitioner,
   resolvedDoctorName,
   resolvedDoctorTitle,
   resolvedDoctorRating,
@@ -31,44 +34,44 @@ export function MatchedPanel({
   canRequestConsultation,
   handleContinue,
 }: Pick<ReturnType<typeof useMatching>,
-  "router" | "checking" | "patientConsultations" | "matchingDetail" | "existingWaitingConsultation" | "resolvedPractitionerId" | "resolvedDoctorName" | "resolvedDoctorTitle" | "resolvedDoctorRating" | "resolvedSessionDuration" | "canRequestConsultation" | "handleContinue"
+  "router" | "waitingRoom" | "room" | "checking" | "patientConsultations" | "matchingDetail" | "existingWaitingConsultation" | "resolvedPractitionerId" | "allocatedPractitioner" | "resolvedDoctorName" | "resolvedDoctorTitle" | "resolvedDoctorRating" | "resolvedSessionDuration" | "canRequestConsultation" | "handleContinue"
 >) {
+  const refreshing = !canRequestConsultation &&
+    (waitingRoom.isFetching || matchingDetail.isFetching || patientConsultations.isFetching);
+  const refresh = () => {
+    void waitingRoom.refetch({ cancelRefetch: false });
+    if (room?.matchingRequestId) void matchingDetail.refetch({ cancelRefetch: false });
+    void patientConsultations.refetch({ cancelRefetch: false });
+  };
+
+  const selected = matchingDetail.data?.packageSelection;
   return (
     <VStack space="lg" className="py-2">
-      <Box className="w-20 h-20 rounded-full bg-emerald-500/10 border-2 border-emerald-500/30 items-center justify-center self-center my-2">
-        <UserCheck size={36} color="#059669" />
-      </Box>
-
-      <VStack space="xs" className="items-center text-center">
-        <Badge
-          variant="outline"
-          className="bg-emerald-50 border-emerald-200 rounded-lg px-3 py-1 mb-1"
-        >
-          <BadgeText className="text-sm font-bold text-emerald-700">
-            PRAKTISI DITEMUKAN
-          </BadgeText>
-        </Badge>
+      <VStack space="xs" className="items-center">
         <Heading size="xl" bold className="text-foreground text-center">
-          Status konsultasi
+          Praktisi ditemukan
         </Heading>
         <Text size="sm" className="text-muted-foreground text-center px-2">
-          {existingWaitingConsultation
-            ? "Periksa status konsultasi untuk melanjutkan."
-            : "Kami sedang memeriksa apakah sesi sudah tersedia."}
+          {selected?.currency === "IDR" ? `${selected.name} · ${formatRupiah(selected.amount)} (harga paket)`
+            : !canRequestConsultation
+            ? "Sesi sedang disiapkan. Biaya akan tampil sebelum pembayaran."
+            : existingWaitingConsultation
+            ? "Anda bisa melihat biaya sebelum membayar."
+            : "Periksa sesi untuk melihat biaya sebelum membayar."}
         </Text>
       </VStack>
 
-      {resolvedDoctorName && (
+      {((resolvedDoctorName && resolvedDoctorName !== "Praktisi") || resolvedPractitionerId) && (
         <Card className="bg-card rounded-xl p-4 border border-border/80 shadow-xs gap-3">
           <HStack space="md" className="items-center">
             <Box className="w-14 h-14 rounded-xl bg-primary/10 items-center justify-center border border-primary/20">
               <Text size="lg" bold className="text-primary font-bold">
-                {resolvedDoctorName.charAt(0)}
+                {(resolvedDoctorName || "Praktisi").charAt(0)}
               </Text>
             </Box>
             <VStack space="xs" className="flex-1">
               <Heading size="md" bold className="text-foreground">
-                {resolvedDoctorName}
+                {resolvedDoctorName || "Praktisi"}
               </Heading>
               {resolvedDoctorTitle && resolvedDoctorTitle !== resolvedDoctorName && (
                 <Text size="sm" className="text-muted-foreground font-medium">{resolvedDoctorTitle}</Text>
@@ -83,54 +86,39 @@ export function MatchedPanel({
                   </>
                 )}
               </HStack>
+              {resolvedPractitionerId && (
+                <PractitionerProfileButton
+                  practitionerId={resolvedPractitionerId}
+                  query={allocatedPractitioner}
+                  name={resolvedDoctorName || "Praktisi"}
+                  title={resolvedDoctorTitle}
+                  rating={resolvedDoctorRating}
+                />
+              )}
             </VStack>
           </HStack>
         </Card>
       )}
-      <Card className="w-full bg-card rounded-xl p-4 border border-border/80 shadow-xs gap-2.5">
-        <Text size="sm" className="font-bold text-foreground uppercase tracking-wider">
-          RINCIAN SESI
+      {resolvedSessionDuration != null && (
+        <Text className="text-muted-foreground text-center">
+          Durasi konsultasi {resolvedSessionDuration} menit
         </Text>
-        <HStack space="sm" className="justify-between items-center py-1 border-b border-border/50">
-          <Text size="sm" className="text-muted-foreground">
-            Layanan
-          </Text>
-          <Text size="sm" className="font-semibold text-foreground">
-            Konsultasi
-          </Text>
-        </HStack>
-        <HStack space="sm" className="justify-between items-center py-1 border-b border-border/50">
-          <Text size="sm" className="text-muted-foreground">
-            Format
-          </Text>
-          <Text size="sm" className="font-semibold text-foreground">
-            Chat pribadi
-          </Text>
-        </HStack>
-        {resolvedSessionDuration != null && (
-          <HStack space="sm" className="justify-between items-center py-1">
-            <Text size="sm" className="text-muted-foreground">Durasi</Text>
-            <Text size="sm" className="font-semibold text-foreground">
-              {resolvedSessionDuration} menit
-            </Text>
-          </HStack>
-        )}
-      </Card>
+      )}
 
       <VStack space="xs" className="w-full mt-2">
         <Button
           size="lg"
-          isDisabled={
-            !canRequestConsultation ||
-            patientConsultations.isFetching ||
-            (matchingDetail.isLoading && !resolvedPractitionerId && !existingWaitingConsultation?.id)
-          }
-          onPress={handleContinue}
-          className="w-full rounded-xl bg-primary h-12 flex-row items-center justify-center active:opacity-90 shadow-xs"
+          isDisabled={checking || refreshing}
+          onPress={canRequestConsultation ? handleContinue : refresh}
+          className="w-full rounded-xl bg-primary min-h-[48px] h-auto py-3 flex-row items-center justify-center active:opacity-90 shadow-xs"
         >
-          {checking || patientConsultations.isFetching ||
-          (matchingDetail.isLoading && !resolvedPractitionerId && !existingWaitingConsultation?.id) ? (
-            <ButtonSpinner />
+          {checking || refreshing ? (
+            <>
+              <ButtonSpinner />
+              <ButtonText className="text-white ml-2">Memeriksa sesi…</ButtonText>
+            </>
+          ) : !canRequestConsultation ? (
+            <ButtonText className="text-white">Perbarui status</ButtonText>
           ) : (
             <>
               <ButtonText className="text-white font-bold text-base mr-1">
@@ -145,7 +133,7 @@ export function MatchedPanel({
       <Button
         variant="outline"
         size="lg"
-        onPress={() => safeNavigateBack(router, ROUTES.PATIENT.DASHBOARD)}
+        onPress={() => router.replace(ROUTES.PATIENT.DASHBOARD)}
         className="w-full rounded-xl border-border/80 bg-card h-12 flex-row items-center justify-center mt-1"
       >
         <ButtonText className="text-foreground font-semibold text-sm">

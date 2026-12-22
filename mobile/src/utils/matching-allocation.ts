@@ -6,7 +6,7 @@ export function ticketStatus(status: unknown) {
 }
 
 export function isClosedTicket(status: unknown) {
-  return ["CANCELLED", "EXPIRED", "TIMEOUT", "FAILED", "COMPLETED"].includes(ticketStatus(status));
+  return ["CLOSED", "CANCELLED", "EXPIRED", "TIMEOUT", "FAILED", "COMPLETED"].includes(ticketStatus(status));
 }
 
 // The latest ticket can still be CLAIMED after its consultation has ended.

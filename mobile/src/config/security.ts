@@ -13,7 +13,7 @@ interface PinItem {
   type: "leaf" | "intermediate" | "root";
 }
 
-export interface DomainPinPolicy {
+interface DomainPinPolicy {
   hostname: string;
   environment: "staging" | "production";
   includeSubdomains: boolean;

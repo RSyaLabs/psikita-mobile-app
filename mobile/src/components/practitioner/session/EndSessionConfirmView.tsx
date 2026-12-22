@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
-export interface EndSessionConfirmViewProps {
+interface EndSessionConfirmViewProps {
   patientName?: string;
   elapsedDuration?: string;
   remainingDuration?: string;
@@ -58,7 +58,7 @@ export function EndSessionConfirmView({
             Akhiri sesi dengan {patientName}?
           </Heading>
           <Text size="sm" className="text-muted-foreground leading-relaxed">
-            Setelah sesi diakhiri, kamu perlu mengirim hasil agar pasien menerimanya.
+            Setelah sesi diakhiri, Anda perlu mengirim hasil agar pasien menerimanya.
           </Text>
         </Card>
 
@@ -86,7 +86,7 @@ export function EndSessionConfirmView({
         {/* Notice */}
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/40">
           <Text size="sm" className="text-foreground leading-relaxed">
-            Pasien belum menerima hasil sampai kamu mengirimnya.
+            Pasien belum menerima hasil sampai Anda mengirimnya.
           </Text>
         </Box>
       </ScrollView>

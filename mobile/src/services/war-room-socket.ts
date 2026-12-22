@@ -9,7 +9,7 @@ import { io, type Socket } from "socket.io-client";
 import { getAuthToken } from "@/api/client";
 import { resolveSocketTarget } from "@/services/socket-url";
 
-export type WarRoomEventName =
+type WarRoomEventName =
   | "war_room_open_offers"
   | "matching_request_broadcasted"
   | "matching_entered_waiting_room"
@@ -17,7 +17,7 @@ export type WarRoomEventName =
   | "matching_request_auto_allocated"
   | "matching_claim_result";
 
-export interface WarRoomSocketEvent {
+interface WarRoomSocketEvent {
   type: WarRoomEventName;
   payload: unknown;
 }

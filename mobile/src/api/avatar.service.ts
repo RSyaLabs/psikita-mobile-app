@@ -1,7 +1,7 @@
 import { apiRequest } from "./client";
 import { isRecord, noContentAdapter } from "./response";
 
-export interface AvatarResponseDto {
+interface AvatarResponseDto {
   avatarUrl: string;
   url?: string | null;
   key?: string;

@@ -1,3 +1,4 @@
+import { bankStatus } from "@/features/practitioner/bankStatus";
 import { useIsFocused } from "@react-navigation/native";
 import { ErrorState, LoadingState } from "@/components/common";
 import { actionErrorMessage } from "@/utils/action-error-message";
@@ -35,10 +36,11 @@ export default function PractitionerDashboardScreen() {
   const verified = Boolean(profile?.id && profile.verificationStatus === "VERIFIED");
   const sessions = useConsultations({ enabled: verified });
   const consultations = sessions.data;
-  const offersQuery = useMatchingOffers({
-    enabled: focused && verified && profile?.availabilityStatus === "AVAILABLE",
-  });
-  const { data: bankData } = usePayoutBankAccountQuery({
+  const offersEnabled = focused && verified && profile?.availabilityStatus === "AVAILABLE";
+  const offersQuery = useMatchingOffers({ enabled: offersEnabled });
+  const offerCount = offersEnabled && !offersQuery.isError && !offersQuery.isPaused
+    ? offersQuery.data?.length : undefined;
+  const { data: bankData, isError: bankError } = usePayoutBankAccountQuery({
     enabled: profile?.verificationStatus === "VERIFIED",
   });
   const changeAvailabilityMutation = useChangeAvailability();
@@ -111,12 +113,7 @@ export default function PractitionerDashboardScreen() {
   const completedCount = consultationList.filter(
     (c) => c.status === "FINISHED",
   ).length;
-  const bankLabel =
-    bankData?.status === "VERIFIED"
-      ? "Rekening terverifikasi"
-      : bankData?.status === "PENDING"
-        ? "Rekening menunggu verifikasi"
-        : "Rekening belum diatur";
+  const bankLabel = "Rekening " + bankStatus(verified && !bankError ? bankData?.status : undefined).toLowerCase();
 
   const handleToggleOnline = (val: boolean) => {
 
@@ -161,40 +158,51 @@ export default function PractitionerDashboardScreen() {
       ) : (
       <PractitionerDashboardView
         showPracticeActions={verified}
+        availabilityBusy={changeAvailabilityMutation.isPending}
+        hasTask={Boolean(pendingResultSession || nextActiveOrWaiting)}
+        showSessionShortcut={!nextActiveOrWaiting || Boolean(pendingResultSession)}
         doctorName={doctorName}
         isAvailable={isOnline}
         availabilityHint={
           profile?.verificationStatus !== "VERIFIED"
             ? "Status siap menerima kasus aktif setelah verifikasi mitra disetujui."
-            : "Kasus baru hanya masuk saat ini aktif."
+            : changeAvailabilityMutation.isPending
+              ? "Memperbarui status…"
+              : isOnline
+                ? "Anda dapat menerima tawaran kasus baru."
+                : "Aktifkan untuk menerima tawaran baru."
         }
         verificationBanner={verificationBanner}
         pendingResultTitle={
           pendingResultSession
             ? `Hasil sesi ${getPatientName(pendingResultSession.patientId, pendingResultSession.patientName)} belum dikirim`
             : nextActiveOrWaiting
-              ? `${consultationList.filter((c) => c.status === "WAITING" || c.status === "ACTIVE").length} sesi aktif / terjadwal`
+              ? activeOrWaitingSessions.length > 1
+                ? `${activeOrWaitingSessions.length} sesi perlu diperiksa`
+                : nextActiveOrWaiting.status === "ACTIVE" ? "Sesi sedang berlangsung" : "Sesi menunggu"
               : "Belum ada hasil tertunda"
         }
         pendingResultSubtitle={
           pendingResultSession
             ? "Selesaikan dan kirim ringkasan hasil sesi agar pasien dapat segera menerimanya."
             : nextActiveOrWaiting
-              ? "Buka daftar sesi aktif atau lanjutkan konsultasi yang terjadwal."
+              ? activeOrWaitingSessions.length > 1
+                ? "Pilih sesi yang ingin Anda buka."
+                : getPatientName(nextActiveOrWaiting.patientId, nextActiveOrWaiting.patientName)
               : "Semua ringkasan hasil sesi Anda telah selesai dikirim."
         }
         pendingResultCta={
           pendingResultSession
             ? "Selesaikan Hasil"
             : nextActiveOrWaiting
-              ? "Buka Sesi Aktif"
+              ? activeOrWaitingSessions.length > 1 ? "Pilih sesi" : "Buka sesi"
               : "Lihat Daftar Kasus"
         }
-        offerCount={offersQuery.data?.length}
+        offerCount={offerCount}
         nextSessionLabel={
           nextActiveOrWaiting
-            ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Terjadwal"} · ${getPatientName(nextActiveOrWaiting.patientId, nextActiveOrWaiting.patientName)}`
-            : "Belum ada sesi aktif — ketuk untuk lihat daftar sesi"
+            ? `${nextActiveOrWaiting.status === "ACTIVE" ? "Sedang berlangsung" : "Menunggu"} · ${getPatientName(nextActiveOrWaiting.patientId, nextActiveOrWaiting.patientName)}`
+            : "Belum ada sesi aktif"
         }
         incomeSummaryLabel={`${completedCount} sesi selesai · ${bankLabel}`}
         onToggleAvailability={handleToggleOnline}
@@ -253,7 +261,13 @@ export default function PractitionerDashboardScreen() {
       <PractitionerNotifModal
         isOpen={showNotifModal}
         onClose={() => setShowNotifModal(false)}
-        queueCount={offersQuery.data?.length}
+        queueCount={offerCount}
+        inactive={!offersEnabled && !profileQuery.isPending}
+        retry={offersEnabled && (offersQuery.isError || offersQuery.isPaused) ? () => void offersQuery.refetch() : undefined}
+        onOpenProfile={() => {
+          setShowNotifModal(false);
+          router.push(ROUTES.PRACTITIONER.PROFILE);
+        }}
         onOpenWarRoom={() => {
           setShowNotifModal(false);
           router.push(ROUTES.PRACTITIONER.WAR_ROOM as any);

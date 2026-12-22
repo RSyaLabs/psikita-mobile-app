@@ -43,6 +43,7 @@ export default function AssessmentResultScreen() {
     result,
     handleLaunchDidit,
     handleBack,
+    handleHistory,
     handleAction,
   } = useAssessmentResult();
 
@@ -106,6 +107,9 @@ export default function AssessmentResultScreen() {
         ) : (
           <VStack space="md">
             <Text>{ASSESSMENT_UNAVAILABLE_MESSAGE}</Text>
+            <Button onPress={handleHistory}>
+              <ButtonText>Buka riwayat tes mandiri</ButtonText>
+            </Button>
             {normalizedTriageId && (
               <Button onPress={() => void assessmentQuery.refetch()}>
                 <ButtonText>Coba lagi</ButtonText>
@@ -151,11 +155,11 @@ export default function AssessmentResultScreen() {
           <ModalBody className="py-4">
             <VStack space="sm">
               <Text size="sm" className="text-foreground leading-relaxed">
-                Verifikasi identitasmu dengan e-KTP sebelum memulai konsultasi.
+                Verifikasi identitas Anda dengan e-KTP sebelum memulai konsultasi.
               </Text>
               <Box className="bg-muted p-3.5 rounded-2xl border border-border">
                 <Text size="sm" className="text-muted-foreground leading-relaxed">
-                  Verifikasi foto e-KTP dan pindai wajah berlangsung sekitar 3 menit untuk menjamin keselamatan dan kepatuhan medis.
+                  Siapkan e-KTP dan pilih tempat yang terang untuk memindai wajah.
                 </Text>
               </Box>
             </VStack>

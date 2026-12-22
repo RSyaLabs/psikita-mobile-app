@@ -26,7 +26,7 @@ import {
 import { haptics } from "@/utils/haptics";
 import { practitionerRegisterSchema } from "@/utils/validation";
 
-export interface RegisterStepLegalProps {
+interface RegisterStepLegalProps {
   practitionerType: PractitionerType;
   strNumber: string;
   onChangeStrNumber: (val: string) => void;
@@ -132,7 +132,7 @@ export function RegisterStepLegal({
             size="sm"
             className="flex-1 text-foreground font-medium text-sm leading-relaxed"
           >
-            Saya menyatakan bahwa seluruh data STR, SIP, dan kualifikasi profesi
+            Saya menyatakan bahwa seluruh data {practitionerType === "PSYCHIATRIST" ? "STR dan SIP" : "SIPP"} serta kualifikasi profesi
             adalah benar, sah, dan dapat dipertanggungjawabkan secara hukum
             sesuai UU Kesehatan RI No. 17/2023.
           </Text>
@@ -149,10 +149,10 @@ export function RegisterStepLegal({
             </Text>
             <Text
               size="sm"
-              className="text-muted-foreground font-medium text-sm leading-relaxed"
+              className="text-justify text-muted-foreground font-medium text-sm leading-relaxed"
             >
               Akun baru otomatis berstatus menunggu tinjauan. Praktisi belum dapat
-              menerima pasien sampai NIK & STR lolos verifikasi manual Tim Medis SeraPhany.
+              menerima pasien sampai identitas dan izin praktik disetujui.
             </Text>
           </VStack>
         </HStack>

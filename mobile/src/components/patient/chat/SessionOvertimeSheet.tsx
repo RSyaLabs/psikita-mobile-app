@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface SessionOvertimeSheetProps {
+interface SessionOvertimeSheetProps {
   isOpen: boolean;
   timeRemaining?: string;
   practitionerName?: string;

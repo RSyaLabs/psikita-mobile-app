@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { Box, Text, Card, Badge, BadgeText, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { AppIcon } from "@/components/common/AppIcon";
 
-export interface UpcomingScheduleItem {
+interface UpcomingScheduleItem {
   id: string;
   practitionerName: string;
   dateLabel: string;
@@ -22,7 +22,7 @@ export interface PendingSchedulePaymentItem {
   review?: boolean;
 }
 
-export interface UpcomingScheduleViewProps {
+interface UpcomingScheduleViewProps {
   upcomingSessions?: UpcomingScheduleItem[];
   pendingPayments?: PendingSchedulePaymentItem[];
   onBack: () => void;
@@ -130,7 +130,7 @@ export function UpcomingScheduleView({
             <Text size="md" bold className="text-foreground text-[17px] font-bold">
               Belum ada jadwal terkonfirmasi
             </Text>
-            <Text size="sm" className="text-muted-foreground text-sm">
+            <Text size="sm" className="text-justify text-muted-foreground text-sm">
               Jadwal konsultasi aktif atau sesi lanjutan yang sudah terkonfirmasi akan tampil di sini.
             </Text>
           </VStack>

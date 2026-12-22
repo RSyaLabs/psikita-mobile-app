@@ -24,7 +24,7 @@ interface InSessionQuestion {
   options: { label: string; value: number }[];
 }
 
-export interface InSessionAssessmentModalProps {
+interface InSessionAssessmentModalProps {
   isOpen: boolean;
   practitionerName?: string;
   questions: InSessionQuestion[];
@@ -107,7 +107,7 @@ export function InSessionAssessmentModal({
               </Heading>
             </HStack>
             <Text className="text-sm text-muted-foreground mt-1">
-              Diminta oleh {practitionerName} · jawabanmu hanya untuk sesi ini.
+              Diminta oleh {practitionerName} · jawaban Anda hanya untuk sesi ini.
             </Text>
           </Box>
 
@@ -173,7 +173,7 @@ export function InSessionAssessmentModal({
 
             {/* Clinical Privacy Notice */}
             <Box className="border border-dashed border-[#75618E] rounded-2xl p-4 bg-muted/40 mt-2">
-              <Text className="text-sm text-muted-foreground leading-relaxed">
+              <Text className="text-justify text-sm text-muted-foreground leading-relaxed">
                 Jawaban dan skor akan langsung dikirim ke praktisi secara aman selama sesi berlangsung.
               </Text>
             </Box>

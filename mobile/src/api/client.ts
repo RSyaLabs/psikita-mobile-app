@@ -9,7 +9,6 @@ import {
 } from "./http/response";
 
 export { API_BASE_URL, WEB_BASE_URL } from "./http/url";
-export type { RequestOptions } from "./http/request";
 export { toSafeHttpError } from "./http/response";
 export {
   setAuthTokens, setAuthToken, invalidateAuthContext, onSessionExpired,

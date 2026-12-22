@@ -1,8 +1,10 @@
-import { KeyboardAvoidingView, Platform } from "react-native";
 import { ROUTES } from "@/constants/routes";
+import { loginRoute } from "../loginRoute";
+import { EnglishLegalLinks } from "@/features/auth/registration/EnglishLegalLinks";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronLeft, CheckCircle2 } from "lucide-react-native";
-import { Box, Text, Heading, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
+import { Box, Text, Heading, VStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { WEB_BASE_URL } from "@/api/client";
 import { VerifyResetCode } from "./VerifyResetCode";
 import { NewPasswordForm } from "./NewPasswordForm";
@@ -10,7 +12,7 @@ import { usePasswordReset } from "./usePasswordReset";
 
 export default function ResetPasswordScreen() {
   const model = usePasswordReset();
-  const { router, step, errorMsg, resendMsg, openUrl, handleBack } = model;
+  const { router, loginTarget, step, errorMsg, resendMsg, openUrl, handleBack } = model;
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -95,20 +97,26 @@ export default function ResetPasswordScreen() {
                     Kata Sandi Diperbarui
                   </Heading>
                   <Text className="text-sm text-muted-foreground text-center leading-relaxed mt-1">
-                    Kata sandi baru Anda telah berhasil disimpan. Silakan masuk menggunakan kata sandi baru.
+                    Masuk dengan kata sandi baru Anda.
                   </Text>
                 </VStack>
 
                 <VStack space="sm" className="w-full pt-4">
                   <Button
                     size="lg"
-                    onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                    onPress={() => router.replace(loginTarget)}
                     className="w-full h-[52px] rounded-xl bg-primary flex-row items-center justify-center"
                   >
                     <ButtonText className="text-primary-foreground font-bold text-base">
-                      Masuk ke Akun Sekarang
+                      {typeof loginTarget === "string" ? "Masuk" : "Masuk untuk tes mandiri"}
                     </ButtonText>
                   </Button>
+                  {typeof loginTarget === "string" && (
+                    <Pressable className="min-h-[48px] items-center justify-center" accessibilityRole="button"
+                      onPress={() => router.replace(loginRoute(ROUTES.PATIENT.SELF_SCREENING))}>
+                      <Text className="font-bold text-primary underline">Masuk untuk tes mandiri</Text>
+                    </Pressable>
+                  )}
                 </VStack>
               </VStack>
             )}
@@ -136,22 +144,7 @@ export default function ResetPasswordScreen() {
               </Text>
               .
             </Text>
-            <HStack space="sm" className="items-center flex-wrap justify-center">
-              <Text className="text-sm text-muted-foreground">English:</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/terms-of-service`)}
-                className="text-sm text-muted-foreground underline"
-              >
-                Terms of Service
-              </Text>
-              <Text className="text-sm text-muted-foreground">•</Text>
-              <Text
-                onPress={() => openUrl(`${WEB_BASE_URL}/en/privacy-policy`)}
-                className="text-sm text-muted-foreground underline"
-              >
-                Privacy Policy
-              </Text>
-            </HStack>
+            <EnglishLegalLinks openUrl={openUrl} />
           </VStack>
         </ScrollView>
       </KeyboardAvoidingView>

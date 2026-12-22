@@ -46,7 +46,7 @@ export function useBpjsPayment() {
     !isProfileError;
   const isSubmitting = eligibilityMutation.isPending;
   const canConfirmBpjs =
-    Boolean(consultationId) &&
+    Boolean(consultationId) && canRequestEligibility &&
     !isSubmitting &&
     eligibilityMutation.data?.eligibility === "ELIGIBLE" &&
     eligibilityMutation.variables?.context.billingOrderId === serverBillingOrderId &&
@@ -98,8 +98,8 @@ export function useBpjsPayment() {
   const eligibilityLabel = eligibilityMutation.isError
     ? "Validasi gagal"
     : canConfirmBpjs ? "Kelayakan BPJS terkonfirmasi"
-    : eligibilityMutation.isSuccess
-      ? "Permintaan diterima; detail manfaat belum tersedia"
+    : eligibilityMutation.isSuccess && eligibilityMutation.variables?.memberNumber === memberNumber
+      ? "Manfaat BPJS belum dapat dipastikan."
       : eligibilityMutation.isPending
         ? "Memvalidasi..."
         : isProfileLoading ||
@@ -107,7 +107,7 @@ export function useBpjsPayment() {
             isContextLoading ||
             isContextFetching
             ? "Memuat data BPJS..."
-            : "Status eligibility belum tersedia";
+            : "Belum diperiksa";
 
   return {
     router,

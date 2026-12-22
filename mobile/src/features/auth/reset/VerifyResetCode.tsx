@@ -5,6 +5,7 @@ import type { usePasswordReset } from "./usePasswordReset";
 
 export function VerifyResetCode({
   router,
+  screeningRedirect,
   email,
   isResetMode,
   otp,
@@ -17,8 +18,22 @@ export function VerifyResetCode({
   handleResendOtp,
   handleVerifyOtp,
 }: Pick<ReturnType<typeof usePasswordReset>,
-  "router" | "email" | "isResetMode" | "otp" | "setOtp" | "countdown" | "canResend" | "errorMsg" | "setErrorMsg" | "isSubmitting" | "handleResendOtp" | "handleVerifyOtp"
+  "screeningRedirect" | "router" | "email" | "isResetMode" | "otp" | "setOtp" | "countdown" | "canResend" | "errorMsg" | "setErrorMsg" | "isSubmitting" | "handleResendOtp" | "handleVerifyOtp"
 >) {
+  if (!email) {
+    return (
+      <VStack space="md">
+        <Heading size="xl">Masukkan email terlebih dahulu</Heading>
+        <Text>{isResetMode ? "Minta tautan untuk membuat kata sandi baru." : "Minta kode masuk melalui email Anda."}</Text>
+        <Button className="min-h-[48px]" onPress={() => router.replace({
+          pathname: ROUTES.AUTH.FORGOT_PASSWORD,
+          params: { redirect: screeningRedirect, mode: isResetMode ? "reset" : "otp" },
+        })}>
+          <ButtonText>Masukkan email</ButtonText>
+        </Button>
+      </VStack>
+    );
+  }
   return (
     <VStack space="md">
       <VStack space="sm" className="pb-2">
@@ -28,12 +43,12 @@ export function VerifyResetCode({
           bold
           className="text-foreground tracking-tight"
         >
-          Masukkan Kode OTP
+          Masukkan kode email
         </Heading>
         <Text className="text-sm text-muted-foreground leading-relaxed">
           Kode 6 digit sudah dikirim ke{" "}
           <Text className="text-sm font-bold text-foreground">
-            {email || "email Anda"}
+            {email}
           </Text>
           .
         </Text>
@@ -41,7 +56,7 @@ export function VerifyResetCode({
           onPress={() =>
             router.replace({
               pathname: ROUTES.AUTH.FORGOT_PASSWORD,
-              params: { mode: isResetMode ? "reset" : "otp", email },
+              params: { redirect: screeningRedirect, mode: isResetMode ? "reset" : "otp", email },
             } as any)
           }
           className="pt-1 self-start"
@@ -53,7 +68,6 @@ export function VerifyResetCode({
         </Pressable>
       </VStack>
 
-      {/* 6 Individual Discrete Digit Input Boxes (Wireframe MS4) */}
       <Box className="py-2">
         <OtpDigitInput
           value={otp}

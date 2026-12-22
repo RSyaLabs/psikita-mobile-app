@@ -22,7 +22,7 @@ export interface CarePlanTask {
   frequency: string;
 }
 
-export interface CarePlanEditorViewProps {
+interface CarePlanEditorViewProps {
   initialTasks?: CarePlanTask[];
   initialValidUntil?: string;
   initialPendingTitle?: string;

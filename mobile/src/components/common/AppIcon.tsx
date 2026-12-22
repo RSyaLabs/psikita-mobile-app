@@ -9,7 +9,7 @@ type IconTone =
   | "destructive"
   | "secondary";
 
-export interface AppIconProps extends Omit<LucideProps, "color"> {
+interface AppIconProps extends Omit<LucideProps, "color"> {
   icon: LucideIcon;
   color?: string;
   tone?: IconTone;

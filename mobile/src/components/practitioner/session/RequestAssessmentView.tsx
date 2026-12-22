@@ -12,13 +12,13 @@ import {
 } from "@/components/ui";
 import { ArrowLeft, CheckCircle2, Circle } from "lucide-react-native";
 
-export interface AssessmentInstrument {
+interface AssessmentInstrument {
   id: string;
   name: string;
   duration: string;
 }
 
-export interface RequestAssessmentViewProps {
+interface RequestAssessmentViewProps {
   instruments?: AssessmentInstrument[];
   onSendAssessment: (instrumentId: string) => void | Promise<void>;
   onCancel: () => void;
@@ -107,7 +107,7 @@ export function RequestAssessmentView({
         </VStack>
 
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/40">
-          <Text size="sm" className="text-muted-foreground leading-relaxed">
+          <Text size="sm" className="text-justify text-muted-foreground leading-relaxed">
             Instrumen klinis terstandar dikirimkan ke pasien dan hasilnya tersimpan pada rekam konsultasi.
           </Text>
         </Box>

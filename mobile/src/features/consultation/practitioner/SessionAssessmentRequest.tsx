@@ -1,4 +1,5 @@
 import { actionErrorMessage } from "@/utils/action-error-message";
+import { LoadingState, ErrorState } from "@/components/common/AsyncState";
 import { Alert } from "react-native";
 import { RequestAssessmentView } from "@/components/practitioner/session";
 import { haptics } from "@/utils";
@@ -16,6 +17,11 @@ export function SessionAssessmentRequest({
 }: Pick<ReturnType<typeof usePractitionerChat>,
   "setActiveView" | "activeConsultation" | "activeContext" | "psychometricInstruments" | "canInteract" | "sendMessageMutation" | "assignAssessmentMutation" | "setAssessmentSent"
 >) {
+  const back = () => setActiveView("room");
+  if (!canInteract) return <ErrorState fullScreen label="Sesi tidak aktif" onRetry={back} retryLabel="Kembali" onBack={back} />;
+  if (psychometricInstruments.isError) return <ErrorState fullScreen label="Instrumen gagal dimuat"
+    onRetry={() => void psychometricInstruments.refetch()} onBack={back} />;
+  if (psychometricInstruments.isPending) return <LoadingState fullScreen label="Memuat instrumen" onBack={back} />;
   return (
     <RequestAssessmentView
       instruments={

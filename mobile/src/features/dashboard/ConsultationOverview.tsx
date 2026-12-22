@@ -1,11 +1,11 @@
-import { ArrowRight, ClipboardCheck, MessageSquare } from "lucide-react-native";
+import { ExploreActions } from "./ExploreActions";
+import { ArrowRight } from "lucide-react-native";
 import {
   Box,
   Text,
   Heading,
   VStack,
   HStack,
-  Pressable,
   Button,
   ButtonText,
   Badge,
@@ -22,13 +22,16 @@ export function ConsultationOverview({
   activeConsultation,
   activePractitionerName,
   activePractitionerTitle,
-  isPaymentStatusLoading,
+  isPaymentStatusLoading, paymentError, retryDashboardQueries, isBpjs,
   isConsultationPaid,
   isConsultationPendingPayment,
-  isWaitingRoomDeadlinePassed,
+  waitingRoomStatus, isWaitingRoomDeadlinePassed,
 }: Pick<ReturnType<typeof useDashboard>,
-  "router" | "isWaitingRoomActive" | "isWaitingRoomMatched" | "activeConsultation" | "activePractitionerName" | "activePractitionerTitle" | "isPaymentStatusLoading" | "isConsultationPaid" | "isConsultationPendingPayment" | "isWaitingRoomDeadlinePassed"
+  "waitingRoomStatus" | "paymentError" | "retryDashboardQueries" | "isBpjs" | "router" | "isWaitingRoomActive" | "isWaitingRoomMatched" | "activeConsultation" | "activePractitionerName" | "activePractitionerTitle" | "isPaymentStatusLoading" | "isConsultationPaid" | "isConsultationPendingPayment" | "isWaitingRoomDeadlinePassed"
 >) {
+  const stage = waitingRoomStatus === "AWAITING_PACKAGE_SELECTION" ? "Pilih paket konsultasi"
+    : waitingRoomStatus === "ESCALATED" ? "Bantuan darurat"
+    : ["REVIEW_PENDING", "MANUAL_REQUIRED"].includes(waitingRoomStatus ?? "") ? "Menunggu tinjauan klinis" : undefined;
   const canEnter = activeConsultation?.status === "ACTIVE" || isConsultationPaid;
   return (
     <VStack space="lg" className="pt-1">
@@ -43,7 +46,7 @@ export function ConsultationOverview({
               className="bg-primary/10 border border-primary/20 rounded-full px-3 py-1"
             >
               <BadgeText className="text-sm font-bold text-primary">
-                {canEnter
+                {paymentError || isPaymentStatusLoading ? "Menunggu status" : canEnter
                   ? activeConsultation?.status === "ACTIVE"
                     ? "Sesi Berlangsung"
                     : "Sudah Lunas · Siap Masuk"
@@ -54,7 +57,7 @@ export function ConsultationOverview({
                         ? "Tiket Kedaluwarsa"
                         : isWaitingRoomMatched
                           ? "Praktisi ditemukan"
-                          : "Mencari praktisi"
+                          : stage ? "Status konsultasi" : "Mencari praktisi"
                       : "Sesi Aktif"}
               </BadgeText>
             </Badge>
@@ -67,12 +70,12 @@ export function ConsultationOverview({
               bold
               className="text-foreground tracking-tight"
             >
-              {canEnter
+              {paymentError || isPaymentStatusLoading ? "Status sesi" : canEnter
                 ? activePractitionerName
                   ? `Sesi dengan ${activePractitionerName}`
                   : "Sesi konsultasi Anda siap dimulai"
                 : isConsultationPendingPayment
-                  ? activePractitionerName
+                  ? isBpjs ? "Validasi kepesertaan BPJS" : activePractitionerName
                     ? `Lanjutkan pembayaran · ${activePractitionerName}`
                     : "Lanjutkan pembayaran sesi Anda"
                   : isWaitingRoomActive
@@ -80,9 +83,9 @@ export function ConsultationOverview({
                       ? "Waktu pencarian berakhir"
                       : isWaitingRoomMatched
                         ? activePractitionerName
-                          ? `${activePractitionerName} siap mendampingimu`
-                          : "Praktisi sudah menerima sesimu"
-                        : "Kami sedang mencarikan praktisi untukmu"
+                          ? `${activePractitionerName} siap mendampingi Anda`
+                          : "Praktisi sudah menerima sesi Anda"
+                        : stage ?? "Kami sedang mencari praktisi untuk Anda"
                     : "Sesi konsultasi Anda sedang berlangsung"}
             </Heading>
             {activePractitionerName ? (
@@ -93,46 +96,30 @@ export function ConsultationOverview({
             ) : null}
             <Text className="text-sm text-muted-foreground leading-relaxed">
               {isPaymentStatusLoading
-                ? "Sedang memeriksa status pembayaran dan kesiapan ruang konsultasi..."
+                ? "Memeriksa pembayaran…"
+                : paymentError ? "Status pembayaran belum tersedia"
                 : isConsultationPaid
-                  ? "Pembayaran telah terkonfirmasi lunas. Tekan tombol di bawah untuk langsung masuk ke ruang konsultasi."
+                  ? "Pembayaran sudah diterima. Anda bisa masuk ke ruang konsultasi."
                   : activeConsultation?.status === "ACTIVE"
                     ? "Sesi sedang berlangsung. Masuk untuk melanjutkan konsultasi."
                     : isConsultationPendingPayment
-                    ? "Buka rincian tagihan untuk memeriksa pembayaran sesi ini."
+                    ? isBpjs ? "Periksa kepesertaan untuk sesi ini." : "Periksa rincian tagihan sesi ini."
                     : isWaitingRoomActive
                       ? isWaitingRoomDeadlinePassed
                         ? "Mulai pencarian baru untuk melanjutkan konsultasi."
                         : isWaitingRoomMatched
-                          ? "Buka status pencocokan untuk memeriksa ketersediaan sesi."
-                          : "Buka status pencocokan atau tunggu di sini."
+                          ? "Periksa apakah sesi Anda sudah bisa dimulai."
+                          : stage ? "Buka rincian untuk melihat langkah berikutnya." : "Anda dapat menunggu di sini atau membuka rincian pencarian."
                       : "Tekan tombol di bawah untuk masuk ke ruang konsultasi."}
             </Text>
           </VStack>
-
-          {/* 4-Step Progress Indicator */}
-          <HStack space="xs" className="w-full py-1">
-            <Box className="flex-1 h-1.5 rounded-full bg-primary" />
-            <Box className="flex-1 h-1.5 rounded-full bg-primary" />
-            <Box
-              className={`flex-1 h-1.5 rounded-full ${
-                canEnter || isConsultationPendingPayment || !isWaitingRoomActive || isWaitingRoomMatched
-                  ? "bg-primary"
-                  : "bg-border"
-              }`}
-            />
-            <Box
-              className={`flex-1 h-1.5 rounded-full ${
-                canEnter || !isWaitingRoomActive ? "bg-primary" : "bg-border"
-              }`}
-            />
-          </HStack>
 
           <Button
             size="lg"
             isDisabled={isPaymentStatusLoading}
             onPress={() => {
               if (isPaymentStatusLoading) return;
+              if (paymentError) return retryDashboardQueries();
               haptics.medium();
               if (canEnter && activeConsultation?.id) {
                 router.push({
@@ -141,7 +128,7 @@ export function ConsultationOverview({
                 } as any);
               } else if (isConsultationPendingPayment && activeConsultation?.id) {
                 router.push({
-                  pathname: ROUTES.PATIENT.CHECKOUT,
+                  pathname: isBpjs ? ROUTES.PATIENT.PAYMENT_BPJS : ROUTES.PATIENT.CHECKOUT,
                   params: {
                     consultationId: activeConsultation.id,
                   },
@@ -155,19 +142,20 @@ export function ConsultationOverview({
                 } as any);
               }
             }}
-            className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
+            className="w-full min-h-[52px] py-3 rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
           >
             <ButtonText className="text-primary-foreground font-bold text-base">
               {isPaymentStatusLoading
-                ? "Memeriksa Status..."
+                ? "Memeriksa…"
+                : paymentError ? "Periksa lagi"
                 : canEnter
-                  ? "Masuk ke Ruang Konsultasi"
+                  ? "Buka ruang konsultasi"
                   : isConsultationPendingPayment
-                    ? "Lanjutkan Pembayaran"
+                    ? isBpjs ? "Periksa BPJS" : "Lanjutkan pembayaran"
                     : isWaitingRoomActive
                       ? isWaitingRoomDeadlinePassed
                         ? "Cari Praktisi Lagi"
-                        : "Lihat Status Pencocokan"
+                        : stage ? "Buka rincian" : "Lihat status pencarian"
                       : "Masuk ke Sesi Konsultasi"}
             </ButtonText>
             <ArrowRight size={18} color="#FFFFFF" className="ml-1" />
@@ -175,51 +163,7 @@ export function ConsultationOverview({
         </VStack>
       </Box>
 
-      {/* Grid 2 Kolom (Wireframe BR3) */}
-      <VStack space="xs" className="pt-1">
-        <Text className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">
-          UNTUK DIRIMU SENDIRI
-        </Text>
-        <HStack space="sm" className="w-full">
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              router.push({
-                pathname: ROUTES.PATIENT.SELF_SCREENING,
-              } as any);
-            }}
-            className="flex-1 rounded-xl bg-card border border-border p-4 active:bg-muted"
-          >
-            <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mb-3">
-              <ClipboardCheck size={20} color="#4A3B6B" />
-            </Box>
-            <Text className="text-base font-bold text-foreground">
-              Tes mandiri
-            </Text>
-            <Text className="text-sm text-muted-foreground mt-0.5 leading-snug">
-              Cek stres & kecemasan
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              router.push(ROUTES.PATIENT.COMMUNITY as any);
-            }}
-            className="flex-1 rounded-xl bg-card border border-border p-4 active:bg-muted"
-          >
-            <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mb-3">
-              <MessageSquare size={20} color="#4A3B6B" />
-            </Box>
-            <Text className="text-base font-bold text-foreground">
-              Feed
-            </Text>
-            <Text className="text-sm text-muted-foreground mt-0.5 leading-snug">
-              Cerita & komunitas
-            </Text>
-          </Pressable>
-        </HStack>
-      </VStack>
+      <ExploreActions router={router} />
     </VStack>
   );
 }

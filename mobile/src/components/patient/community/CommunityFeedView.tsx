@@ -1,11 +1,13 @@
+import { CommunityHelp } from "./CommunityHelp";
+import { postAuthor } from "./postAuthor";
 import React from "react";
 import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
-import { Plus, AlertCircle } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { PostDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
 import { formatCommunityDate } from "./formatCommunityDate";
 
-export interface CommunityFeedViewProps {
+interface CommunityFeedViewProps {
   posts: PostDto[];
   isLoading?: boolean;
   activeFilter?: "semua" | "postinganmu";
@@ -13,17 +15,18 @@ export interface CommunityFeedViewProps {
   onSelectPost: (post: PostDto) => void;
   onCreatePost: () => void;
   onOpenCrisis: () => void;
-  onLoadMore?: () => void;
+  onRefresh?: () => void;
 }
 
 export function CommunityFeedView({
   posts,
+  isLoading,
   activeFilter = "semua",
   onFilterChange,
   onSelectPost,
   onCreatePost,
   onOpenCrisis,
-  onLoadMore,
+  onRefresh,
 }: CommunityFeedViewProps) {
   const displayPosts = posts ?? [];
 
@@ -38,11 +41,8 @@ export function CommunityFeedView({
         <HStack className="items-start justify-between gap-2 pt-2">
           <VStack space="xs" className="flex-1">
             <Heading size="xl" bold className="text-foreground text-2xl">
-              Feed
+              Komunitas
             </Heading>
-            <Text size="sm" className="text-sm text-muted-foreground">
-              Cerita dan edukasi komunitas.
-            </Text>
           </VStack>
           <Pressable
             accessibilityRole="button"
@@ -51,7 +51,7 @@ export function CommunityFeedView({
               haptics.medium();
               onCreatePost();
             }}
-            className="flex-row items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-primary border-[1.5px] border-primary active:opacity-80"
+            className="flex-row items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-full bg-primary border-[1.5px] border-primary active:opacity-80"
           >
             <Plus size={16} color="#FFFFFF" />
             <Text size="sm" className="text-sm font-semibold text-white">
@@ -61,7 +61,7 @@ export function CommunityFeedView({
         </HStack>
 
         {/* Filter Pills */}
-        <HStack space="xs" className="gap-2">
+        <HStack space="xs" className="gap-2 flex-wrap">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tampilkan semua posting"
@@ -69,7 +69,7 @@ export function CommunityFeedView({
               haptics.selection();
               onFilterChange?.("semua");
             }}
-            className={`min-h-[40px] px-4 rounded-full items-center justify-center ${
+            className={`min-h-[48px] px-4 rounded-full items-center justify-center ${
               activeFilter === "semua"
                 ? "bg-[#EEEEEE] border-2 border-foreground"
                 : "bg-card border-[1.5px] border-border"
@@ -78,7 +78,7 @@ export function CommunityFeedView({
             <Text
               size="sm"
               className={`text-sm ${
-                activeFilter === "semua"
+              activeFilter === "semua"
                   ? "font-bold text-foreground"
                   : "font-semibold text-muted-foreground"
               }`}
@@ -94,7 +94,7 @@ export function CommunityFeedView({
               haptics.selection();
               onFilterChange?.("postinganmu");
             }}
-            className={`min-h-[40px] px-4 rounded-full items-center justify-center ${
+            className={`min-h-[48px] px-4 rounded-full items-center justify-center ${
               activeFilter === "postinganmu"
                 ? "bg-[#EEEEEE] border-2 border-foreground"
                 : "bg-card border-[1.5px] border-border"
@@ -103,55 +103,52 @@ export function CommunityFeedView({
             <Text
               size="sm"
               className={`text-sm ${
-                activeFilter === "postinganmu"
+              activeFilter === "postinganmu"
                   ? "font-bold text-foreground"
                   : "font-semibold text-muted-foreground"
               }`}
             >
-              Postinganmu
+              Postingan Anda
             </Text>
           </Pressable>
         </HStack>
 
-        {/* Clinical Disclaimer Notice Box */}
-        <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
-          <Text size="sm" className="text-sm text-foreground leading-relaxed">
-            Isi Feed adalah cerita dan edukasi dari pengguna, bukan nasihat klinis atau pengganti konsultasi.
+        <VStack>
+          <Text size="sm" className="text-muted-foreground">
+            Cerita pengguna tidak menggantikan konsultasi.
           </Text>
-        </Box>
+          <CommunityHelp onPress={onOpenCrisis} />
+        </VStack>
+        {isLoading && !displayPosts.length && <Text accessibilityLiveRegion="polite">Memuat posting…</Text>}
 
         {/* Post List */}
         <VStack space="sm" className="gap-3">
           {displayPosts.map((post) => {
-            const isCrisisPost = post.id === "post-3";
+            const author = postAuthor(post);
             const categoryLabel = (post.category || "PENGALAMAN").toUpperCase();
 
             return (
               <Pressable
                 key={post.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Posting dari ${post.authorName || "Pengguna"}`}
+                accessibilityLabel={`Posting dari ${author}`}
                 onPress={() => {
                   haptics.light();
-                  if (isCrisisPost) {
-                    onOpenCrisis();
-                  } else {
-                    onSelectPost(post);
-                  }
+                  onSelectPost(post);
                 }}
                 className="bg-card border-[1.5px] border-border rounded-2xl p-4 active:border-primary"
               >
                 {/* Author Info & Category Badge */}
-                <HStack className="items-center justify-between gap-2 mb-2.5">
-                  <HStack className="items-center gap-2.5 flex-1">
+                <HStack className="items-center justify-between flex-wrap gap-2 mb-2.5">
+                  <HStack className="items-center gap-2.5 flex-1 min-w-[128px]">
                     <Box className="w-8 h-8 rounded-full border-[1.5px] border-dashed border-[#555555] bg-muted/30 items-center justify-center">
                       <Text size="sm" bold className="text-sm text-foreground">
-                        {(post.authorName || "Anonim").charAt(0).toUpperCase()}
+                        {author.charAt(0).toUpperCase()}
                       </Text>
                     </Box>
                     <VStack className="flex-1">
                       <Text size="sm" bold className="text-sm text-foreground" numberOfLines={1}>
-                        {post.authorName || "Anonim"}
+                        {author}
                       </Text>
                       <Text size="sm" className="text-sm text-muted-foreground">
                         {formatCommunityDate(post.createdAt)}
@@ -175,34 +172,16 @@ export function CommunityFeedView({
                   <Text size="sm" className="text-sm font-semibold text-muted-foreground">
                     Lihat balasan ›
                   </Text>
-                  {isCrisisPost && (
-                    <HStack className="items-center gap-1">
-                      <AlertCircle size={14} color="#75618E" />
-                      <Text size="sm" className="text-sm font-medium text-primary">
-                        Bantuan Segera
-                      </Text>
-                    </HStack>
-                  )}
                 </HStack>
               </Pressable>
             );
           })}
         </VStack>
 
-        {/* Load More Button */}
-        {onLoadMore && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Muat lebih banyak posting"
-            onPress={() => {
-              haptics.light();
-              onLoadMore();
-            }}
-            className="min-h-[44px] items-center justify-center rounded-xl bg-card border border-border mt-2 active:bg-muted"
-          >
-            <Text size="sm" bold className="text-sm text-foreground font-semibold">
-              Muat lebih banyak
-            </Text>
+        {onRefresh && displayPosts.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={onRefresh}
+            className="min-h-[48px] items-center justify-center rounded-xl border border-border">
+            <Text bold className="text-primary">Perbarui posting</Text>
           </Pressable>
         )}
       </VStack>

@@ -64,7 +64,7 @@ describe("15. Post-Consultation Follow-up & Care Plan (Screens 48-51)", () => {
     it("should provide add to calendar button and reschedule notice", () => {
       const content = fs.readFileSync(confirmedFile, "utf-8");
       expect(content).toContain("Bagikan jadwal");
-      expect(content).toContain("Kamu bisa mengubah jadwal sampai");
+      expect(content).toContain("Anda bisa mengubah jadwal sampai");
       expect(content).toContain("Lihat Jadwalku");
       expect(content).toContain("Ke Beranda");
     });

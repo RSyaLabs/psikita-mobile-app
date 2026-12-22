@@ -1,11 +1,15 @@
 import React, { useRef, useState } from "react";
-import { ChevronLeft, Lock } from "lucide-react-native";
+import { ChevronLeft, HelpCircle } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, Input, InputField, Avatar, AvatarFallbackText, AvatarImage, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 import { getInitials } from "@/utils/format";
 
-export interface ProfessionalProfileViewProps {
+interface ProfessionalProfileViewProps {
   initialName?: string;
+  rejected?: boolean;
+  skills?: string;
+  onRefresh?: () => void;
+  onVerifyIdentity?: () => void;
   psychiatrist?: boolean;
   strExpiryDate?: string;
   sipExpiryDate?: string;
@@ -18,6 +22,7 @@ export interface ProfessionalProfileViewProps {
 
 export const ProfessionalProfileView = React.memo(function ProfessionalProfileView({
   initialName = "",
+  rejected, skills, onRefresh, onVerifyIdentity,
   psychiatrist = false,
   strExpiryDate = "-",
   sipExpiryDate = "-",
@@ -77,30 +82,38 @@ export const ProfessionalProfileView = React.memo(function ProfessionalProfileVi
             <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider px-1 font-semibold">KREDENSIAL</Text>
             <Box className="border border-border bg-card rounded-2xl overflow-hidden">
               {(psychiatrist ? [
-                { title: "STR", date: strExpiryDate, label: "Verifikasi ulang STR" },
-                { title: "SIP", date: sipExpiryDate, label: "Verifikasi ulang SIP" },
-              ] : [{ title: "SIPP", date: sipExpiryDate, label: "Verifikasi ulang SIPP" }]).map((item, idx) => (
-                <Pressable key={item.title} onPress={() => { haptics.selection(); if (onVerifyCredentials) onVerifyCredentials(); }} accessibilityRole="button" accessibilityLabel={item.label} className={`p-4 flex-row items-center justify-between active:bg-muted ${idx > 0 ? "border-t border-dashed border-border" : ""}`}>
+                { title: "STR", date: strExpiryDate },
+                { title: "SIP", date: sipExpiryDate },
+              ] : [{ title: "SIPP", date: sipExpiryDate }]).map((item, idx) => (
+                <Pressable key={item.title} onPress={() => { haptics.selection(); if (onVerifyCredentials) onVerifyCredentials(); }} accessibilityRole="button" accessibilityLabel={`Bantuan ${item.title}, ${item.date}`} className={`p-4 flex-row items-center justify-between active:bg-muted ${idx > 0 ? "border-t border-dashed border-border" : ""}`}>
                   <VStack className="flex-1 pr-2">
                     <Text size="md" bold className="text-foreground">{item.title}</Text>
                     <Text size="sm" className="text-muted-foreground">
                       {/^\d{2,4}[-/.]/.test(item.date)
                         ? `Berlaku sampai ${item.date}`
-                        : `Status: ${item.date}`}
+                        : item.date}
                     </Text>
                   </VStack>
                   <HStack space="xs" className="items-center bg-muted px-2.5 py-1 rounded-lg">
-                    <Lock size={12} color="#75618E" />
-                    <Text size="sm" bold className="text-muted-foreground ml-1">Terkunci</Text>
+                    <HelpCircle size={12} color="#75618E" />
+                    <Text size="sm" bold className="text-muted-foreground ml-1">Bantuan</Text>
                   </HStack>
                 </Pressable>
               ))}
             </Box>
           </VStack>
 
+          {skills ? <VStack space="xs">
+            <Text bold>Kompetensi terverifikasi</Text>
+            <Text>{skills}</Text>
+          </VStack> : null}
+          {onRefresh && <Button variant="outline" onPress={onRefresh}><ButtonText>Periksa status lagi</ButtonText></Button>}
+          {onVerifyIdentity && <Button variant="outline" onPress={onVerifyIdentity}><ButtonText>Verifikasi identitas</ButtonText></Button>}
+
           <Box className="border border-dashed border-muted-foreground/40 bg-muted/30 rounded-2xl p-4">
             <Text size="sm" className="text-foreground font-medium leading-relaxed">
-              Mengubah kredensial perlu ditinjau ulang oleh tim SeraPhany.
+              {rejected ? "Pengajuan ditolak. Ketuk izin untuk meminta alasan dan cara mengajukan ulang ke support@seraphany.id."
+                : "Perubahan izin perlu ditinjau tim SeraPhany."}
             </Text>
           </Box>
 

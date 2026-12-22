@@ -9,10 +9,10 @@ interface ScheduleAppointmentItem {
   timeLabel: string;
   patientName: string;
   subtitle: string;
-  status: "confirmed" | "pending_payment";
+  status: "confirmed" | "pending_payment" | "waiting";
 }
 
-export interface WeeklyScheduleViewProps {
+interface WeeklyScheduleViewProps {
   appointments?: ScheduleAppointmentItem[];
   onBack: () => void;
   onOpenAvailability: () => void;

@@ -1,13 +1,13 @@
+import { ExploreActions } from "./ExploreActions";
 import { Alert } from "react-native";
-import { Sparkles, ArrowRight, ClipboardCheck, MessageSquare } from "lucide-react-native";
-import { Box, Text, Heading, VStack, HStack, Pressable, Button, ButtonText } from "@/components/ui";
+import { MessagesSquare, ArrowRight } from "lucide-react-native";
+import { Box, Text, Heading, VStack, HStack, Button, ButtonText } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
 import type { useDashboard } from "./useDashboard";
 
 export function DashboardActions({
   router,
-  selectedMood,
   patientProfileQuery,
   patient,
   waitingRoomQuery,
@@ -15,10 +15,8 @@ export function DashboardActions({
   retryDashboardQueries,
   hasPatientProfile,
   hasPatientSessionSnapshot,
-  handleMoodSelect,
-  MOODS,
 }: Pick<ReturnType<typeof useDashboard>,
-  "router" | "selectedMood" | "patientProfileQuery" | "patient" | "waitingRoomQuery" | "patientConsultationsQuery" | "retryDashboardQueries" | "hasPatientProfile" | "hasPatientSessionSnapshot" | "handleMoodSelect" | "MOODS"
+  "router" | "patientProfileQuery" | "patient" | "waitingRoomQuery" | "patientConsultationsQuery" | "retryDashboardQueries" | "hasPatientProfile" | "hasPatientSessionSnapshot"
 >) {
   return (
     <VStack space="lg" className="pt-1">
@@ -26,10 +24,10 @@ export function DashboardActions({
         <Box className="rounded-xl bg-amber-50 border border-amber-200 p-4 shadow-xs">
           <VStack space="sm">
             <Text className="text-sm font-bold text-amber-900">
-              Identitas Terverifikasi • Lengkapi Data Rekam Medis
+              Lengkapi profil pasien
             </Text>
             <Text className="text-sm text-amber-800 leading-relaxed">
-              e-KTP Anda sudah terverifikasi. Lengkapi data profil pasien sekali lagi agar triase dan konsultasi bisa langsung berjalan.
+              Identitas Anda sudah terverifikasi. Lengkapi profil sebelum memulai konsultasi.
             </Text>
             <Button
               size="default"
@@ -37,7 +35,7 @@ export function DashboardActions({
                 haptics.medium();
                 router.push(ROUTES.PATIENT.ONBOARDING as any);
               }}
-              className="w-full h-11 rounded-xl bg-primary items-center justify-center"
+              className="w-full min-h-12 rounded-xl bg-primary items-center justify-center"
             >
               <ButtonText className="text-primary-foreground font-bold text-sm">
                 Lengkapi Data Pasien Sekarang
@@ -47,12 +45,12 @@ export function DashboardActions({
         </Box>
       )}
 
-      {/* Hero Mulai Konsultasi */}
-      <Box className="rounded-xl bg-card border-[2px] border-primary/30 p-5 shadow-sm">
+      {!(patientProfileQuery.isSuccess && !hasPatientProfile) && (
+      <Box className="rounded-xl bg-card border border-border p-5 shadow-sm">
         <VStack space="md">
           <HStack space="xs" className="items-center">
             <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mr-2">
-              <Sparkles size={22} color="#4A3B6B" />
+              <MessagesSquare size={22} color="#4A3B6B" />
             </Box>
             <VStack className="flex-1">
               <Heading
@@ -61,13 +59,13 @@ export function DashboardActions({
                 bold
                 className="text-foreground tracking-tight"
               >
-                Ingin mulai konsultasi?
+                Konsultasi pribadi
               </Heading>
             </VStack>
           </HStack>
 
           <Text className="text-sm text-muted-foreground leading-relaxed">
-            Dari jawabanmu, kami akan mencarikan psikolog atau psikiater yang sesuai.
+            Jawaban Anda membantu kami mencarikan psikolog atau psikiater.
           </Text>
 
           <Button
@@ -84,7 +82,7 @@ export function DashboardActions({
               if (patientProfileQuery.isError && !patient) {
                 Alert.alert(
                   "Profil Belum Tersedia",
-                  "Kami tidak dapat memastikan status profil. Muat ulang dashboard sebelum melanjutkan.",
+                  "Kami tidak dapat memastikan status profil. Muat ulang Beranda sebelum melanjutkan.",
                 );
                 retryDashboardQueries();
                 return;
@@ -96,7 +94,7 @@ export function DashboardActions({
               ) {
                 Alert.alert(
                   "Status Konsultasi Belum Tersedia",
-                  "Coba perbarui dashboard sebelum memulai sesi baru agar konsultasi aktif tidak terlewat.",
+                  "Coba perbarui Beranda sebelum memulai sesi baru agar konsultasi aktif tidak terlewat.",
                 );
                 retryDashboardQueries();
                 return;
@@ -110,7 +108,7 @@ export function DashboardActions({
                 params: { mode: "consultation" },
               } as any);
             }}
-            className="w-full h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
+            className="w-full min-h-[52px] rounded-xl bg-primary active:opacity-90 flex-row items-center justify-center shadow-sm"
           >
             <ButtonText className="text-primary-foreground font-bold text-base">
               Mulai Konsultasi
@@ -119,98 +117,13 @@ export function DashboardActions({
           </Button>
 
           <Text className="text-sm text-muted-foreground text-center">
-            Privat dan bukan diagnosis.
+            Biaya ditampilkan sebelum pembayaran.
           </Text>
         </VStack>
       </Box>
 
-      {/* Mood Check-In Section (Wireframe BR2) */}
-      <VStack space="xs" className="pt-1">
-        <Text className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">
-          BAGAIMANA PERASAANMU HARI INI? (OPSIONAL)
-        </Text>
-        <HStack space="xs" className="w-full">
-          {MOODS.map((mood) => {
-            const isSelected = selectedMood === mood.id;
-            const IconComp = mood.icon;
-            return (
-              <Pressable
-                key={mood.id}
-                onPress={() => handleMoodSelect(mood.id)}
-                className={`flex-1 py-3 px-1 rounded-xl items-center justify-center border ${
-                  isSelected
-                    ? "bg-primary/10 border-primary"
-                    : "bg-card border-border/80 active:bg-muted"
-                }`}
-              >
-                <IconComp
-                  size={22}
-                  color={isSelected ? "#4A3B6B" : "#75618E"}
-                  strokeWidth={isSelected ? 2.5 : 2}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  className={`text-sm mt-1.5 ${
-                    isSelected
-                      ? "font-bold text-primary"
-                      : "font-semibold text-foreground"
-                  }`}
-                >
-                  {mood.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </HStack>
-      </VStack>
-
-      {/* Grid 2 Kolom: UNTUK DIRIMU SENDIRI (Wireframe BR2) */}
-      <VStack space="xs" className="pt-1">
-        <Text className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">
-          UNTUK DIRIMU SENDIRI
-        </Text>
-        <HStack space="sm" className="w-full">
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              router.push({
-                pathname: ROUTES.PATIENT.SELF_SCREENING,
-              } as any);
-            }}
-            className="flex-1 rounded-xl bg-card border border-border p-4 active:bg-muted"
-          >
-            <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mb-3">
-              <ClipboardCheck size={20} color="#4A3B6B" />
-            </Box>
-            <Text className="text-base font-bold text-foreground">
-              Tes mandiri
-            </Text>
-            <Text className="text-sm text-muted-foreground mt-0.5 leading-snug">
-              Cek stres & kecemasan
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              haptics.light();
-              router.push(ROUTES.PATIENT.COMMUNITY as any);
-            }}
-            className="flex-1 rounded-xl bg-card border border-border p-4 active:bg-muted"
-          >
-            <Box className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mb-3">
-              <MessageSquare size={20} color="#4A3B6B" />
-            </Box>
-            <Text className="text-base font-bold text-foreground">
-              Feed
-            </Text>
-            <Text className="text-sm text-muted-foreground mt-0.5 leading-snug">
-              Cerita & komunitas
-            </Text>
-          </Pressable>
-        </HStack>
-      </VStack>
+      )}
+      <ExploreActions router={router} />
     </VStack>
   );
 }

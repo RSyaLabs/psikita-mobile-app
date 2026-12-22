@@ -13,7 +13,7 @@ describe("Tahap 9: Riwayat Konsultasi, Ubah Jadwal & Pengembalian Dana (Screens 
 
     it("should render Sesi header and subtitle per Wireframe RW1", () => {
       expect(content).toContain("Sesi");
-      expect(content).toContain("Semua konsultasimu di satu tempat.");
+      expect(content).toContain("Semua konsultasi Anda di satu tempat.");
     });
 
     it("should provide Berlangsung and Selesai pill filter tabs", () => {

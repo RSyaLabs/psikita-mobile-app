@@ -89,9 +89,9 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
       expect(vaContent).toContain("Lewat ATM");
       expect(vaContent).toContain("Lewat m-Banking");
       expect(vaContent).toContain(
-        "Jangan membayar dua kali. Jika sudah membayar, tekan tombol di bawah.",
+        "Sudah membayar? Periksa statusnya di bawah. Jangan membayar dua kali.",
       );
-      expect(vaContent).toContain("Saya Sudah Bayar");
+      expect(vaContent).toContain("Periksa pembayaran");
       expect(vaContent).toContain("Ganti metode pembayaran");
     });
   });
@@ -111,7 +111,7 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
       expect(qrisContent).toContain(
         "Satu kode QR hanya untuk satu pembayaran. Jangan membayar dua kali.",
       );
-      expect(qrisContent).toContain("Saya Sudah Bayar");
+      expect(qrisContent).toContain("Periksa pembayaran");
       expect(qrisContent).toContain("Ganti metode pembayaran");
     });
   });
@@ -138,10 +138,10 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
     it("should verify Screen 39 status checking screen renders polling radar and action buttons", () => {
       const checkingFile = path.join(paymentDir, "PaymentStatusChecking.tsx");
       const content = readScreenSource(checkingFile, "utf-8");
-      expect(content).toContain("Sedang memeriksa pembayaranmu");
-      expect(content).toContain("Menunggu konfirmasi bank");
-      expect(content).toContain("Sesi siap dimulai");
-      expect(content).toContain("Cek Status Sekarang");
+      expect(content).toContain("Menunggu konfirmasi pembayaran");
+      expect(content).toContain("Menunggu konfirmasi penyedia pembayaran");
+      expect(content).toContain("Langkah berikutnya: lihat bukti pembayaran");
+      expect(content).toContain("Periksa pembayaran");
       expect(content).toContain("Lihat petunjuk pembayaran");
     });
 
@@ -161,14 +161,14 @@ describe("13. Tahap 6: Alur Pembayaran & Invoice (Wireframe Screens 33-42)", () 
       const failedFile = path.join(paymentDir, "PaymentFailedView.tsx");
       const failedContent = readScreenSource(failedFile, "utf-8");
       expect(failedContent).toContain("Pembayaran tidak berhasil");
-      expect(failedContent).toContain("Pilih Metode Lain");
-      expect(failedContent).toContain("Cek Status Sekarang");
+      expect(failedContent).toContain("Pilih metode lain");
+      expect(failedContent).toContain("Periksa pembayaran");
 
       const expiredFile = path.join(paymentDir, "PaymentExpiredView.tsx");
       const expiredContent = readScreenSource(expiredFile, "utf-8");
       expect(expiredContent).toContain("Waktu pembayaran habis");
-      expect(expiredContent).toContain("Kembali ke Pembayaran");
-      expect(expiredContent).toContain("Cek Status Sekarang");
+      expect(expiredContent).toContain("Kembali ke pembayaran");
+      expect(expiredContent).toContain("Periksa pembayaran");
     });
   });
 

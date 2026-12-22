@@ -51,7 +51,7 @@ export function usePaymentStatus({
         haptics.error();
         Alert.alert(
           "Pembayaran Belum Dibuat",
-          "Instruksi pembayaran belum diterima. Silakan ulangi dari halaman checkout.",
+          "Petunjuk pembayaran belum tersedia. Buka kembali rincian tagihan.",
         );
       }
       return;
@@ -113,7 +113,7 @@ export function usePaymentStatus({
       }
       // While instructions are visible, observe the order without asking the
       // gateway to reconcile a transaction the patient may not have paid yet.
-      if (silent && activeMode !== "checking" && latestOrder.paymentStatus !== "EXPIRED") return;
+      if (silent && activeMode !== "checking" && activeMode !== "expired" && latestOrder.paymentStatus !== "EXPIRED") return;
       const last = lastGatewaySync.current;
       if (silent && last?.id === targetPaymentId && Date.now() - last.time < 30000) return;
       lastGatewaySync.current = { id: targetPaymentId, time: Date.now() };
@@ -173,7 +173,8 @@ export function usePaymentStatus({
   const watchingOrder = showingInstructions && !isBillingOrderExpired &&
     paymentResult && paymentResult.billingOrderId === serverContext?.billingOrderId;
   usePaymentPolling(
-    activeMode === "checking" || watchingOrder ? serverContext?.billingOrderId : undefined,
+    activeMode === "checking" || watchingOrder ||
+      (activeMode === "expired" && billingOrder?.paymentStatus === "PENDING") ? serverContext?.billingOrderId : undefined,
     handleCheckStatus,
   );
 

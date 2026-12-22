@@ -3,7 +3,7 @@ import { Check, ChevronLeft } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, Input, InputField, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface EditScheduleHoursViewProps {
+interface EditScheduleHoursViewProps {
   dayName?: string;
   initialActive?: boolean;
   initialStart?: string;

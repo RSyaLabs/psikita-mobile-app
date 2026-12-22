@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
 import {
   Shield,
   X,
@@ -27,7 +27,7 @@ import {
 /* -------------------------------------------------------------------------- */
 /*                            PatientPrivacyModal                             */
 /* -------------------------------------------------------------------------- */
-export interface PatientPrivacyModalProps {
+interface PatientPrivacyModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
@@ -50,7 +50,7 @@ export function PatientPrivacyModal({
       <ModalContent className="bg-card rounded-3xl border border-border p-5 w-[92%] max-w-[390px]">
         <ModalHeader className="pb-3 border-b border-border/50">
           <HStack space="xs" className="items-center justify-between w-full">
-            <HStack space="xs" className="items-center">
+            <HStack space="xs" className="flex-1 items-center">
               <Box className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
                 <Shield size={18} color="#4A3B6B" />
               </Box>
@@ -62,7 +62,7 @@ export function PatientPrivacyModal({
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Tutup kebijakan privasi"
-              className="p-1 rounded-full active:bg-muted"
+              className="w-12 h-12 items-center justify-center rounded-full active:bg-muted"
             >
               <X size={18} color="#6E667A" />
             </Pressable>
@@ -75,13 +75,11 @@ export function PatientPrivacyModal({
               <HStack space="xs" className="items-center">
                 <Lock size={14} color="#75618E" />
                 <Text size="sm" bold className="text-foreground">
-                  Enkripsi End-to-End
+                  Jaga privasi Anda
                 </Text>
               </HStack>
               <Text size="sm" className="text-muted-foreground leading-relaxed">
-                Seluruh percakapan chat, panggilan video, dan catatan konsultasi
-                dilindungi enkripsi standar medis internasional dan hanya dapat
-                diakses oleh Anda dan praktisi yang bertugas.
+                Hindari membagikan catatan konsultasi atau data pribadi di komunitas.
               </Text>
             </VStack>
 
@@ -89,21 +87,22 @@ export function PatientPrivacyModal({
               <HStack space="xs" className="items-center">
                 <CheckCircle2 size={14} color="#75618E" />
                 <Text size="sm" bold className="text-foreground">
-                  Kepatuhan UU Perlindungan Data (PDP)
+                  Penggunaan data
                 </Text>
               </HStack>
-              <Text size="sm" className="text-muted-foreground leading-relaxed">
-                SeraPhany tunduk pada regulasi kerahasiaan medis Kemenkes RI dan
-                Undang-Undang Perlindungan Data Pribadi No. 27 Tahun 2022. Data
-                medis Anda tidak pernah diperjualbelikan kepada pihak ketiga.
+              <Text size="sm" className="text-justify text-muted-foreground leading-relaxed">
+                Baca Kebijakan Privasi untuk mengetahui cara data Anda digunakan.
+                Jika ada pertanyaan, buka Pusat bantuan dan kontak di menu Akun.
               </Text>
             </VStack>
 
             <HStack space="md" className="items-center flex-wrap pt-1">
               <Pressable
                 accessibilityRole="link"
+                className="min-h-[48px] justify-center"
                 onPress={() => {
-                  void Linking.openURL(`${WEB_BASE_URL}/syarat-layanan`).catch(() => {});
+                  void Linking.openURL(`${WEB_BASE_URL}/syarat-layanan`).catch(() =>
+                    Alert.alert("Dokumen belum dapat dibuka", "Periksa koneksi atau hubungi tim bantuan dari menu Akun."));
                 }}
               >
                 <Text size="sm" className="text-primary underline font-medium">
@@ -112,8 +111,10 @@ export function PatientPrivacyModal({
               </Pressable>
               <Pressable
                 accessibilityRole="link"
+                className="min-h-[48px] justify-center"
                 onPress={() => {
-                  void Linking.openURL(`${WEB_BASE_URL}/kebijakan-privasi`).catch(() => {});
+                  void Linking.openURL(`${WEB_BASE_URL}/kebijakan-privasi`).catch(() =>
+                    Alert.alert("Dokumen belum dapat dibuka", "Periksa koneksi atau hubungi tim bantuan dari menu Akun."));
                 }}
               >
                 <Text size="sm" className="text-primary underline font-medium">
@@ -125,7 +126,7 @@ export function PatientPrivacyModal({
             <Button
               size="default"
               onPress={onClose}
-              className="w-full bg-primary h-11 rounded-xl mt-1"
+              className="w-full bg-primary min-h-12 rounded-xl mt-1"
             >
               <ButtonText className="text-sm font-bold text-primary-foreground">
                 Saya Mengerti

@@ -1,9 +1,10 @@
+import { caseBrief, competencySummary, offerTimeLeft } from "./caseBrief";
 import { useIsFocused } from "@react-navigation/native";
 import { allocatedSession, isCurrentClaim } from "@/utils/matching-allocation";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState, useEffect } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import { MatchingOfferItem, type MyCaseItem } from "@/components/practitioner/war-room";
 import {
   useMatchingOffers,
@@ -18,7 +19,7 @@ import {
 import { ApiError } from "@/api/client";
 import { haptics } from "@/utils/haptics";
 import { isConsultationPendingResult, isConsultationResultSubmitted } from "@/utils/practitioner-session";
-export type WarRoomView =
+type WarRoomView =
   | "offers"
   | "summary"
   | "accepted"
@@ -30,37 +31,36 @@ export function useWarRoom() {
   const router = useRouter();
   const focused = useIsFocused();
   const params = useLocalSearchParams<{ view?: WarRoomView; offerId?: string; caseId?: string }>();
-  const [view, setView] = useState<WarRoomView>(params.view || "offers");
+  // Detail and confirmation require an offer or a claim from this screen.
+  const entryView = params.view === "my-cases" || params.caseId ? "my-cases" : "offers";
+  const [view, setView] = useState<WarRoomView>(entryView);
   const [selectedOffer, setSelectedOffer] = useState<MatchingOfferItem | null>(null);
   const [acceptedConsultationId, setAcceptedConsultationId] = useState<string | undefined>(undefined);
   const [acceptedPatientId, setAcceptedPatientId] = useState<string | undefined>(undefined);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    if (params.view) {
-      setView(params.view);
-    } else if (params.caseId) {
-      setView("my-cases");
-    }
-  }, [params.caseId, params.view]);
+    setView(entryView);
+  }, [entryView, params.caseId, params.offerId]);
 
   useEffect(() => {
-    if (!focused || view !== "offers") return;
+    if (!focused || (view !== "offers" && view !== "summary")) return;
+    setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [focused, view]);
 
   const profileQuery = usePractitionerProfile({ enabled: true });
   const practitionerProfile = profileQuery.data;
-  const canReceiveOffers = Boolean(practitionerProfile?.id &&
+  const canReceiveOffers = Boolean(!profileQuery.isError && !profileQuery.isPaused && practitionerProfile?.id &&
     practitionerProfile.verificationStatus === "VERIFIED" &&
     practitionerProfile.availabilityStatus === "AVAILABLE");
   const offersQuery = useMatchingOffers({
-    enabled: focused && view === "offers" && canReceiveOffers,
+    enabled: focused && (view === "offers" || view === "summary") && canReceiveOffers,
   });
   useWarRoomRealtimeSync({ enabled: focused && canReceiveOffers });
   const selectedBriefQuery = useMatchingRequestBrief(
-    selectedOffer?.id,
+    focused && view === "summary" && canReceiveOffers ? selectedOffer?.id : undefined,
   );
   const consultationsQuery = useConsultations({ enabled: practitionerProfile?.verificationStatus === "VERIFIED" });
   const accepted = useConsultation(
@@ -87,12 +87,13 @@ export function useWarRoom() {
       const patientLabel = getPatientName(c.patientId, c.patientName);
       const isPendingResult = isConsultationPendingResult(c);
       if (c.status === "ACTIVE" || c.status === "WAITING") {
+        const ready = c.status === "ACTIVE" || c.hasSessionEntitlement === true;
         return {
           id: c.id,
           patientName: patientLabel,
           complaint: c.durationMinutes ? `Sesi ${c.durationMinutes} menit` : "Konsultasi Klinis",
-          statusText: c.status === "ACTIVE" ? "Sedang berlangsung" : "Siap dimulai",
-          actionText: "Masuk Sesi ›",
+          statusText: c.status === "ACTIVE" ? "Sedang berlangsung" : ready ? "Siap dimulai" : "Menunggu konfirmasi akses",
+          actionText: ready ? "Masuk sesi" : "Periksa akses",
           actionType: "session",
           category: "aktif",
         };
@@ -103,7 +104,7 @@ export function useWarRoom() {
           patientName: patientLabel,
           complaint: "Ringkasan sesi",
           statusText: "Menunggu hasil dikirim",
-          actionText: "Isi Hasil ›",
+          actionText: "Isi hasil",
           actionType: "fill",
           category: "aktif",
         };
@@ -111,41 +112,26 @@ export function useWarRoom() {
       return {
         id: c.id,
         patientName: patientLabel,
-        complaint: "Konsultasi selesai",
+        complaint: c.status === "CANCELLED" ? "Konsultasi" : "Konsultasi selesai",
         statusText: c.status === "CANCELLED" ? "Dibatalkan" :
           isConsultationResultSubmitted(c) ? "Hasil terkirim" : "Periksa status hasil",
-        actionText: "Lihat ›",
+        actionText: "Lihat",
         actionType: "view",
         category: "selesai",
       };
     });
   }, [consultationsQuery.data, getPatientName]);
 
-  // Map server offers to MatchingOfferItem if available
-  const mappedOffers: MatchingOfferItem[] | undefined =
-    offersQuery.data && offersQuery.data.length > 0
-        ? offersQuery.data.filter(item => Boolean(item.matchingRequestId)).map(item => {
-            const acuity = item.brief?.acuity?.toLowerCase() || "mild";
-            const isUrgent = acuity === "critical" || acuity === "severe";
-            const isModerate = acuity === "moderate";
-            const remainingTimeLabel = (() => {
-              if (!item.deadlineAt) return "—";
-              const deadlineMs = Date.parse(item.deadlineAt);
-              if (!Number.isFinite(deadlineMs)) return "—";
-              const remSec = Math.max(0, Math.floor((deadlineMs - nowMs) / 1000));
-              const mins = Math.floor(remSec / 60);
-              const secs = remSec % 60;
-              return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-            })();
-            return {
-              id: item.matchingRequestId!,
-              urgency: (isUrgent ? "Mendesak" : isModerate ? "Sedang" : "Terjadwal") as "Mendesak" | "Sedang" | "Terjadwal",
-              remainingTime: remainingTimeLabel,
-              chiefComplaint: item.brief?.chiefComplaint || "Konsultasi Klinis",
-              functionalImpact: item.brief?.summaryText || "Ringkasan belum tersedia.",
-            };
-          })
-          : [];
+  // Core selects candidates and rechecks credentials, workload and scope at claim time.
+  const mappedOffers: MatchingOfferItem[] = (offersQuery.data ?? [])
+    .filter(item => canReceiveOffers && item.clinicalRequirements.practitionerType === practitionerProfile?.type)
+    .map(item => ({
+      id: item.matchingRequestId,
+      remainingTime: offerTimeLeft(item.deadlineAt, nowMs),
+      deadlineAt: item.deadlineAt,
+      requiredCompetency: competencySummary(item.clinicalRequirements),
+      ...caseBrief(item.brief),
+    }));
 
   const openedOffer = React.useRef<string>();
   useEffect(() => {
@@ -163,9 +149,30 @@ export function useWarRoom() {
     setView("summary");
   };
 
+  const currentOffer = mappedOffers.find(offer => offer.id === selectedOffer?.id);
+  const expired = currentOffer?.remainingTime === "00:00";
+  const { refetch: refreshOffers } = offersQuery;
+  useEffect(() => {
+    if (view !== "summary" || !focused || !canReceiveOffers) return;
+    if (expired) void refreshOffers();
+    const listener = AppState.addEventListener("change", state => {
+      if (state === "active") {
+        setNowMs(Date.now());
+        void refreshOffers();
+      }
+    });
+    return () => listener.remove();
+  }, [view, focused, canReceiveOffers, expired, refreshOffers]);
+
+  const claimBlocked = !canReceiveOffers || !currentOffer || expired ||
+    offersQuery.isError || offersQuery.isFetching || offersQuery.isPaused;
   const claiming = React.useRef(false);
   const handleAcceptCase = () => {
-    if (claiming.current || claimMutation.isPending) return;
+    if (claiming.current || claimMutation.isPending || claimBlocked) return;
+    if (offerTimeLeft(currentOffer?.deadlineAt, Date.now()) === "00:00") {
+      setNowMs(Date.now());
+      return;
+    }
     haptics.medium();
     if (
       !selectedOffer?.id ||
@@ -208,6 +215,20 @@ export function useWarRoom() {
       },
       onError: (err: unknown) => {
         haptics.error();
+        if (err instanceof ApiError && err.error === "PRACTITIONER_NOT_ELIGIBLE") {
+          setSelectedOffer(null);
+          setView("offers");
+          void refreshOffers();
+          void profileQuery.refetch();
+          Alert.alert("Kasus tidak dapat diterima", "Anda belum memenuhi persyaratan kasus ini. Periksa profil praktik atau pilih penawaran lain.");
+          return;
+        }
+        if (err instanceof ApiError && err.error === "PENDING_SESSION_RESULT") {
+          setSelectedOffer(null);
+          setView("my-cases");
+          Alert.alert("Lengkapi hasil sesi", "Kirim hasil sesi sebelumnya sebelum menerima kasus baru.");
+          return;
+        }
         const rawText =
           err instanceof ApiError
             ? `${err.message} ${err.error ?? ""}`.toLowerCase()
@@ -221,7 +242,6 @@ export function useWarRoom() {
         ) {
           setView("expired");
         } else if (
-          (err instanceof ApiError && err.statusCode === 409) ||
           rawText.includes("taken") ||
           rawText.includes("claimed") ||
           rawText.includes("sudah diambil")
@@ -229,8 +249,8 @@ export function useWarRoom() {
           setView("taken");
         } else {
           Alert.alert(
-            "Gagal Mengklaim Kasus",
-            actionErrorMessage(err, "Terjadi kendala koneksi saat menerima kasus. Silakan coba lagi."),
+            "Kasus belum dapat dikonfirmasi",
+            actionErrorMessage(err, "Periksa daftar kasus Anda sebelum mencoba lagi."),
           );
         }
       },
@@ -241,12 +261,16 @@ export function useWarRoom() {
     router,
     view,
     setView,
-    selectedOffer,
+    claimBlocked,
+    selectedOffer: selectedOffer && {
+      ...(currentOffer ?? selectedOffer),
+      remainingTime: currentOffer?.remainingTime ?? "—",
+    },
     acceptedConsultationId,
     acceptedName,
     acceptedPatientId,
     practitionerProfile,
-    profileQuery, offersQuery, canReceiveOffers,
+    profileQuery, offersQuery, consultationsQuery, canReceiveOffers,
     selectedBriefQuery,
     accepted,
     readyToJoin,

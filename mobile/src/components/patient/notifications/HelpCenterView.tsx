@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { View, Text, TextInput, Pressable, ScrollView, Linking } from "react-native";
+import { Alert, View, Text, TextInput, Pressable, ScrollView, Linking } from "react-native";
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, MessageSquare, Mail } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 import { AppIcon } from "@/components/common/AppIcon";
@@ -14,22 +14,22 @@ const DEFAULT_FAQS: FaqItem[] = [
   {
     id: "faq-1",
     question: "Bagaimana praktisi dipilih?",
-    answer: "Sistem menggunakan jawaban triase untuk mencari psikolog atau psikiater yang sesuai dan tersedia. Kamu bisa memeriksa status pencarian di Beranda.",
+    answer: "Sistem menggunakan jawaban triase untuk mencari psikolog atau psikiater yang sesuai dan tersedia. Anda bisa memeriksa status pencarian di Beranda.",
   },
   {
     id: "faq-2",
-    question: "Pembayaranku belum terkonfirmasi",
-    answer: "Gunakan tombol Cek Status. Jika dana sudah terpotong tetapi pembayaran belum terkonfirmasi, hubungi tim bantuan dengan bukti pembayaran.",
+    question: "Pembayaran saya belum terkonfirmasi",
+    answer: "Pilih “Periksa pembayaran” pada halaman pembayaran. Jika dana sudah terpotong tetapi pembayaran belum terkonfirmasi, hubungi tim bantuan dengan bukti pembayaran.",
   },
   {
     id: "faq-3",
-    question: "Kenapa verifikasi identitasku ditolak?",
+    question: "Mengapa verifikasi identitas saya ditolak?",
     answer: "Penolakan verifikasi umumnya terjadi jika foto KTP buram, terdapat pantulan cahaya yang menutupi NIK/nama, atau dokumen terpotong. Pastikan identitas terbaca jelas dengan pencahayaan memadai.",
   },
   {
     id: "faq-4",
-    question: "Bagaimana datamu dijaga?",
-    answer: "Data rekam medis Anda dilindungi enkripsi end-to-end berstandar UU Perlindungan Data Pribadi (UU PDP). Isi konsultasi dan asesmen bersifat rahasia dan hanya dapat diakses oleh Anda dan tenaga profesional yang bertugas.",
+    question: "Bagaimana data Anda dijaga?",
+    answer: "Buka menu Akun lalu pilih Kebijakan Privasi & Syarat Layanan untuk membaca cara data Anda digunakan. Jangan bagikan kode masuk atau rincian konsultasi di komunitas.",
   },
 ];
 
@@ -72,12 +72,13 @@ export function HelpCenterView({
     {
       id: "support",
       icon: MessageSquare,
-      title: "Hubungi Tim Support",
-      subtitle: "Balasan di dalam aplikasi",
+      title: "Hubungi tim bantuan",
+      subtitle: "Buka WhatsApp",
       testID: "btn-contact-support",
       onPress: () => {
         haptics.selection();
-        onContactSupport ? onContactSupport() : Linking.openURL("https://wa.me/6281119255772").catch(() => {});
+        onContactSupport ? onContactSupport() : Linking.openURL("https://wa.me/6281119255772").catch(() =>
+          Alert.alert("WhatsApp tidak dapat dibuka", `Kirim email ke ${supportEmail} untuk mendapatkan bantuan.`));
       },
     },
     {
@@ -88,13 +89,16 @@ export function HelpCenterView({
       testID: "btn-contact-email",
       onPress: () => {
         haptics.selection();
-        onSendEmail ? onSendEmail() : Linking.openURL(`mailto:${supportEmail}`).catch(() => {});
+        onSendEmail ? onSendEmail() : Linking.openURL(`mailto:${supportEmail}`).catch(() =>
+          Alert.alert("Aplikasi email tidak dapat dibuka", `Alamat email bantuan: ${supportEmail}`));
       },
     },
   ];
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       className="flex-1 bg-[#FAF8F5]"
       contentContainerStyle={{ padding: 24, gap: 18 }}
       showsVerticalScrollIndicator={false}
@@ -106,14 +110,14 @@ export function HelpCenterView({
           accessibilityLabel="Kembali"
           testID="btn-help-back"
           onPress={() => { haptics.light(); onBack?.(); }}
-          className="w-11 h-11 items-center justify-center rounded-full active:bg-stone-200/50"
+          className="w-12 h-12 items-center justify-center rounded-full active:bg-stone-200/50"
         >
           <AppIcon icon={ChevronLeft} size={24} tone="foreground" />
         </Pressable>
         <Text className="text-[17px] font-bold text-[#222222]">Pusat bantuan</Text>
       </View>
 
-      <View className="flex-row items-center h-[52px] border-[1.5px] border-[#333333] rounded-[24px] px-4 bg-white">
+      <View className="flex-row items-center h-[52px] border border-border rounded-[24px] px-4 bg-white">
         <AppIcon icon={Search} size={20} tone="muted" />
         <TextInput
           placeholder="Cari pertanyaan"
@@ -128,7 +132,7 @@ export function HelpCenterView({
 
       <View className="gap-2.5">
         <Text className="text-sm font-bold tracking-wider text-[#555555]">PERTANYAAN UMUM</Text>
-        <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
+        <View className="border border-border rounded-xl bg-white overflow-hidden">
           {filteredFaqs.length === 0 ? (
             <View className="p-4 items-center justify-center min-h-[80px]">
               <Text className="text-sm text-[#555555]">Tidak ada pertanyaan yang cocok dengan pencarian.</Text>
@@ -137,10 +141,11 @@ export function HelpCenterView({
             filteredFaqs.map((faq, idx) => {
               const isExpanded = expandedFaqIds.has(faq.id);
               return (
-                <View key={faq.id} className={idx > 0 ? "border-t border-dashed border-[#999999]" : ""}>
+                <View key={faq.id} className={idx > 0 ? "border-t border-border" : ""}>
                   <Pressable
                     testID={`faq-item-toggle-${faq.id}`}
                     accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
                     accessibilityLabel={faq.question}
                     onPress={() => toggleFaq(faq.id)}
                     className="flex-row items-center justify-between min-h-[56px] px-4 py-3 active:bg-stone-50"
@@ -150,7 +155,7 @@ export function HelpCenterView({
                   </Pressable>
                   {isExpanded && (
                     <View testID={`faq-item-answer-${faq.id}`} className="px-4 pb-3.5 pt-0">
-                      <Text className="text-sm leading-relaxed text-[#555555]">{faq.answer}</Text>
+                      <Text className="text-justify text-sm leading-relaxed text-[#555555]">{faq.answer}</Text>
                     </View>
                   )}
                 </View>
@@ -162,10 +167,10 @@ export function HelpCenterView({
 
       <View className="gap-2.5">
         <Text className="text-sm font-bold tracking-wider text-[#555555]">MASIH BUTUH BANTUAN?</Text>
-        <View className="border-[1.5px] border-[#333333] rounded-xl bg-white overflow-hidden">
+        <View className="border border-border rounded-xl bg-white overflow-hidden">
           {contactChannels.map((channel, idx) => (
             <View key={channel.id}>
-              {idx > 0 && <View className="border-t border-dashed border-[#999999]" />}
+              {idx > 0 && <View className="border-t border-border" />}
               <Pressable
                 testID={channel.testID}
                 accessibilityRole="button"

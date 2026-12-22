@@ -1,7 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
+import { competencyLabels } from "@/features/matching/war-room/caseBrief";
+import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 import { canManageAvailability } from "./availabilityAccess";
 import { useCallback } from "react";
 import { actionErrorMessage } from "@/utils/action-error-message";
-import { Alert, BackHandler } from "react-native";
+import { Alert, BackHandler, Linking } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { editWeek } from "@/features/practitioner/schedules";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -38,15 +41,33 @@ export default function PractitionerProfileScreen() {
     title,
     avatarUrl,
     handleVerifyCredentials,
-    scheduleAppointments,
+    scheduleAppointments, sessionsQuery,
     bankStatusText,
     handleDeleteAccount,
     handleSignOut,
     handleHelpAction,
   } = usePractitionerAccount();
   const canEdit = canManageAvailability(profile);
-  const activeView = !canEdit && (requestedView === "ubah-jam" || requestedView === "ketersediaan")
+  const activeView = !canEdit && (requestedView === "jadwal" || requestedView === "ubah-jam" || requestedView === "ketersediaan")
     ? "account-hub" : requestedView;
+
+  const enabled = activeView === "profil-profesional" && Boolean(profile?.id);
+  const credentials = useQuery({
+    queryKey: ["my-credentials", profile?.id], enabled, retry: false,
+    queryFn: ({ signal }) => practitionerService.getMyCredentials(profile!.id, signal),
+  });
+  const competency = useQuery({
+    queryKey: ["competency-profile", profile?.id], enabled, retry: false,
+    queryFn: ({ signal }) => practitionerService.getCompetencyProfile(profile!.id, signal),
+  });
+  const verified = competency.isError ? undefined : competency.data;
+  const skills = [
+    ...[...(verified?.verifiedConditionsTreated ?? []), ...(verified?.verifiedApproaches ?? [])]
+      .map(code => competencyLabels[code] ?? code.replace(/_/g, " ")),
+    ...(verified?.canHandleCrisis && verified.crisisCapabilityVerifiedAt ? ["Penanganan krisis"] : []),
+  ];
+  const licenses = credentials.isError ? undefined : credentials.data;
+  const fallback = credentials.isFetching ? "Memeriksa…" : "Status belum tersedia";
 
   useFocusEffect(
     useCallback(() => {
@@ -105,6 +126,8 @@ export default function PractitionerProfileScreen() {
       )}
 
       {activeView === "jadwal" && (
+        sessionsQuery.isError ? <ErrorState fullScreen label="Jadwal gagal dimuat" onRetry={() => void sessionsQuery.refetch()} onBack={() => setActiveView("account-hub")} /> :
+        sessionsQuery.isPending ? <LoadingState fullScreen label="Memuat jadwal" onBack={() => setActiveView("account-hub")} /> :
         <WeeklyScheduleView
           appointments={scheduleAppointments}
           onBack={() => setActiveView("account-hub")}
@@ -118,7 +141,7 @@ export default function PractitionerProfileScreen() {
           onViewCase={(caseId) => {
             router.push({
               pathname: ROUTES.PRACTITIONER.WAR_ROOM,
-              params: { offerId: caseId },
+              params: { view: "my-cases", caseId },
             } as any);
           }}
         />
@@ -167,25 +190,21 @@ export default function PractitionerProfileScreen() {
         <ProfessionalProfileView
           key={profile?.id}
           initialName={profile?.title || profile?.fullName}
+          rejected={profile?.verificationStatus === "REJECTED"}
           psychiatrist={profile?.type === "PSYCHIATRIST"}
-          strExpiryDate={
-            profile?.strNumber
-              ? profile.verificationStatus === "VERIFIED"
-                ? `Terverifikasi (${profile.strNumber})`
-                : `Menunggu tinjauan (${profile.strNumber})`
-              : "Belum dilengkapi"
-          }
-          sipExpiryDate={
-            profile?.sippNumber
-              ? profile.verificationStatus === "VERIFIED"
-                ? `Terverifikasi (${profile.sippNumber})`
-                : `Menunggu tinjauan (${profile.sippNumber})`
-              : "Belum dilengkapi"
-          }
+          strExpiryDate={licenses?.STR ?? fallback}
+          sipExpiryDate={(profile?.type === "PSYCHIATRIST" ? licenses?.SIP : licenses?.SIPP) ?? fallback}
+          skills={skills.join(" · ")}
+          onRefresh={() => { void credentials.refetch(); void competency.refetch(); }}
+          onVerifyIdentity={profile?.nikVerificationStatus === "NOT_VERIFIED" || profile?.nikVerificationStatus === "RETRYABLE" ? handleVerifyCredentials : undefined}
           avatarUrl={avatarUrl}
           onBack={() => setActiveView("account-hub")}
           onCancel={() => setActiveView("account-hub")}
-          onVerifyCredentials={handleVerifyCredentials}
+          onVerifyCredentials={() => {
+            const license = profile?.type === "PSYCHIATRIST" ? "STR dan SIP" : "SIPP";
+            void Linking.openURL(`mailto:support@seraphany.id?subject=${encodeURIComponent("Perbaikan " + license)}`)
+              .catch(() => Alert.alert("Bantuan izin praktik", "Hubungi support@seraphany.id untuk memperbaiki izin dan mengajukan ulang."));
+          }}
           onSave={async ({ displayName }) => {
             if (!profile?.id) {
               Alert.alert("Profil belum tersedia", "Muat ulang profil sebelum menyimpan.");
@@ -214,25 +233,21 @@ export default function PractitionerProfileScreen() {
       {activeView === "account-hub" && (
         <>
           <PractitionerAccountHubView
+            profession={profile?.type}
             fullName={fullName}
             title={title}
             avatarUrl={avatarUrl}
             verificationStatus={profile?.verificationStatus}
-            strExpiryDate={
-              profile?.verificationStatus === "VERIFIED"
-                ? "Terverifikasi"
-                : profile?.verificationStatus === "PENDING"
-                  ? "Menunggu Verifikasi"
-                  : profile?.verificationStatus === "REJECTED"
-                    ? "Perlu Perbaikan"
-                    : "-"
-            }
             canEditAvailability={canEdit}
             isReady={profile?.availabilityStatus === "AVAILABLE"}
             bankStatus={bankStatusText}
-            onOpenProfessionalProfile={() =>
-              setActiveView("profil-profesional")
-            }
+            onOpenProfessionalProfile={async () => {
+              if (profile?.id) return setActiveView("profil-profesional");
+              const result = await refetchProfile();
+              if (!result.data?.id) {
+                Alert.alert("Status belum tersedia", "Coba lagi atau hubungi Bantuan.");
+              }
+            }}
             onOpenAvailability={() => setActiveView("ketersediaan")}
             onOpenBankAccount={() =>
               router.push(

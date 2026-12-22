@@ -22,7 +22,7 @@ export interface LobbySessionItem {
   actionType: "session" | "result" | "summary";
 }
 
-export interface PractitionerSessionLobbyViewProps {
+interface PractitionerSessionLobbyViewProps {
   pendingResult?: {
     id: string;
     patientName: string;

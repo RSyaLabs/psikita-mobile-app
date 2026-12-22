@@ -1,6 +1,6 @@
 import { ApiError } from "../api/response";
 
-export type CapabilityState = "live" | "unavailable";
+type CapabilityState = "live" | "unavailable";
 
 export type CapabilityKey =
   | "patientProfile"

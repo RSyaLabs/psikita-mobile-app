@@ -2,10 +2,8 @@ import React from "react";
 import { CheckCircle2, ArrowRight } from "lucide-react-native";
 import {
   VStack,
-  HStack,
   Heading,
   Text,
-  Card,
   Box,
   Pressable,
   Button,
@@ -30,30 +28,12 @@ export function TriageSuccessStep({
           <CheckCircle2 size={36} color="#059669" />
         </Box>
         <Heading size="xl" bold className="text-foreground text-center">
-          Jawabanmu sudah kami terima
+          Jawaban diterima
         </Heading>
         <Text size="sm" className="text-muted-foreground text-center leading-relaxed px-4">
-          Kami sedang mencari praktisi berdasarkan jawabanmu.
+          Periksa status untuk melanjutkan konsultasi.
         </Text>
       </VStack>
-
-      {/* Mini Stepper (Wireframe Screen 27) */}
-      <Card className="bg-card rounded-xl p-4 border border-border/80 shadow-xs gap-3">
-        <HStack space="sm" className="items-center">
-          <CheckCircle2 size={18} color="#16A34A" />
-          <Text size="sm" className="text-foreground font-semibold">
-            Jawaban diterima
-          </Text>
-        </HStack>
-        <HStack space="sm" className="items-center">
-          <Box className="w-4 h-4 rounded-full bg-primary/20 items-center justify-center">
-            <Box className="w-2 h-2 rounded-full bg-primary" />
-          </Box>
-          <Text size="sm" className="text-primary font-bold">
-            Mencari praktisi • sedang berlangsung
-          </Text>
-        </HStack>
-      </Card>
 
       {/* Crisis Help Link */}
       <Pressable
@@ -61,10 +41,10 @@ export function TriageSuccessStep({
           haptics.light();
           onOpenEmergency();
         }}
-        className="items-center py-1"
+        accessibilityRole="button" className="items-center justify-center min-h-[48px]"
       >
         <Text size="sm" className="text-muted-foreground text-center">
-          Butuh bantuan segera? <Text bold className="underline text-primary">Lihat kontak bantuan</Text>
+          <Text bold className="underline text-primary">Bantuan darurat</Text>
         </Text>
       </Pressable>
 
@@ -79,7 +59,7 @@ export function TriageSuccessStep({
           className="h-12 bg-primary rounded-xl active:opacity-90 shadow-xs flex-row items-center justify-center"
         >
           <ButtonText className="text-white font-bold text-sm mr-2">
-            Lihat Status Pencarian
+            Lihat status
           </ButtonText>
           <ArrowRight size={18} color="#FFFFFF" strokeWidth={2} />
         </Button>

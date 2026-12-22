@@ -1,7 +1,7 @@
 import { Linking } from "react-native";
 import type { IdentityVerificationSessionDto } from "@/api/identity-verification.service";
 
-export type DiditVerificationOutcome =
+type DiditVerificationOutcome =
   | {
       method: "native";
       status: "approved" | "pending" | "declined" | "completed";
@@ -11,7 +11,7 @@ export type DiditVerificationOutcome =
   | { method: "fallback_url"; status: "opened"; url: string }
   | { method: "failed"; error: string };
 
-export interface LaunchDiditOptions {
+interface LaunchDiditOptions {
   /** Optional custom configuration for Didit Native SDK */
   config?: any;
   /** Callback fired when identity is approved by Didit native SDK */

@@ -14,7 +14,7 @@ import { ChevronLeft } from "lucide-react-native";
 import { PsychometricQuestionDto } from "@/api/psychometrics.service";
 import { haptics } from "@/utils/haptics";
 
-export interface ScreeningQuestionViewProps {
+interface ScreeningQuestionViewProps {
   testTitle: string;
   questions: PsychometricQuestionDto[];
   initialAnswers?: Record<string, number>;

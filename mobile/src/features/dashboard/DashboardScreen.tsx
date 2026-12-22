@@ -1,10 +1,11 @@
+import { VerificationHelp } from "@/features/onboarding/VerificationHelp";
 import { consultationRestriction } from "@/features/profile/patient/consultationAccess";
 import { Image as RNImage } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PhoneCall, Bell } from "lucide-react-native";
 import { Box, Text, Heading, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
 import { PatientTabBar } from "@/components/navigation/PatientTabBar";
-import { DashboardConnectionState, LoadingState, UnavailableState } from "@/components/common";
+import { DashboardConnectionState, ErrorState, LoadingState, UnavailableState } from "@/components/common";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
 import { VerificationGate } from "./VerificationGate";
@@ -56,15 +57,7 @@ export default function PatientDashboard() {
               >
                 Halo, {patientFirstName}
               </Heading>
-              <Text className="text-sm text-muted-foreground font-medium">
-                {restriction ? "Periksa status akunmu." : !hasKycStatus
-                  ? "Memeriksa status akunmu."
-                  : !isVerified
-                  ? "Satu langkah lagi sebelum mulai."
-                  : hasActiveConsultation
-                  ? "Lanjutkan dari mana kamu berhenti."
-                  : "Apa kabarmu hari ini?"}
-              </Text>
+
             </VStack>
 
             <HStack space="sm" className="items-center">
@@ -88,12 +81,12 @@ export default function PatientDashboard() {
             </HStack>
           </HStack>
 
-          <DashboardConnectionState
+          {(hasKycStatus || restriction) && <DashboardConnectionState
             isLoading={isDashboardLoading && hasDashboardData}
             hasError={hasDashboardError}
             hasData={hasDashboardData}
             onRetry={retryDashboardQueries}
-          />
+          />}
 
           {/* ========================================================
            * CONDITIONAL HERO: WIREFRAME BR1 (LOCKED) vs BR3 (ACTIVE) vs BR2 (STANDARD)
@@ -113,11 +106,22 @@ export default function PatientDashboard() {
               </Pressable>
             </VStack>
           ) : !hasKycStatus ? (
-            verificationStatusQuery.isError || !user ? (
-              <UnavailableState
-                label="Status identitas belum tersedia"
-                description="Kami perlu memastikan status verifikasi sebelum membuka layanan. Coba muat ulang dashboard."
+            !user && model.authStatus !== "loading" ? (
+              <ErrorState
+                errorLabel="Masuk untuk melanjutkan"
+                retryLabel="Masuk ke akun"
+                onRetry={() => router.replace(ROUTES.AUTH.LOGIN)}
               />
+            ) : user && verificationStatusQuery.isError && !verificationStatusQuery.isFetching ? (
+              <VStack>
+                <ErrorState
+                  errorLabel="Status identitas belum bisa dimuat"
+                  description="Kami perlu memeriksa identitas Anda sebelum konsultasi."
+                  retryLabel="Cek status identitas"
+                  onRetry={retryDashboardQueries}
+                />
+                <VerificationHelp router={router} />
+              </VStack>
             ) : (
               <LoadingState
                 label="Memeriksa status identitas"
@@ -150,7 +154,7 @@ export default function PatientDashboard() {
                 <DashboardActions {...model} />
                 <Pressable accessibilityRole="button" className="items-center py-4"
                   onPress={() => model.router.push(ROUTES.PATIENT.MATCHING)}>
-                  <Text bold className="text-primary">Lihat pencocokan sebelumnya</Text>
+                  <Text bold className="text-primary">Periksa pencarian sebelumnya</Text>
                 </Pressable>
               </VStack>
             ) : <ConsultationOverview {...model} />

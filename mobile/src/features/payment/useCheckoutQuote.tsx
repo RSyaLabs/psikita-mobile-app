@@ -1,3 +1,6 @@
+import { followUpService } from "@/api/followup.service";
+import { canPayFollowUp } from "@/features/follow-up/scheduling";
+import { resolveExtensionProduct } from "@/api/payment/extensions";
 import { followUpDeadline } from "./paymentParams";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -31,19 +34,25 @@ export function useCheckoutQuote() {
   const overtimeMinutes = Array.isArray(params.overtime)
     ? Number(params.overtime[0])
     : Number(params.overtime);
-  const paymentContextQuery = useValidatedServerPaymentContext(consultationId);
+  const followUpRoute = params.followUp === "true" || params.holdExpiresAt != null || Boolean(params.followUpOrderId);
+  const requestedType = followUpRoute ? "FOLLOW_UP" : params.overtime != null ? "EXTENSION" : undefined;
+  const paymentContextQuery = useValidatedServerPaymentContext(consultationId, requestedType);
   const rawBillingOrder = paymentContextQuery.billingOrder;
-  // Core requires 60 minutes for a new initial order. Follow-up uses its issued order.
-  const durationMinutes = params.overtime != null ? overtimeMinutes
-    : rawBillingOrder?.orderType === "FOLLOW_UP" ? rawBillingOrder.durationMinutes : 60;
-  const orderType: "INITIAL" | "EXTENSION" =
-    Number.isFinite(overtimeMinutes) && overtimeMinutes > 0
-      ? "EXTENSION"
-      : "INITIAL";
-
+  const isFollowUp = followUpRoute || (!requestedType && rawBillingOrder?.orderType === "FOLLOW_UP");
+  const orderType: "INITIAL" | "FOLLOW_UP" | "EXTENSION" = isFollowUp ? "FOLLOW_UP" : requestedType ?? "INITIAL";
+  const needsSlot = isFollowUp && !rawBillingOrder && !params.followUpOrderId &&
+    !!consultationId && paymentContextQuery.isSuccess;
+  const slot = useQuery({
+    queryKey: ["checkout-slot", consultationId],
+    enabled: needsSlot,
+    queryFn: ({ signal }) => followUpService.getBookedSlot(consultationId!, signal),
+    retry: false,
+    refetchOnMount: "always",
+  });
+  const booked = needsSlot && slot.isSuccess && canPayFollowUp(slot.data ?? undefined) ? slot.data : undefined;
+  const durationMinutes = orderType === "EXTENSION" ? overtimeMinutes
+    : orderType === "FOLLOW_UP" ? rawBillingOrder?.durationMinutes ?? booked?.durationMinutes ?? 0 : 60;
   const { data: remoteDoctor } = usePractitioner(paymentContextQuery.practitionerId);
-  const isFollowUp = params.followUp === "true" || params.holdExpiresAt != null || Boolean(params.followUpOrderId) ||
-    (orderType === "INITIAL" && rawBillingOrder?.orderType === "FOLLOW_UP");
   const matchesCurrentOrderType = isFollowUp
     ? rawBillingOrder?.orderType === "FOLLOW_UP" &&
       (!params.followUpOrderId || rawBillingOrder.id === params.followUpOrderId)
@@ -55,14 +64,14 @@ export function useCheckoutQuote() {
     paymentContextQuery.consultationStatus === "CANCELLED" ||
     (rawBillingOrder && !matchesCurrentOrderType)
   ));
-  const holdDeadline = followUpDeadline(params.holdExpiresAt, billingOrder?.expiresAt);
+  const holdDeadline = followUpDeadline(params.holdExpiresAt ?? booked?.holdExpiresAt ?? undefined, booked?.holdExpiresAt ?? billingOrder?.expiresAt);
   const serverContext = matchesCurrentOrderType
     ? paymentContextQuery?.context
     : undefined;
   const isContextLoading = paymentContextQuery?.isLoading ?? false;
-  const isContextFetching = paymentContextQuery?.isFetching ?? false;
+  const isContextFetching = paymentContextQuery.isFetching || (needsSlot && slot.isFetching);
   const isContextError = paymentContextQuery?.isError ?? false;
-  const refetchContext = paymentContextQuery?.refetch;
+  const refetchContext = () => { if (needsSlot) void slot.refetch(); return paymentContextQuery.refetch(); };
 
   const [appliedPromo, setAppliedPromo] = useState<string | undefined>(undefined);
   const [promoDiscount, setPromoDiscount] = useState<number>(0);
@@ -89,15 +98,26 @@ export function useCheckoutQuote() {
       ? extractBillingGatewayChannelCode(billingOrder.gatewayChannel)
       : undefined;
 
-  const quoteRequired = !isFollowUp && !lockedActiveChannel && billingOrder?.paymentStatus !== "PAID";
+  const otherPayer = Boolean(billingOrder && billingOrder.payerType !== "SELF_PAY");
+  const quoteRequired = (!isFollowUp || !!booked) && !lockedActiveChannel && billingOrder?.paymentStatus !== "PAID";
   const validDuration = durationMinutes != null && Number.isInteger(durationMinutes) &&
-    durationMinutes > 0 && (params.overtime == null || [15, 30].includes(durationMinutes));
-  const quoteEnabled = quoteRequired && validDuration && Boolean(consultationId) && paymentContextQuery.isSuccess;
+    durationMinutes > 0 && !(isFollowUp && params.overtime != null) && (params.overtime == null || [15, 30].includes(durationMinutes));
+  const requestId = paymentContextQuery.matchingRequestId;
+  const needsProduct = orderType === "EXTENSION" && !!requestId && !lockedActiveChannel && validDuration;
+  const product = useQuery({
+    queryKey: ["extension-product", consultationId, requestId, durationMinutes],
+    enabled: needsProduct && !!consultationId,
+    queryFn: ({ signal }) => resolveExtensionProduct(requestId!, consultationId!, durationMinutes, signal),
+    retry: false,
+  });
+  const extensionProductId = needsProduct ? product.data ?? undefined : undefined;
+  const productReady = !needsProduct || (product.isSuccess && !product.isFetching);
+  const quoteEnabled = productReady && !otherPayer && !isContextFetching && quoteRequired && validDuration && Boolean(consultationId) && paymentContextQuery.isSuccess;
   const baseQuote = useQuery({
-    queryKey: ["billingPreview", consultationId, orderType, durationMinutes],
+    queryKey: ["billingPreview", consultationId, orderType, durationMinutes, extensionProductId],
     enabled: quoteEnabled && (!billingOrder || isLockedOrderExpired),
     queryFn: ({ signal }) => paymentService.previewBillingOrder(consultationId!, {
-      orderType, durationMinutes, payerType: "SELF_PAY",
+      orderType, durationMinutes, extensionProductId, payerType: "SELF_PAY",
     }, signal),
     retry: false,
   });
@@ -119,10 +139,10 @@ export function useCheckoutQuote() {
   const paymentCapability = getCapability("payment");
   const paymentEnabled =
     (paymentCapability === "live" &&
-      contextReady && validDuration &&
+      productReady && !otherPayer && contextReady && validDuration &&
       Boolean(serverContext || consultationId));
   const paymentUnavailable =
-    (paymentCapability === "unavailable" ||
+    (otherPayer || paymentCapability === "unavailable" ||
       (!isContextLoading &&
         !isContextFetching &&
         !isContextError &&
@@ -138,10 +158,10 @@ export function useCheckoutQuote() {
 
 
   const channelQuote = useQuery({
-    queryKey: ["billingPreview", consultationId, orderType, durationMinutes, resolvedGatewayChannel, appliedPromo],
+    queryKey: ["billingPreview", consultationId, orderType, durationMinutes, extensionProductId, resolvedGatewayChannel, appliedPromo],
     enabled: quoteEnabled && Boolean(resolvedMethodItem?.available && resolvedGatewayChannel),
     queryFn: ({ signal }) => paymentService.previewBillingOrder(consultationId!, {
-      orderType, durationMinutes, payerType: "SELF_PAY", gatewayChannel: resolvedGatewayChannel,
+      orderType, durationMinutes, extensionProductId, payerType: "SELF_PAY", gatewayChannel: resolvedGatewayChannel,
       discountCode: appliedPromo,
     }, signal),
     retry: false,
@@ -151,9 +171,14 @@ export function useCheckoutQuote() {
   const totalAmount = quoteRequired ? quote?.estimatedTotalPayable : billingOrder?.totalAmount;
   const netAmount = quote?.netAmount ?? (billingOrder ? billingOrder.grossAmount - billingOrder.discountAmount : undefined);
   const adminFee = totalAmount != null && netAmount != null ? totalAmount - netAmount : undefined;
-  const priceReady = basePrice != null && totalAmount != null && (!quoteRequired ||
+  const sourceChanged = !!quote && !!baseQuote.data && (
+    quote.priceSourceId !== baseQuote.data.priceSourceId ||
+    quote.priceSourceVersion !== baseQuote.data.priceSourceVersion ||
+    quote.baseAmount !== baseQuote.data.baseAmount
+  );
+  const priceReady = !sourceChanged && basePrice != null && totalAmount != null && (!quoteRequired ||
     (quote && !channelQuote.isFetching && !channelQuote.isError && (!appliedPromo || quote.discountEligible)));
-  const priceFailed = baseQuote.isError || channelQuote.isError ||
+  const priceFailed = sourceChanged || baseQuote.isError || channelQuote.isError ||
     Boolean(quote && totalAmount == null);
 
   return {
@@ -162,7 +187,10 @@ export function useCheckoutQuote() {
     paymentContextQuery,
     durationMinutes,
     orderType,
-    remoteDoctor,
+    booked,
+    extensionProductId,
+    product,
+    needsProduct,
     isFollowUp,
     followUpOrderChanged,
     billingOrder,

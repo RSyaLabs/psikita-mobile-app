@@ -3,13 +3,13 @@ import { ChevronLeft, ChevronRight, Clock } from "lucide-react-native";
 import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface DaySchedule {
+interface DaySchedule {
   day: string;
   hours: string;
   isActive: boolean;
 }
 
-export interface DailyAvailabilityViewProps {
+interface DailyAvailabilityViewProps {
   onBack: () => void;
   onEditDay: (day: string) => void;
   onSave?: (availability: {

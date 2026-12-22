@@ -1,15 +1,15 @@
 import React from "react";
 import { AlertCircle, ArrowLeftRight, BadgeCheck, Bell, Building2, Check, ChevronRight, Clock, FileText, HelpCircle, LogOut, Receipt } from "lucide-react-native";
-import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, Avatar, AvatarFallbackText, AvatarImage, ScrollView } from "@/components/ui";
+import { Box, Text, VStack, HStack, Pressable, Button, ButtonText, ScrollView } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
-import { getInitials } from "@/utils/format";
+import { AccountHeader } from "@/components/common/AccountHeader";
 
-export interface PractitionerAccountHubViewProps {
+interface PractitionerAccountHubViewProps {
   fullName?: string;
   title?: string;
+  profession?: string;
   avatarUrl?: string;
   verificationStatus?: "VERIFIED" | "PENDING" | "REJECTED";
-  strExpiryDate?: string;
   canEditAvailability?: boolean;
   isReady?: boolean;
   bankStatus?: string;
@@ -26,9 +26,9 @@ export interface PractitionerAccountHubViewProps {
 export const PractitionerAccountHubView = React.memo(function PractitionerAccountHubView({
   fullName = "Mitra Praktisi",
   title = "Praktisi",
+  profession,
   avatarUrl,
   verificationStatus,
-  strExpiryDate = "-",
   canEditAvailability = verificationStatus === "VERIFIED",
   isReady = false,
   bankStatus = "Menunggu verifikasi",
@@ -41,23 +41,14 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
   onOpenHelp,
   onSignOut,
 }: PractitionerAccountHubViewProps) {
+  const profileLabel = !verificationStatus ? "Periksa kembali status mitra"
+    : profession === "PSYCHIATRIST" ? "Profil profesional, STR & SIP"
+    : profession === "PSYCHOLOGIST" ? "Profil profesional & SIPP" : "Profil profesional & izin praktik";
   return (
     <VStack className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <VStack space="md">
-          <HStack space="md" className="items-center py-2">
-            <Avatar className="w-16 h-16 rounded-full border-2 border-primary/20 bg-primary/10 items-center justify-center">
-              {avatarUrl ? (
-                <AvatarImage source={{ uri: avatarUrl }} alt={fullName} />
-              ) : (
-                <AvatarFallbackText className="text-xl font-bold text-primary">{getInitials(fullName) || "P"}</AvatarFallbackText>
-              )}
-            </Avatar>
-            <VStack className="flex-1">
-              <Text size="xl" bold className="text-foreground leading-tight">{fullName}</Text>
-              <Text size="sm" className="text-muted-foreground font-medium mt-0.5">{title}</Text>
-            </VStack>
-          </HStack>
+          <AccountHeader name={fullName} subtitle={title.trim() === fullName.trim() ? undefined : title} avatarUrl={avatarUrl} />
 
           <VStack space="xs">
             <Text size="sm" bold className="text-muted-foreground uppercase tracking-wider px-1 font-semibold">STATUS MITRA</Text>
@@ -108,20 +99,19 @@ export const PractitionerAccountHubView = React.memo(function PractitionerAccoun
                 </Box>
               </Box>
 
-              <Pressable onPress={() => { haptics.selection(); onOpenProfessionalProfile(); }} accessibilityRole="button" accessibilityLabel="Profil profesional, STR dan SIP" className="p-4 flex-row items-center justify-between border-t border-dashed border-border active:bg-muted">
+              <Pressable onPress={() => { haptics.selection(); onOpenProfessionalProfile(); }} accessibilityRole="button" className="p-4 flex-row items-center justify-between border-t border-dashed border-border active:bg-muted">
                 <HStack space="sm" className="items-center flex-1 pr-2">
                   <Box className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
                     <FileText size={18} color="#4A3B6B" />
                   </Box>
                   <VStack className="flex-1">
-                    <Text size="md" bold className="text-foreground">Profil profesional, STR & SIP</Text>
-                    <Text size="sm" className="text-muted-foreground">
-                      {!strExpiryDate || strExpiryDate === "-"
-                        ? "Kredensial belum diatur"
-                        : /\d/.test(strExpiryDate)
-                          ? `Berlaku sampai ${strExpiryDate}`
-                          : `Status kredensial: ${strExpiryDate}`}
-                    </Text>
+                    <Text size="md" bold className="text-foreground">{profileLabel}</Text>
+                    {verificationStatus === "PENDING" && (
+                      <Text size="sm" className="text-muted-foreground">Tunggu hasil verifikasi.</Text>
+                    )}
+                    {verificationStatus === "REJECTED" && (
+                      <Text size="sm" className="text-muted-foreground">Buka profil, lalu ketuk izin untuk meminta bantuan perbaikan.</Text>
+                    )}
                   </VStack>
                 </HStack>
                 <ChevronRight size={18} color="#75618E" />

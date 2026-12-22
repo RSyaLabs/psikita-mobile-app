@@ -1,8 +1,11 @@
 import { z } from "zod";
 
-// Both fields use @IsUUID in Core 4.2.1. Never convert server IDs.
-export const prescriptionConsultationIdSchema = z.string().uuid();
-export const medicationIdSchema = z.string().uuid();
+// Match Core's CreatePrescriptionDto without transforming server identifiers.
+const prescriptionId = z.string().regex(
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-7][0-9A-HJKMNP-TV-Z]{25})$/i,
+);
+export const prescriptionConsultationIdSchema = prescriptionId;
+export const medicationIdSchema = prescriptionId;
 
 const selection = z.object({ id: z.string().min(1), name: z.string().min(1) });
 const line = z.object({

@@ -14,7 +14,12 @@ let mockOrder = order;
 const mockRefetch = jest.fn();
 const mockCreate = jest.fn();
 const mockInvalidate = jest.fn();
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@tanstack/react-query", () => ({
+  useQuery: ({ enabled }: { enabled: boolean }) => {
+    if (enabled) throw new Error("Unexpected follow-up lookup for initial payment");
+    return { fetchStatus: "idle" };
+  },
   useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
 }));
 jest.mock("@/features/payment/hooks/usePaymentPolling", () => ({ usePaymentPolling: jest.fn() }));
@@ -107,4 +112,19 @@ it("observes the order while instructions are visible and stops once confirmed",
   await act(async () => { await view.result.current.handleCheckStatus({ silent: true }); });
   expect(view.result.current.activeMode).toBe("invoice");
   expect(usePaymentPolling).toHaveBeenLastCalledWith(undefined, expect.any(Function));
+});
+
+it("continues checking an expired instruction until the pending order is paid", async () => {
+  const { usePaymentPolling } = jest.requireMock("@/features/payment/hooks/usePaymentPolling");
+  mockOrder = Object.assign({}, order, { expiresAt: new Date(Date.now() - 5000).toISOString() });
+  const { result, rerender } = payment("qris");
+  expect(result.current.activeMode).toBe("expired");
+  expect(usePaymentPolling).toHaveBeenLastCalledWith("order", expect.any(Function));
+  await act(async () => { await result.current.handleCheckStatus({ silent: true }); });
+  expect(paymentService.syncPaymentStatus).toHaveBeenCalledTimes(1);
+  mockOrder = { ...order, paymentStatus: "PAID" };
+  rerender({});
+  await act(async () => { await result.current.handleCheckStatus({ silent: true }); });
+  expect(result.current.canShowInvoice).toBe(true);
+  expect(result.current.activeMode).toBe("invoice");
 });

@@ -1,6 +1,6 @@
 import { referralAdapter } from "@/api/adapters/prescription";
 import { apiRequest } from "@/api/client";
-import { issueDocument, searchCatalog } from "@/features/session-results/documents";
+import { getReferralReasons, issueDocument, searchCatalog } from "@/features/session-results/documents";
 
 jest.mock("@/api/client", () => ({ apiRequest: jest.fn() }));
 
@@ -8,7 +8,7 @@ const scope = {
   kind: "prescription",
   patientId: "patient",
   practitionerId: "practitioner",
-  consultationId: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  consultationId: "11ab458b-2f83-4be0-a5cf-61c5fa42810b",
 } as const;
 
 const item = {
@@ -18,7 +18,7 @@ const item = {
 
 beforeEach(() => jest.clearAllMocks());
 
-it("keeps the actual consultation ULID and sends the medication UUID separately", async () => {
+it("keeps the actual consultation UUID and sends the medication UUID separately", async () => {
   await issueDocument(scope, { kind: "prescription", items: [item] });
   expect(apiRequest).toHaveBeenCalledWith("/prescriptions", expect.objectContaining({
     method: "POST",
@@ -26,18 +26,18 @@ it("keeps the actual consultation ULID and sends the medication UUID separately"
   }));
 });
 
-it("rejects a non-UUID medication before sending the prescription", async () => {
+it("rejects a malformed medication ID before sending the prescription", async () => {
   await expect(issueDocument(scope, {
     kind: "prescription", items: [{ ...item, medicationId: "invalid" }],
   })).rejects.toThrow();
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
-it("requests supported reasons from the facility catalog within patient scope", async () => {
+it("requests only supported facility parameters within patient scope", async () => {
   const signal = new AbortController().signal;
   await searchCatalog({ ...scope, kind: "referral" }, "Jakarta", signal);
   expect(apiRequest).toHaveBeenCalledWith(
-    "/referral/nearest-facilities?patientId=patient&city=Jakarta&limit=20&includeReasons=true",
+    "/referral/nearest-facilities?patientId=patient&city=Jakarta&limit=20",
     expect.objectContaining({ signal }),
   );
 });
@@ -59,4 +59,23 @@ it("does not search referral facilities outside a valid patient context", () => 
   expect(() => searchCatalog({ ...scope, kind: "referral", patientId: " " }, "Jakarta",
     new AbortController().signal)).toThrow();
   expect(apiRequest).not.toHaveBeenCalled();
+});
+
+it("preserves ULIDs for both prescription identifiers", async () => {
+  const consultationId = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+  const items = [{ ...item, medicationId: "01arz3ndektsv4rrffq69g5faw" }];
+  await issueDocument({ ...scope, consultationId }, { kind: "prescription", items });
+  expect(apiRequest).toHaveBeenCalledWith("/prescriptions", expect.objectContaining({
+    body: JSON.stringify({ consultationId, items }),
+  }));
+});
+
+it("loads authoritative reasons without patient information and rejects duplicate IDs", async () => {
+  const signal = new AbortController().signal;
+  await getReferralReasons(signal);
+  expect(apiRequest).toHaveBeenCalledWith("/referral/reasons", expect.objectContaining({ signal }));
+  const adapter = jest.mocked(apiRequest).mock.calls[0][1]?.adapter!;
+  const row = { id: "reason", name: "Alasan QA", description: null };
+  expect(adapter({ data: [row] })).toEqual([row]);
+  expect(() => adapter([row, row])).toThrow();
 });

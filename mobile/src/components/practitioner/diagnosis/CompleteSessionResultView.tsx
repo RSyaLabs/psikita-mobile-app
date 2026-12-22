@@ -1,8 +1,8 @@
-import { validAdvice } from "@/features/session-results/publication";
+import { resultProgress } from "./resultProgress";
 import { FollowUpFields } from "@/features/session-results/FollowUpFields";
-import { followUpPayload, type FollowUpDraft } from "@/features/session-results/followUpDecision";
+import { type FollowUpDraft } from "@/features/session-results/followUpDecision";
 import React from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, View, type LayoutChangeEvent } from "react-native";
 import {
   Box,
   Button,
@@ -44,6 +44,7 @@ export interface CompleteSessionResultViewProps {
   hasCarePlan?: boolean;
   carePlanTasks?: CarePlanTask[];
   carePlanValidUntil?: string;
+  noteFinal?: boolean;
   isReadOnly?: boolean;
   isCarePlanReadOnly?: boolean;
   carePlanLoading?: boolean;
@@ -73,6 +74,7 @@ export function CompleteSessionResultView({
   hasCarePlan = false,
   carePlanTasks = [],
   carePlanValidUntil = "",
+  noteFinal = false,
   isReadOnly = false,
   isCarePlanReadOnly = false,
   carePlanLoading = false,
@@ -88,13 +90,21 @@ export function CompleteSessionResultView({
   onBack,
 }: CompleteSessionResultViewProps) {
   const busy = isSubmitting || isSavingDraft;
-  const hasDiagnosis = Boolean(initialDiagnosis.trim());
-  const hasAdvice = validAdvice(advice);
-
-  const noteReady = !clinicalNote || Boolean(clinicalNote.reported.trim() && clinicalNote.observed.trim());
-  const decisionReady = Boolean(followUpPayload(followUp, reasonRequired));
-  const completedCount = [noteReady, hasDiagnosis, hasAdvice, decisionReady, alertsReady, documentReady].filter(Boolean).length;
-  const isComplete = completedCount === 6;
+  const scroll = React.useRef<ScrollView>(null);
+  const offsets = React.useRef<Record<string, number>>({});
+  const remember = (section: string) => (event: LayoutChangeEvent) => {
+    offsets.current[section] = event.nativeEvent.layout.y;
+  };
+  const { noteReady, hasDiagnosis, documentRequired, count, total, next } = resultProgress({
+    clinicalNote, initialDiagnosis, advice, followUp, reasonRequired, alertsReady,
+    documentReady, prescriptionOption,
+  });
+  const openNext = () => {
+    if (busy || !next || isReadOnly) return;
+    Keyboard.dismiss();
+    if (next.section === "diagnosis") return onOpenClinicalDecision();
+    scroll.current?.scrollTo({ y: Math.max(0, (offsets.current[next.section] ?? 0) - 8) });
+  };
 
   const prescriptionLabel =
     prescriptionOption === "prescription"
@@ -114,7 +124,7 @@ export function CompleteSessionResultView({
           accessibilityRole="button"
           accessibilityLabel="Kembali"
           onPress={onBack}
-          className="w-11 h-11 items-center justify-center -ml-2"
+          className="w-12 h-12 items-center justify-center -ml-2"
         >
           <ArrowLeft size={22} color="#262130" />
         </Pressable>
@@ -124,6 +134,7 @@ export function CompleteSessionResultView({
       </HStack>
 
       <ScrollView
+        ref={scroll}
         className="flex-1 px-4"
         contentContainerStyle={{ gap: 10, paddingTop: 10, paddingBottom: 20 }}
         showsVerticalScrollIndicator
@@ -134,18 +145,18 @@ export function CompleteSessionResultView({
           <Text size="sm" className="text-foreground leading-relaxed">
             {isReadOnly
               ? "Hasil sesi ini sudah dikirim ke pasien dan tersimpan sebagai rekam klinis."
-              : "Hasil terlihat oleh pasien setelah dikirim."}
+              : "Pasien dapat membaca saran setelah hasil dikirim. Catatan klinis tetap pribadi."}
           </Text>
         </Card>
 
-        {alertPanel}
+        <View onLayout={remember("alerts")}>{alertPanel}</View>
 
         {/* Progress Bar */}
         {!isReadOnly ? (
           <VStack space="xs" className="gap-2">
-            <HStack className="justify-between items-center">
+            <HStack className="justify-between items-center flex-wrap gap-1">
               <Text size="sm" bold className="text-foreground">
-                {completedCount} dari 6 lengkap
+                {count} dari {total} lengkap
               </Text>
               <Text size="sm" className="text-muted-foreground">
                 {patientName}
@@ -153,18 +164,18 @@ export function CompleteSessionResultView({
             </HStack>
 
             <HStack space="xs" className="h-1.5 gap-1">
-              {[1, 2, 3, 4, 5, 6].map((index) => (
+              {Array.from({ length: total }, (_, i) => i + 1).map((index) => (
                 <Box
                   key={index}
                   className={`flex-1 h-1.5 rounded-full ${
-                    index <= completedCount ? "bg-foreground" : "bg-muted-foreground/30"
+                    index <= count ? "bg-foreground" : "bg-muted-foreground/30"
                   }`}
                 />
               ))}
             </HStack>
           </VStack>
         ) : (
-          <HStack className="justify-between items-center">
+          <HStack className="justify-between items-center flex-wrap gap-1">
             <Text size="sm" bold className="text-foreground">
               Ringkasan hasil terkirim
             </Text>
@@ -174,30 +185,34 @@ export function CompleteSessionResultView({
           </HStack>
         )}
 
-        <ClinicalChecklist
-          clinicalNote={clinicalNote}
-          initialDiagnosis={initialDiagnosis}
-          documentPanel={documentPanel}
-          documentReady={documentReady}
-          isReadOnly={isReadOnly}
-          onOpenClinicalDecision={onOpenClinicalDecision}
-          onViewNotes={onViewNotes}
-          noteReady={noteReady}
-          busy={busy}
-          hasDiagnosis={hasDiagnosis}
-          prescriptionLabel={prescriptionLabel}
-        />
+        <View onLayout={remember("notes")}>
+          <ClinicalChecklist
+            clinicalNote={clinicalNote}
+            initialDiagnosis={initialDiagnosis}
+            documentReady={documentReady}
+            isReadOnly={isReadOnly || noteFinal}
+            onOpenClinicalDecision={onOpenClinicalDecision}
+            onViewNotes={onViewNotes}
+            noteReady={noteReady}
+            busy={busy}
+            hasDiagnosis={hasDiagnosis}
+            documentRequired={documentRequired}
+            prescriptionLabel={prescriptionLabel}
+          />
+        </View>
+        {documentPanel && <View onLayout={remember("document")}>{documentPanel}</View>}
         {/* Saran untuk Pasien */}
-        <VStack space="xs" className="gap-2 mb-1">
+        <VStack onLayout={remember("advice")} space="xs" className="gap-2 mb-1">
           <Heading size="sm" bold className="text-foreground">
             Saran untuk pasien{" "}
             {!isReadOnly && (
               <Text size="sm" className="text-muted-foreground font-normal">
-                (wajib)
+                (wajib, 5–4.000 karakter)
               </Text>
             )}
           </Heading>
-          {isReadOnly ? (
+          {noteFinal && !isReadOnly && <Text>Catatan dan saran sudah final.</Text>}
+          {isReadOnly || noteFinal ? (
             <Box className="rounded-xl border border-border bg-card p-3.5">
               <Text size="sm" className="text-foreground leading-relaxed">
                 {advice.trim() || "Tidak ada saran tambahan yang tercatat."}
@@ -206,6 +221,7 @@ export function CompleteSessionResultView({
           ) : (
             <Textarea className="rounded-xl border border-border bg-card p-3 h-[96px]">
               <TextareaInput
+                accessibilityLabel="Saran untuk pasien"
                 editable={!busy}
                 placeholder="Tulis saran yang akan dibaca pasien. Jangan menyalin catatan klinis privat."
                 value={advice}
@@ -217,7 +233,9 @@ export function CompleteSessionResultView({
         </VStack>
 
         {!isReadOnly && (
-          <FollowUpFields value={followUp} onChange={onChangeFollowUp} busy={busy} reasonRequired={reasonRequired} />
+          <View onLayout={remember("followUp")}>
+            <FollowUpFields value={followUp} onChange={onChangeFollowUp} busy={busy} reasonRequired={reasonRequired} />
+          </View>
         )}
         {isReadOnly || isCarePlanReadOnly ? (
           <VStack space="xs" className="gap-1.5">
@@ -293,7 +311,8 @@ export function CompleteSessionResultView({
         onSubmitResult={onSubmitResult}
         onSaveDraftAndExit={onSaveDraftAndExit}
         onBack={onBack}
-        isComplete={isComplete}
+        nextLabel={next?.label}
+        onNext={openNext}
       />
     </KeyboardAvoidingView>
   );

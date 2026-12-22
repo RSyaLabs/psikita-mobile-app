@@ -38,7 +38,7 @@ export function EmergencyContacts({ emergencyModalOpen, setEmergencyModalOpen, d
                 Kontak Bantuan Darurat
               </Heading>
               <Text className="text-sm text-muted-foreground">
-                Layanan Krisis 24 Jam
+                Pilih layanan yang Anda perlukan
               </Text>
             </VStack>
             <ModalCloseButton />
@@ -55,10 +55,10 @@ export function EmergencyContacts({ emergencyModalOpen, setEmergencyModalOpen, d
             >
               <VStack space="xs" className="flex-1">
                 <Text className="text-base font-bold text-primary">
-                  Hotline Sejiwa Kemenkes (119 ext 8)
+                  Dukungan psikologis
                 </Text>
                 <Text className="text-sm text-muted-foreground">
-                  Konseling krisis kesehatan jiwa gratis 24 jam
+                  Telepon 119, lalu pilih ekstensi 8
                 </Text>
               </VStack>
               <PhoneCall size={20} color="#4A3B6B" />
@@ -73,7 +73,7 @@ export function EmergencyContacts({ emergencyModalOpen, setEmergencyModalOpen, d
                   Panggilan Darurat Indonesia (112)
                 </Text>
                 <Text className="text-sm text-muted-foreground">
-                  Ambulans & penanganan gawat darurat umum
+                  Ketersediaan layanan bergantung pada daerah Anda.
                 </Text>
               </VStack>
               <PhoneCall size={20} color="#CF2424" />

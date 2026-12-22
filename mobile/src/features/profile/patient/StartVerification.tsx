@@ -32,10 +32,10 @@ export function StartVerification({ router, isKycStarting, handleStartRealKyc }:
 
           <VStack space="xs" className="items-center text-center">
             <Heading size="xl" bold className="text-[#262130] text-center">
-              Verifikasi identitasmu
+              Verifikasi identitas Anda
             </Heading>
             <Text size="sm" className="text-[#75618E] text-center leading-relaxed">
-              Kamu akan diminta foto e-KTP dan selfie wajah.
+              Anda akan diminta foto e-KTP dan selfie wajah.
             </Text>
           </VStack>
 
@@ -48,7 +48,7 @@ export function StartVerification({ router, isKycStarting, handleStartRealKyc }:
               <HStack space="sm" className="items-start">
                 <Text className="text-[#4A3B6B] font-bold">•</Text>
                 <Text size="sm" className="text-[#262130] flex-1 leading-normal">
-                  Dokumen identitas asli milikmu (cth: e-KTP)
+                  Dokumen identitas asli milik Anda (cth: e-KTP)
                 </Text>
               </HStack>
               <HStack space="sm" className="items-start">
@@ -73,7 +73,7 @@ export function StartVerification({ router, isKycStarting, handleStartRealKyc }:
           </Box>
 
           <Text size="sm" className="text-[#75618E] text-center leading-relaxed px-4">
-            Data identitasmu hanya dipakai untuk verifikasi.{" "}
+            Pelajari cara data identitas Anda digunakan.{" "}
             <Text
               size="sm"
               accessibilityRole="link"

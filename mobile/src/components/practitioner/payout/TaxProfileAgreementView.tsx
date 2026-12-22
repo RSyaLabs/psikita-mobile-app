@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { ArrowLeft, Check } from "lucide-react-native";
 
-export interface TaxProfileAgreementViewProps {
+interface TaxProfileAgreementViewProps {
   initialNpwp?: string;
   initialAgreed?: boolean;
   isSaving?: boolean;
@@ -81,7 +81,8 @@ export function TaxProfileAgreementView({
             <InputField
               placeholder="Contoh: 092542943407000"
               value={npwp}
-              onChangeText={setNpwp}
+              editable={!isSaving}
+              onChangeText={value => { setNpwp(value); setAgreed(false); }}
               keyboardType="numeric"
               className="text-foreground text-sm"
             />
@@ -94,6 +95,8 @@ export function TaxProfileAgreementView({
             accessibilityRole="checkbox"
             accessibilityState={{ checked: agreed }}
             accessibilityLabel="Saya menyetujui perjanjian pencairan"
+            disabled={isSaving}
+            hitSlop={12}
             onPress={() => setAgreed(!agreed)}
             className={`w-6 h-6 rounded-md border items-center justify-center mt-0.5 ${
               agreed ? "bg-foreground border-foreground" : "border-border bg-card"
@@ -109,14 +112,14 @@ export function TaxProfileAgreementView({
               className="text-foreground underline"
               onPress={onOpenTerms}
             >
-              Baca ketentuan
+              Minta naskah ke tim keuangan
             </Text>
           </Text>
         </HStack>
 
         {/* Tax Policy Notice */}
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/30">
-          <Text size="sm" className="text-muted-foreground leading-relaxed">
+          <Text size="sm" className="text-justify text-muted-foreground leading-relaxed">
             Pemotongan pajak pencairan diterapkan otomatis sesuai ketentuan PPh Pasal 21 yang berlaku.
           </Text>
         </Box>

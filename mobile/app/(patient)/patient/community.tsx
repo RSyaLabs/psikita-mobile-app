@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from "react";
-import { Alert, BackHandler } from "react-native";
+import { Alert, BackHandler, Keyboard, Modal } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Box } from "@/components/ui";
@@ -17,6 +17,7 @@ import {
   useDeletePost,
 } from "@/hooks/useApiQueries";
 import { useAuth } from "@/hooks/useAuth";
+import { safeNavigateBack } from "@/utils/navigation";
 import { ROUTES } from "@/constants/routes";
 import { haptics } from "@/utils/haptics";
 import { PostDto } from "@/api/community.service";
@@ -62,17 +63,28 @@ export default function CommunityFeedScreen() {
   const [activeFilter, setActiveFilter] = useState<"semua" | "postinganmu">("semua");
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
+  const [showDraftHelp, setShowDraftHelp] = useState(false);
+  const enteredFromLink = resolveCommunityStep(params) === "crisis";
+  const closeCrisis = useCallback(() => {
+    if (enteredFromLink) safeNavigateBack(router, ROUTES.PATIENT.COMMUNITY);
+    else setCurrentStep("feed");
+  }, [enteredFromLink, router]);
+
   useFocusEffect(
     useCallback(() => {
       if (currentStep === "feed" || currentStep === "empty") return;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (currentStep === "crisis") {
+          closeCrisis();
+          return true;
+        }
         setSubmissionError(null);
         setActiveFilter("semua");
         setCurrentStep("feed");
         return true;
       });
       return () => sub.remove();
-    }, [currentStep]),
+    }, [currentStep, closeCrisis]),
   );
 
   const { data: postsData, isLoading, isError, refetch } = useCommunityPosts();
@@ -104,7 +116,7 @@ export default function CommunityFeedScreen() {
         },
         onError: () => {
           haptics.error();
-          setSubmissionError("Posting belum terkirim. Isinya aman, coba lagi.");
+          setSubmissionError("Posting belum terkirim. Coba lagi.");
         },
       },
     );
@@ -145,7 +157,10 @@ export default function CommunityFeedScreen() {
             setCurrentStep("feed");
           }}
           onSubmit={handleCreatePost}
-          onOpenCrisis={() => setCurrentStep("crisis")}
+          onOpenCrisis={() => {
+            Keyboard.dismiss();
+            setShowDraftHelp(true);
+          }}
         />
       ) : currentStep === "my-posts" ? (
         <MyPostsView
@@ -167,7 +182,8 @@ export default function CommunityFeedScreen() {
         />
       ) : currentStep === "crisis" ? (
         <CrisisHelpView
-          onBack={() => setCurrentStep("feed")}
+          backLabel={enteredFromLink ? "Kembali" : "Kembali ke komunitas"}
+          onBack={closeCrisis}
           onConsultDoctor={() => {
             haptics.medium();
             router.push(ROUTES.PATIENT.TRIAGE as never);
@@ -176,6 +192,7 @@ export default function CommunityFeedScreen() {
       ) : currentStep === "empty" || (!isLoading && posts.length === 0) ? (
         <Box className="flex-1">
           <CommunityEmptyView
+            onOpenCrisis={() => setCurrentStep("crisis")}
             isError={isError}
             onRetry={() => refetch()}
             onCreatePost={() => setCurrentStep("create")}
@@ -192,12 +209,26 @@ export default function CommunityFeedScreen() {
             onSelectPost={handleSelectPost}
             onCreatePost={() => setCurrentStep("create")}
             onOpenCrisis={() => setCurrentStep("crisis")}
-            onLoadMore={() => {
+            onRefresh={() => {
               void refetch();
             }}
           />
           <PatientTabBar activeTab="feed" />
         </Box>
+      )}
+      {showDraftHelp && (
+        <Modal onRequestClose={() => setShowDraftHelp(false)} animationType="slide">
+          <SafeAreaView className="flex-1 bg-background">
+            <CrisisHelpView
+              backLabel={currentStep === "create" ? "Kembali ke tulisan" : "Kembali ke komunitas"}
+              onBack={() => setShowDraftHelp(false)}
+              onConsultDoctor={() => {
+                setShowDraftHelp(false);
+                router.push(ROUTES.PATIENT.TRIAGE as never);
+              }}
+            />
+          </SafeAreaView>
+        </Modal>
       )}
     </SafeAreaView>
   );

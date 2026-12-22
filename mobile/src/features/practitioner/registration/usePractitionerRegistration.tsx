@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/useAuth";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import { Toast, ToastTitle, ToastDescription } from "@/components/ui";
 import { ROUTES } from "@/constants";
@@ -6,6 +7,7 @@ import { practitionerRegisterSchema } from "@/utils/validation";
 import { useRegistrationForm } from "./useRegistrationForm";
 
 export function usePractitionerRegistration() {
+  const { setAppRole } = useAuth();
   const {
     router,
     toast,
@@ -74,9 +76,9 @@ export function usePractitionerRegistration() {
         placement: "top",
         render: ({ id }) => (
           <Toast nativeID={id} action="error">
-            <ToastTitle>Nomor STR / SIP tidak valid</ToastTitle>
+            <ToastTitle>Periksa nomor izin praktik</ToastTitle>
             <ToastDescription>
-              Pastikan nomor STR dan SIP/SIPP diisi lengkap sesuai format resmi.
+              {practitionerType === "PSYCHIATRIST" ? "Periksa nomor STR dan SIP Anda." : "Periksa nomor SIPP Anda."}
             </ToastDescription>
           </Toast>
         ),
@@ -115,6 +117,7 @@ export function usePractitionerRegistration() {
           </Toast>
         ),
       });
+      setAppRole?.("practitioner");
       router.replace(ROUTES.PRACTITIONER.PROFILE as any);
       return;
     }

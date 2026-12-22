@@ -34,20 +34,20 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
         "utf-8",
       );
       expect(content).toContain("Pendapatan");
-      expect(content).toContain("Pantau dari sesi sampai uang masuk.");
-      expect(content).toContain("SUDAH DITRANSFER");
+      expect(content).toContain("Pendapatan belum bisa dimuat.");
+      expect(content).toContain("Sudah ditransfer");
       expect(content).not.toContain("Tanda — berarti belum diketahui, bukan Rp0.");
-      expect(content).toContain("DARI MANA UANGNYA SEKARANG");
-      expect(content).toContain("Tercatat");
+      expect(content).toContain("Rincian pendapatan");
+      expect(content).toContain("Pendapatan kotor");
       expect(content).toContain("Ditahan");
-      expect(content).toContain("Memenuhi syarat");
-      expect(content).toContain("Sudah dibayar");
-      expect(content).toContain("SYARAT PENCAIRAN");
+      expect(content).toContain("Siap dijadwalkan untuk pencairan");
+      expect(content).toContain("Buka riwayat pencairan");
+      expect(content).toContain("Syarat pencairan");
       expect(content).toContain("Rekening bank");
       expect(content).toContain("Profil pajak");
       expect(content).toContain("Persetujuan pencairan");
       expect(content).toContain("Riwayat pencairan");
-      expect(content).toContain("Pencairan diproses otomatis oleh sistem keuangan SeraPhany");
+      expect(content).toContain("Pencairan diproses otomatis sesuai jadwal.");
     });
   });
 
@@ -109,7 +109,7 @@ describe("Tahap 14.4: Pendapatan, Rekening Bank & Pajak Praktisi (Screens 93–9
         "utf-8",
       );
       expect(content).toContain("Rekening bank");
-      expect(content).toContain("Nama pemilik harus sesuai identitasmu.");
+      expect(content).toContain("Nama pemilik harus sesuai identitas Anda.");
       expect(content).toContain("Bank");
       expect(content).toContain("Nomor rekening");
       expect(content).toContain("Nama pemilik rekening");

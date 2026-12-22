@@ -1,6 +1,8 @@
+import { canPayFollowUp } from "@/features/follow-up/scheduling";
 import { followUpService } from "@/api/followup.service";
 import { instructionMode } from "@/features/payment/instructions";
 import { actionErrorMessage } from "@/utils/action-error-message";
+import { useIsFocused } from "@react-navigation/native";
 import React from "react";
 import { Alert } from "react-native";
 import { haptics } from "@/utils/haptics";
@@ -14,8 +16,9 @@ import { navigateClearingPaymentStack, useOptionalNavigationRoutes } from "@/uti
 import { useCheckoutQuote } from "./useCheckoutQuote";
 
 export function useCheckout() {
+  const focused = useIsFocused();
   const {
-    router, consultationId, paymentContextQuery, durationMinutes, orderType, remoteDoctor,
+    router, consultationId, paymentContextQuery, durationMinutes, orderType, booked, extensionProductId, product, needsProduct,
     isFollowUp, followUpOrderChanged, billingOrder, holdDeadline, serverContext, isContextLoading,
     isContextFetching, isContextError, refetchContext, appliedPromo, setAppliedPromo,
     promoDiscount, setPromoDiscount, selectedMethod, setSelectedMethod,
@@ -28,7 +31,7 @@ export function useCheckout() {
   } = useCheckoutQuote();
   const handleApplyPromo = async (code: string) => {
     const cleanCode = code.trim().toUpperCase();
-    if (!cleanCode || !validDuration || !durationMinutes) return;
+    if (!paymentEnabled || !cleanCode || !validDuration || !durationMinutes) return;
 
 
     if (!consultationId) {
@@ -42,6 +45,7 @@ export function useCheckout() {
       const preview = await paymentService.previewBillingOrder(consultationId, {
         orderType,
         durationMinutes,
+        extensionProductId,
         payerType: "SELF_PAY",
         discountCode: cleanCode,
         gatewayChannel: resolvedGatewayChannel || undefined,
@@ -104,10 +108,15 @@ export function useCheckout() {
   }, [consultationStatus, router, navigationRoutes, isFollowUp]);
 
   React.useEffect(() => {
-    if (!isOrderPaid || !consultationId || isContextFetching || isContextError) return;
+    if (!focused || !consultationId || isContextFetching || isContextError) return;
+    if (!isOrderPaid && billingOrder?.payerType === "BPJS") {
+      router.replace({ pathname: ROUTES.PATIENT.PAYMENT_BPJS, params: { consultationId } });
+      return;
+    }
+    if (!isOrderPaid) return;
     if (!isFollowUp && !consultationStatus) return;
     openPaidConsultation(consultationId);
-  }, [consultationId, consultationStatus, isFollowUp, isOrderPaid, openPaidConsultation, isContextFetching, isContextError]);
+  }, [focused, billingOrder?.payerType, router, consultationId, consultationStatus, isFollowUp, isOrderPaid, openPaidConsultation, isContextFetching, isContextError]);
 
   const paying = React.useRef(false);
   const handlePay = async () => {
@@ -152,7 +161,7 @@ export function useCheckout() {
       billingOrder?.discountAmount !== promoDiscount;
     let refreshedOrderForPay = billingOrder;
     let paymentDeadline = holdDeadline;
-    if (isFollowUp) {
+    if (isFollowUp && !booked) {
       if (followUpOrderChanged || !billingOrder || !Number.isFinite(holdDeadline) || Date.now() >= holdDeadline) return;
       setIsCreatingOrder(true);
       try {
@@ -225,13 +234,22 @@ export function useCheckout() {
         existingGatewayChannel &&
         existingGatewayChannel !== resolvedGatewayChannel);
 
-    if (isFollowUp && (needsFreshOrder || !Number.isFinite(holdDeadline) || Date.now() >= holdDeadline)) {
+    if (isFollowUp && (followUpOrderChanged || (needsFreshOrder && !booked) || !Number.isFinite(holdDeadline) || Date.now() >= holdDeadline)) {
       setOrderError("Tagihan tindak lanjut belum tersedia atau sudah kedaluwarsa. Periksa kembali jadwal Anda.");
       return;
     }
     if (needsFreshOrder) {
       setIsCreatingOrder(true);
       try {
+        if (booked) {
+          const latest = await followUpService.getBookedSlot(targetConsultationId);
+          if (!latest || latest.id !== booked.id || !canPayFollowUp(latest) ||
+              latest.durationMinutes !== durationMinutes || latest.holdExpiresAt !== booked.holdExpiresAt ||
+              latest.scheduledAt !== booked.scheduledAt || Date.now() >= paymentDeadline) {
+            setOrderError("Slot sudah berubah. Periksa jadwal terbaru sebelum membayar.");
+            return;
+          }
+        }
         if (orderType === "INITIAL" && !billingOrder && !paymentContextQuery.matchingRequestId &&
             await followUpService.hasScheduledConsultation(targetConsultationId)) {
           navigateClearingPaymentStack(router, navigationRoutes,
@@ -239,12 +257,12 @@ export function useCheckout() {
             ROUTES.PATIENT.DASHBOARD);
           return;
         }
-        const practitionerType = remoteDoctor?.type;
+
         const baseKey = createBillingOrderIdempotencyKey(targetConsultationId, {
           orderType,
           durationMinutes,
           payerType: "SELF_PAY",
-          practitionerType,
+          extensionProductId,
           discountCode: appliedPromo,
           gatewayChannel: resolvedGatewayChannel,
         });
@@ -256,7 +274,7 @@ export function useCheckout() {
           orderType,
           durationMinutes,
           payerType: "SELF_PAY",
-          practitionerType,
+          extensionProductId,
           discountCode: appliedPromo,
           gatewayChannel: resolvedGatewayChannel,
           idempotencyKey,
@@ -315,6 +333,7 @@ export function useCheckout() {
       params: {
         consultationId: targetConsultationId,
         billingOrderId: refreshedOrderForPay.id,
+        ...(orderType !== "INITIAL" ? { orderType } : {}),
         ...(isFollowUp ? { holdExpiresAt: new Date(paymentDeadline).toISOString() } : {}),
         method: resolvedMethodItem?.key || effectiveGatewayChannel,
         mode: targetMode,
@@ -324,7 +343,7 @@ export function useCheckout() {
   };
 
   return {
-    router, isFollowUp, serverContext, followUpOrderChanged, holdDeadline, followUpOrderStatus: isFollowUp ? billingOrder?.paymentStatus : undefined, isContextLoading, isContextFetching, isContextError,
+    router, isFollowUp, hasBookedSlot: !!booked, product, needsProduct, serverContext, followUpOrderChanged, holdDeadline, followUpOrderStatus: isFollowUp ? billingOrder?.paymentStatus : undefined, isContextLoading, isContextFetching, isContextError,
     refetchContext, appliedPromo, selectedMethod, setSelectedMethod,
     isCreatingOrder, orderError, lockedActiveChannel, baseQuote, basePrice,
     paymentMethodsQuery, resolvedMethodGroups, doctorName, doctorRole,

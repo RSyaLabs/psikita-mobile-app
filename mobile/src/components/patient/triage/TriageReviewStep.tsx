@@ -46,7 +46,7 @@ export function TriageReviewStep({
           <ArrowLeft size={20} color="#262130" strokeWidth={2} />
         </Pressable>
         <Heading size="md" bold className="text-foreground ml-1">
-          Periksa jawabanmu
+          Periksa jawaban Anda
         </Heading>
       </HStack>
 
@@ -61,7 +61,7 @@ export function TriageReviewStep({
           </BadgeText>
         </Badge>
         <Text size="sm" className="text-muted-foreground leading-relaxed mt-1">
-          Kamu masih bisa mengubah jawaban sebelum dikirim.
+          Pilih Ubah untuk mengoreksi jawaban.
         </Text>
       </VStack>
 
@@ -106,7 +106,7 @@ export function TriageReviewStep({
       <Card className="bg-card rounded-xl p-3.5 border border-border/80 shadow-xs flex-row items-center gap-3">
         <Lock size={18} color="#4A3B6B" />
         <Text size="sm" className="text-muted-foreground flex-1 font-medium leading-relaxed">
-          Kami akan mencari praktisi berdasarkan jawabanmu. Kamu baru membayar setelah ada praktisi yang menerima sesi.
+          Kirim jawaban untuk mencari praktisi. Bayar setelah praktisi ditemukan.
         </Text>
       </Card>
 

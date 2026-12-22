@@ -76,20 +76,13 @@ export function RegisterStepRole({
   onStartDidit,
   onRefreshDidit,
 }: RegisterStepRoleProps) {
+  const checkingStatus = kycStatusLabel === "PENDING";
+  const nextLabel = practitionerType === "PSYCHIATRIST" ? "Lanjut ke STR dan SIP" : "Lanjut ke SIPP";
   const isNikValid = nik.trim().length === 16;
 
   return (
     <VStack space="lg">
-      {/* Header info */}
-      <VStack space="xs">
-        <Heading size="lg" className="font-bold text-foreground">
-          Pilih Jenis Praktik
-        </Heading>
-        <Text size="sm" className="text-muted-foreground">
-          Kredensial diverifikasi secara ketat sesuai regulasi Kemenkes RI.
-        </Text>
-      </VStack>
-
+      <Heading size="lg" className="font-bold text-foreground">Pilih profesi</Heading>
       <PractitionerRoleSelector
         practitionerType={practitionerType}
         onSelectType={onSelectType}
@@ -99,11 +92,12 @@ export function RegisterStepRole({
         space="md"
         className="bg-card p-4 rounded-3xl border border-border"
       >
+        <Heading size="md" bold>Identitas Anda</Heading>
         {isVerifiedDidit ? (
           <Box className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3 flex-row items-center">
             <ShieldCheck size={18} color="#10B981" />
             <Text size="sm" className="font-semibold text-emerald-700 ml-2 flex-1">
-              Data identitas NIK & Nama terverifikasi e-KTP
+              Nama dan NIK terverifikasi
             </Text>
           </Box>
         ) : onStartDidit ? (
@@ -112,35 +106,23 @@ export function RegisterStepRole({
               <ShieldCheck size={18} color="#D97706" />
               <Text size="sm" className="font-semibold text-amber-800 flex-1">
                 {kycStatusLabel === "PENDING"
-                  ? "Verifikasi e-KTP sedang diproses. Lengkapi data di bawah sambil menunggu."
-                  : "Verifikasi e-KTP dan pengisian data profil dapat dilakukan bersama di halaman ini."}
+                  ? "e-KTP sedang diperiksa. Anda bisa melengkapi profil sambil menunggu."
+                  : "Verifikasi e-KTP dulu, lalu lengkapi profil Anda."}
               </Text>
             </HStack>
-            <HStack space="sm">
+            <VStack space="sm">
               <Button
                 size="sm"
-                onPress={onStartDidit}
-                isDisabled={isKycLaunching}
-                className="flex-1 rounded-xl bg-primary h-10 items-center justify-center"
+                onPress={checkingStatus ? onRefreshDidit : onStartDidit}
+                isDisabled={isKycLaunching || isKycRefreshing || (checkingStatus && !onRefreshDidit)}
+                className="rounded-xl bg-primary min-h-[48px] px-3 items-center justify-center"
               >
                 <ButtonText className="text-primary-foreground font-semibold text-sm">
-                  {isKycLaunching ? "Membuka..." : "Verifikasi e-KTP"}
+                  {checkingStatus ? (isKycRefreshing ? "Memeriksa…" : "Cek Status")
+                    : isKycLaunching ? "Membuka…" : "Verifikasi e-KTP"}
                 </ButtonText>
               </Button>
-              {onRefreshDidit && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={onRefreshDidit}
-                  isDisabled={isKycRefreshing}
-                  className="rounded-xl border-border bg-background h-10 px-3 items-center justify-center"
-                >
-                  <ButtonText className="text-foreground font-semibold text-sm">
-                    {isKycRefreshing ? "..." : "Cek Status"}
-                  </ButtonText>
-                </Button>
-              )}
-            </HStack>
+            </VStack>
           </Box>
         ) : null}
 
@@ -189,7 +171,7 @@ export function RegisterStepRole({
             }`}
           >
             <InputField
-              placeholder="3171xxxxxxxxxxxx (16 digit sesuai e-KTP)"
+              placeholder="16 digit sesuai e-KTP"
               keyboardType="number-pad"
               maxLength={16}
               value={nik}
@@ -228,11 +210,11 @@ export function RegisterStepRole({
           onNext();
         }}
         accessibilityRole="button"
-        accessibilityLabel="Lanjut ke Legalitas STR dan SIP"
-        className="w-full h-13 bg-primary rounded-2xl flex-row items-center justify-center gap-2 active:opacity-90"
+        accessibilityLabel={nextLabel}
+        className="w-full min-h-[52px] bg-primary rounded-2xl flex-row items-center justify-center gap-2 active:opacity-90"
       >
         <ButtonText className="text-primary-foreground font-semibold text-sm">
-          Lanjut ke Legalitas STR & SIP
+          {nextLabel}
         </ButtonText>
         <ButtonIcon as={ArrowRight} className="text-primary-foreground" />
       </Button>

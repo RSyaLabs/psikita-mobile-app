@@ -14,7 +14,7 @@ import {
 } from "@/components/ui";
 import { haptics } from "@/utils/haptics";
 
-export interface FollowUpConfirmedViewProps {
+interface FollowUpConfirmedViewProps {
   practitionerName?: string;
   scheduledTime?: string;
   consultationFormat?: string;
@@ -125,7 +125,7 @@ export function FollowUpConfirmedView({
         {rescheduleDeadline && (
         <Box className="border border-dashed border-[#75618E] bg-[#FAF8F5] rounded-2xl p-4">
           <Text className="text-sm text-foreground leading-relaxed">
-            Kamu bisa mengubah jadwal sampai {rescheduleDeadline} sebelum sesi.
+            Anda bisa mengubah jadwal sampai {rescheduleDeadline} sebelum sesi.
           </Text>
         </Box>
         )}

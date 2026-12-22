@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 import { AppIcon } from "@/components/common/AppIcon";
 
-export interface NotificationItem {
+interface NotificationItem {
   id: string;
   title: string;
   subtitle: string;
@@ -17,6 +17,7 @@ interface NotificationListViewProps {
   onSelectNotification?: (item: NotificationItem) => void;
   items?: NotificationItem[];
   isUnavailable?: boolean;
+  nextPageError?: boolean;
   unreadCount?: number;
   loading?: boolean;
   onRefresh?: () => void;
@@ -30,7 +31,7 @@ export function NotificationListView({
   onOpenSettings,
   onSelectNotification,
   items = [],
-  isUnavailable = false, unreadCount, loading, onRefresh, onMore,
+  isUnavailable = false, nextPageError, unreadCount, loading, onRefresh, onMore,
 }: NotificationListViewProps) {
   return (
     <ScrollView
@@ -52,6 +53,11 @@ export function NotificationListView({
         <Text className="text-[17px] font-bold text-[#222222]">Notifikasi</Text>
       </View>
 
+      {isUnavailable && (items.length > 0 || unreadCount != null) && (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="text-amber-900">
+          {nextPageError ? "Halaman berikutnya gagal dimuat." : "Daftar dan jumlah belum dibaca mungkin sudah berubah."}
+        </Text>
+      )}
       {unreadCount != null && <Text>{unreadCount} belum dibaca</Text>}
       {loading && !items.length ? <Text>Memuat notifikasi…</Text> : items.length === 0 ? (
         <View className="border-[1.5px] border-[#CCCCCC] rounded-xl bg-white p-5 items-center">
@@ -91,10 +97,10 @@ export function NotificationListView({
       )}
 
       {onMore && <Pressable accessibilityRole="button" disabled={loading} className="p-3" onPress={onMore}>
-        <Text>Muat lebih banyak</Text>
+        <Text>{nextPageError ? "Coba lagi memuat halaman berikutnya" : "Muat lebih banyak"}</Text>
       </Pressable>}
       <Pressable accessibilityRole="button" disabled={loading} className="p-3" onPress={onRefresh}>
-        <Text>{loading ? "Memuat…" : isUnavailable ? "Coba lagi" : "Perbarui notifikasi"}</Text>
+        <Text>{loading ? "Memuat…" : isUnavailable && !nextPageError ? "Ulangi pembaruan" : "Perbarui notifikasi"}</Text>
       </Pressable>
 
       {onOpenSettings && <Pressable

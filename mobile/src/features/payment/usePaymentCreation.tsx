@@ -110,7 +110,8 @@ export function usePaymentCreation({
         try {
           const latestOrder = await paymentService.getCurrentBillingOrder(
             consultationId,
-            { forceRefresh: true },
+            { forceRefresh: true, orderType: billingOrder?.orderType === "FOLLOW_UP" || billingOrder?.orderType === "EXTENSION"
+              ? billingOrder.orderType : undefined },
           );
           if (latestOrder?.id === serverContext.billingOrderId && latestOrder.paymentId) {
             const resumed = await resumeExistingPayment(

@@ -59,12 +59,12 @@ describe("19. Notifications & Patient Help Center Flow (Wireframe Screens 67-69)
       expect(content).toContain("Cari pertanyaan");
       expect(content).toContain("PERTANYAAN UMUM");
       expect(content).toContain("Bagaimana praktisi dipilih?");
-      expect(content).toContain("Pembayaranku belum terkonfirmasi");
-      expect(content).toContain("Kenapa verifikasi identitasku ditolak?");
-      expect(content).toContain("Bagaimana datamu dijaga?");
+      expect(content).toContain("Pembayaran saya belum terkonfirmasi");
+      expect(content).toContain("Mengapa verifikasi identitas saya ditolak?");
+      expect(content).toContain("Bagaimana data Anda dijaga?");
       expect(content).toContain("MASIH BUTUH BANTUAN?");
-      expect(content).toContain("Hubungi Tim Support");
-      expect(content).toContain("Balasan di dalam aplikasi");
+      expect(content).toContain("Hubungi tim bantuan");
+      expect(content).toContain("Buka WhatsApp");
       expect(content).toContain("Kirim email");
       expect(content).toContain(
         "Butuh bantuan segera? Lihat kontak darurat"

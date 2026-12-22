@@ -1,4 +1,5 @@
-import { ApiError } from "@/api/response";
+import { registrationError, verificationState } from "./verificationState";
+import { useExclusiveAction } from "@/features/auth/useExclusiveAction";
 import { patientRegistration } from "@/features/profile/patient/contact";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import React, { useState } from "react";
@@ -15,17 +16,15 @@ export function usePatientOnboarding() {
   const router = useRouter();
   const toast = useToast();
   const { signOut } = useAuth();
-  const {
-    data: kycStatus,
-    refetch: refetchKyc,
-    isRefetching: isKycRefetching,
-  } = useMyVerificationStatus();
-
+  const verification = useMyVerificationStatus();
+  const { data: kycStatus, refetch: refetchKyc } = verification;
+  const state = verificationState(verification);
+  const isKycRefetching = state === "loading";
   const startKycMutation = useStartDiditVerification();
   const createProfileMutation = useCreatePatientProfile();
 
   const verifiedIdentity = registrationIdentity(kycStatus);
-  const isVerified = Boolean(verifiedIdentity);
+  const isVerified = state === "verified" && Boolean(verifiedIdentity);
 
   const [gender, setGender] = useState<"MALE" | "FEMALE">();
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -33,7 +32,8 @@ export function usePatientOnboarding() {
   const submitting = React.useRef(false);
   const [medicalRecordNumber, setMedicalRecordNumber] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const handleStartDidit = async () => {
+  const handleStartDidit = useExclusiveAction(async () => {
+    if (state !== "new" && state !== "declined") return;
     haptics.selection();
     try {
       const session = await startKycMutation.mutateAsync();
@@ -66,7 +66,7 @@ export function usePatientOnboarding() {
               <Toast nativeID={id} action="info">
                 <ToastTitle>Verifikasi Identitas</ToastTitle>
                 <ToastDescription>
-                  Membuka portal verifikasi identitas untuk menyelesaikan validasi akun Anda.
+                  Lanjutkan verifikasi di browser.
                 </ToastDescription>
               </Toast>
             ),
@@ -99,7 +99,7 @@ export function usePatientOnboarding() {
         ),
       });
     }
-  };
+  });
 
   const handleRefreshStatus = async () => {
     haptics.light();
@@ -148,11 +148,7 @@ export function usePatientOnboarding() {
       router.replace(ROUTES.PATIENT.DASHBOARD);
     } catch (err: unknown) {
       haptics.error();
-      const requiredCoverage = err instanceof ApiError && err.statusCode === 422 &&
-        (!payload.data.medicalRecordNumber || !payload.data.healthInsuranceId);
-      setErrorMsg(requiredCoverage
-        ? "Profil belum dapat dibuat. Jika Anda mendaftar tanpa nomor rekam medis atau BPJS, hubungi bantuan."
-        : actionErrorMessage(err, "Gagal membuat profil pasien. Silakan coba lagi."));
+      setErrorMsg(registrationError(err) ?? actionErrorMessage(err, "Profil belum tersimpan. Coba lagi."));
     } finally {
       submitting.current = false;
     }
@@ -166,7 +162,7 @@ export function usePatientOnboarding() {
 
   return {
     router,
-    kycStatus,
+    kycStatus, state,
     isKycRefetching,
     startKycMutation,
     createProfileMutation,

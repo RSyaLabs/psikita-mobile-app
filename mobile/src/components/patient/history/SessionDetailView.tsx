@@ -4,9 +4,10 @@ import { Box, Text, Card, Badge, BadgeText, VStack, HStack, Pressable, Button, B
 import { AppIcon } from "@/components/common/AppIcon";
 import type { SessionItem } from "./SessionListView";
 
-export interface SessionDetailViewProps {
+interface SessionDetailViewProps {
   session?: SessionItem | null;
   onBack: () => void;
+  onRate?: () => void;
   onViewResults: () => void;
   onScheduleFollowUp: () => void;
   onRequestRefund: () => void;
@@ -15,6 +16,7 @@ export interface SessionDetailViewProps {
 export function SessionDetailView({
   session,
   onBack,
+  onRate,
   onViewResults,
   onScheduleFollowUp,
   onRequestRefund,
@@ -159,19 +161,25 @@ export function SessionDetailView({
 
       {/* Action Buttons */}
       <VStack space="md" className="pt-1">
-        {/* Primary Action Button */}
-        <Button
+        {currentSession.status !== "CANCELLED" && <Button
           testID="btn-lihat-hasil"
           size="lg"
           onPress={onViewResults}
           className="h-[52px] w-full rounded-xl bg-foreground border-[1.5px] border-foreground items-center justify-center"
         >
           <ButtonText className="text-background text-base font-semibold">
-            {currentSession.status === "FINISHED" && !currentSession.resultAvailable
+            {currentSession.status === "ACTIVE" ? "Buka ruang konsultasi"
+              : currentSession.status === "WAITING" ? "Periksa status sesi"
+              : !currentSession.resultAvailable
               ? "Lihat status hasil"
               : "Lihat hasil konsultasi"}
           </ButtonText>
-        </Button>
+        </Button>}
+        {currentSession.status === "FINISHED" && onRate && (
+          <Button variant="outline" size="lg" onPress={onRate}>
+            <ButtonText>Beri ulasan</ButtonText>
+          </Button>
+        )}
 
         {/* Secondary Action Button */}
         {currentSession.followUpAvailable && (

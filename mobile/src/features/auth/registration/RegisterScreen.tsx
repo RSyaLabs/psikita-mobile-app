@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react-native";
 import { ActivateInApp } from "./ActivateInApp";
 import { EnglishLegalLinks } from "./EnglishLegalLinks";
 import { Alert, KeyboardAvoidingView, Platform } from "react-native";
@@ -28,14 +29,14 @@ import { useRegistration } from "./useRegistration";
 
 export default function RegisterScreen() {
   const {
-    router, fullName, setFullName, email, setEmail, password, setPassword, showPassword,
+    router, loginTarget, fullName, setFullName, email, setEmail, password, setPassword, showPassword,
     setShowPassword, agreed, setAgreed, errorMsg, setErrorMsg, registeredEmail, isLoading,
     handleRegister, openUrl, handleBack,
   } = useRegistration();
 
   function activated() {
-    router.replace(ROUTES.AUTH.LOGIN);
-    Alert.alert("Akun aktif", "Silakan masuk dengan email dan kata sandimu.");
+    router.replace(loginTarget);
+    Alert.alert("Akun aktif", "Silakan masuk dengan email dan kata sandi Anda.");
   }
 
   return (
@@ -88,11 +89,11 @@ export default function RegisterScreen() {
                     Aktivasi Akun Dikirim
                   </Heading>
                   <Text className="text-sm text-muted-foreground text-center leading-relaxed mt-1">
-                    Silakan periksa inbox email di{" "}
+                    Buka kotak masuk email{" "}
                     <Text className="text-sm font-bold text-foreground">
                       {registeredEmail}
                     </Text>{" "}
-                    lalu klik tautan aktivasi untuk mengaktifkan akun Anda.
+                    lalu ketuk tautan untuk mengaktifkan akun Anda.
                   </Text>
                 </VStack>
 
@@ -100,11 +101,11 @@ export default function RegisterScreen() {
                 <VStack space="sm" className="w-full pt-4">
                   <Button
                     size="lg"
-                    onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                    onPress={() => router.replace(loginTarget)}
                     className="w-full h-[52px] rounded-xl bg-primary flex-row items-center justify-center"
                   >
                     <ButtonText className="text-primary-foreground font-bold text-base">
-                      Ke Halaman Masuk
+                      {typeof loginTarget === "string" ? "Masuk" : "Masuk untuk tes mandiri"}
                     </ButtonText>
                   </Button>
                 </VStack>
@@ -147,7 +148,7 @@ export default function RegisterScreen() {
                       }}
                       autoCapitalize="words"
                       returnKeyType="next"
-                      className="text-base text-foreground flex-1"
+                      className="text-base text-foreground flex-1 min-w-0"
                     />
                   </Input>
                 </FormControl>
@@ -172,7 +173,7 @@ export default function RegisterScreen() {
                       autoCorrect={false}
                       keyboardType="email-address"
                       returnKeyType="next"
-                      className="text-base text-foreground flex-1"
+                      className="text-base text-foreground flex-1 min-w-0"
                     />
                   </Input>
                 </FormControl>
@@ -186,7 +187,7 @@ export default function RegisterScreen() {
                   </FormControlLabel>
                   <Input className="h-[52px] rounded-xl border-[1.5px] border-[#D6CFC7] bg-white px-4">
                     <InputField
-                      placeholder="Min. 8 karakter (A-Z, a-z, 0-9, !@#$)"
+                      placeholder="Buat kata sandi"
                       placeholderTextColor="#8C829D"
                       value={password}
                       onChangeText={(val) => {
@@ -196,15 +197,15 @@ export default function RegisterScreen() {
                       secureTextEntry={!showPassword}
                       returnKeyType="done"
                       onSubmitEditing={handleRegister}
-                      className="text-base text-foreground flex-1"
+                      className="text-base text-foreground flex-1 min-w-0"
                     />
                     <InputSlot
                       onPress={() => setShowPassword(!showPassword)}
-                      className="pl-2"
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                      className="w-12 h-12 shrink-0"
                     >
-                      <Text className="text-sm font-semibold text-foreground">
-                        {showPassword ? "Tutup" : "Lihat"}
-                      </Text>
+                      {showPassword ? <EyeOff size={20} color="#4A3B6B" /> : <Eye size={20} color="#4A3B6B" />}
                     </InputSlot>
                   </Input>
                   <Text className="text-sm text-muted-foreground mt-1.5">
@@ -214,9 +215,10 @@ export default function RegisterScreen() {
 
                 {/* Checkbox Persetujuan (Wireframe MS5) */}
                 <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: agreed }}
                   onPress={() => setAgreed(!agreed)}
-                  className="flex-row items-start gap-2.5 pt-2"
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  className="flex-row items-start gap-2.5 pt-2 min-h-[48px]"
                 >
                   <Box
                     className={`w-5 h-5 mt-0.5 rounded-md border-[1.5px] items-center justify-center ${
@@ -226,23 +228,19 @@ export default function RegisterScreen() {
                     {agreed && <Check size={14} color="#FFFFFF" />}
                   </Box>
                   <Text className="text-sm text-muted-foreground flex-1 leading-relaxed">
-                    Saya menyetujui{" "}
-                    <Text
-                      onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}
-                      className="text-sm font-bold text-primary underline"
-                    >
-                      Syarat Layanan
-                    </Text>{" "}
-                    dan{" "}
-                    <Text
-                      onPress={() => openUrl(`${WEB_BASE_URL}/kebijakan-privasi`)}
-                      className="text-sm font-bold text-primary underline"
-                    >
-                      Kebijakan Privasi
-                    </Text>{" "}
-                    SeraPhany.
+                    Saya menyetujui Syarat Layanan dan Kebijakan Privasi.
                   </Text>
                 </Pressable>
+                <HStack className="flex-wrap justify-between">
+                  <Pressable accessibilityRole="link" className="min-h-[48px] justify-center"
+                    onPress={() => openUrl(`${WEB_BASE_URL}/syarat-layanan`)}>
+                    <Text className="text-sm font-bold text-primary underline">Syarat Layanan</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="link" className="min-h-[48px] justify-center"
+                    onPress={() => openUrl(`${WEB_BASE_URL}/kebijakan-privasi`)}>
+                    <Text className="text-sm font-bold text-primary underline">Kebijakan Privasi</Text>
+                  </Pressable>
+                </HStack>
 
                 {/* Tombol Submit */}
                 <Button
@@ -267,7 +265,7 @@ export default function RegisterScreen() {
                     Sudah punya akun?
                   </Text>
                   <Pressable
-                    onPress={() => router.replace(ROUTES.AUTH.LOGIN as any)}
+                    onPress={() => router.replace(loginTarget)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <Text className="text-sm font-bold text-primary underline">

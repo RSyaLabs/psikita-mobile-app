@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/response";
 import React, { useCallback, useState, useEffect } from "react";
 import { Alert, BackHandler } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -34,14 +35,14 @@ export default function CommunityDetailScreen() {
     setCurrentMode(params.step === "edit" ? "edit" : "detail");
   }, [params.step]);
 
-  const { data: postData, isLoading: isPostLoading } = useCommunityPostDetail(postId);
-  const { data: repliesData } = useCommunityReplies(postId);
+  const { data: postData, isLoading: isPostLoading, error: postError, refetch: retryPost } = useCommunityPostDetail(postId);
+  const replyQuery = useCommunityReplies(postId);
   const createReplyMutation = useCreateReply();
   const updatePostMutation = useUpdatePost();
   const deletePostMutation = useDeletePost();
 
   const post: PostDto | undefined = postData ?? undefined;
-  const replies = repliesData ?? [];
+  const replies = replyQuery.data ?? [];
 
   useFocusEffect(
     useCallback(() => {
@@ -110,6 +111,16 @@ export default function CommunityDetailScreen() {
             Membuka posting...
           </Text>
         </Box>
+      ) : !post && postId && postError && !(postError instanceof ApiError && postError.statusCode === 404) ? (
+        <Box className="flex-1 items-center justify-center px-6 gap-4">
+          <Text bold className="text-center">Postingan belum bisa dimuat.</Text>
+          <Button onPress={() => void retryPost()}>
+            <ButtonText>Coba lagi</ButtonText>
+          </Button>
+          <Button variant="outline" onPress={() => safeNavigateBack(router, ROUTES.PATIENT.COMMUNITY)}>
+            <ButtonText>Kembali ke Komunitas</ButtonText>
+          </Button>
+        </Box>
       ) : !post ? (
         <Box className="flex-1 items-center justify-center px-6 gap-4">
           <Text size="md" bold className="text-foreground text-center">
@@ -124,7 +135,7 @@ export default function CommunityDetailScreen() {
             </ButtonText>
           </Button>
         </Box>
-      ) : currentMode === "edit" ? (
+      ) : currentMode === "edit" && user?.id === post.authorId ? (
         <EditPostView
           post={post}
           isSaving={updatePostMutation.isPending}
@@ -134,7 +145,11 @@ export default function CommunityDetailScreen() {
       ) : (
         <CommunityDetailView
           post={post}
+          key={post.id}
           replies={replies}
+          repliesLoading={replyQuery.isPending}
+          repliesFailed={replyQuery.isError || replyQuery.isPaused}
+          retryReplies={() => void replyQuery.refetch()}
           currentUserId={user?.id || ""}
           isSendingReply={createReplyMutation.isPending}
           onBack={() => safeNavigateBack(router, ROUTES.PATIENT.COMMUNITY)}

@@ -4,7 +4,7 @@ jest.mock("@/hooks/queries/triage", () => ({ useConsultationTriageHistory: () =>
 const mockProfile = { id: "doc", userId: "qa", verificationStatus: "VERIFIED", type: "PSYCHOLOGIST" };
 jest.mock("@/hooks/queries/practitioner", () => ({ usePractitionerProfile: () => ({ data: mockProfile }) }));
 import { Alert, Keyboard } from "react-native";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import DiagnosisScreen from "../app/(practitioner)/practitioner/diagnosis";
 import { diagnosisDraftStore, EMPTY_DIAGNOSIS_DRAFT } from "../src/utils/diagnosis-draft";
 import { mockRouter } from "../jest.setup";
@@ -299,4 +299,67 @@ describe("status hasil resmi Core", () => {
     expect(screen.getByText("Coba lagi")).toBeTruthy();
     expect(mockSubmit).not.toHaveBeenCalled();
   });
+});
+
+it("locks finalized advice after diagnosis fails and retries with the same SOAP", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const soap = {
+    subjective: "Keluhan A", objective: "Observasi B",
+    assessment: "Evaluasi C", plan: "Tulis jurnal setiap hari.",
+  };
+  const draft = { id: "note-retry", consultationId: mockConsultationId, status: "DRAFT", version: 1, soap };
+  const final = { ...draft, status: "COMPLETED", version: 2 };
+  mockNotes.refetch.mockResolvedValueOnce({ data: [] }).mockResolvedValueOnce({ data: [final] });
+  mockCreateSoap.mockResolvedValueOnce(draft);
+  mockFinalize.mockResolvedValueOnce(final);
+  mockCreateDiagnosis.mockRejectedValueOnce(new Error("failure"));
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
+  diagnosisDraftStore.set("qa." + mockConsultationId, {
+    ...EMPTY_DIAGNOSIS_DRAFT, subjective: soap.subjective, objective: soap.objective,
+    diagnosis: soap.assessment, advice: soap.plan,
+    followUp: { required: false, reason: "", days: "" },
+  });
+  try {
+    render(<QueryClientProvider client={client}><DiagnosisScreen /></QueryClientProvider>);
+    fireEvent.press(await screen.findByText("Kirim Hasil"));
+    await screen.findByText("Catatan dan saran sudah final.");
+    expect(screen.queryByPlaceholderText(/Tulis saran yang akan dibaca pasien/)).toBeNull();
+    fireEvent.press(screen.getByText("Kirim Hasil"));
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+    expect(mockFinalize).toHaveBeenCalledTimes(1);
+    expect(mockCreateSoap).toHaveBeenCalledTimes(1);
+  } finally {
+    alert.mockRestore();
+    jest.clearAllMocks();
+  }
+});
+
+it("replaces a conflicting local plan only after confirmation and keeps the remote plan unchanged", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const plan = {
+    id: "plan", consultationId: mockConsultationId, goals: ["Jurnal"],
+    interventions: [{ title: "Jurnal", description: "Setiap pagi" }],
+    targetReviewDate: "2020-01-01T00:00:00Z",
+  };
+  Object.assign(mockCarePlan, { data: plan });
+  const key = "qa." + mockConsultationId;
+  diagnosisDraftStore.set(key, {
+    ...EMPTY_DIAGNOSIS_DRAFT,
+    carePlanTasks: [{ id: "local", title: "Jalan", frequency: "Malam" }],
+    carePlanValidUntil: "2030-01-01",
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
+  try {
+    render(<QueryClientProvider client={client}><DiagnosisScreen /></QueryClientProvider>);
+    fireEvent.press(await screen.findByText("Gunakan rencana tersimpan"));
+    expect(diagnosisDraftStore.get(key)?.carePlanTasks[0].title).toBe("Jalan");
+    act(() => { alert.mock.calls.at(-1)?.[2]?.[1].onPress?.(); });
+    await waitFor(() => expect(diagnosisDraftStore.get(key)?.carePlanTasks[0].title).toBe("Jurnal"));
+    expect(diagnosisDraftStore.get(key)?.carePlanValidUntil).toBe(plan.targetReviewDate);
+    expect(mockCreatePlan).not.toHaveBeenCalled();
+  } finally {
+    mockCarePlan.data = null;
+    alert.mockRestore();
+    jest.clearAllMocks();
+  }
 });

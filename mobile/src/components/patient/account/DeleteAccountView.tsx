@@ -6,7 +6,7 @@ import { AppIcon } from "@/components/common/AppIcon";
 
 interface DeleteAccountViewProps {
   onBack?: () => void;
-  onConfirmDelete?: (password: string) => void;
+  onConfirmDelete?: () => void;
   onCancel?: () => void;
   isLoading?: boolean;
 }
@@ -17,14 +17,15 @@ export function DeleteAccountView({
   onCancel,
   isLoading = false,
 }: DeleteAccountViewProps) {
-  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [isAgreed, setIsAgreed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleDelete = () => {
-    if (!password.trim()) {
+    if (isLoading) return;
+    if (confirmation.trim().toUpperCase() !== "HAPUS") {
       haptics.error();
-      setErrorMsg("Masukkan kata sandi untuk konfirmasi.");
+      setErrorMsg("Ketik HAPUS untuk mengonfirmasi permintaan.");
       return;
     }
     if (!isAgreed) {
@@ -34,12 +35,14 @@ export function DeleteAccountView({
     }
     setErrorMsg(null);
     haptics.medium();
-    onConfirmDelete?.(password);
+    onConfirmDelete?.();
   };
 
   return (
     <ScrollView
-      className="flex-1 bg-[#FAF8F5]"
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      className="flex-1 bg-background"
       contentContainerStyle={{ padding: 24, gap: 18 }}
       showsVerticalScrollIndicator={false}
       testID="delete-account-scroll"
@@ -48,24 +51,25 @@ export function DeleteAccountView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali"
+          disabled={isLoading}
           testID="btn-delete-account-back"
           onPress={() => { haptics.light(); onBack?.(); }}
-          className="w-11 h-11 items-center justify-center rounded-full active:bg-stone-200/50"
+          className="w-12 h-12 items-center justify-center rounded-full active:bg-stone-200/50"
         >
           <AppIcon icon={ChevronLeft} size={24} tone="foreground" />
         </Pressable>
         <Text className="text-[17px] font-bold text-[#222222]">Hapus akun</Text>
       </View>
 
-      <View className="border-[2.5px] border-[#222222] rounded-[14px] p-4 gap-2 bg-white">
-        <Text className="text-[22px] font-bold text-[#222222]">Hapus akunmu?</Text>
-        <Text className="text-[15px] leading-relaxed text-[#333333]">
-          Tindakan ini tidak bisa dibatalkan. Permintaan penghapusan akun dijadwalkan dalam 30 hari sesuai kebijakan privasi dan hukum yang berlaku.
+      <View className="border border-border rounded-[14px] p-4 gap-2 bg-card">
+        <Text className="text-[22px] font-bold text-[#222222]">Ajukan penghapusan akun?</Text>
+        <Text className="text-justify text-[15px] leading-relaxed text-[#333333]">
+          Penghapusan akun dijadwalkan setelah permintaan diterima. Tindakan ini berbeda dari keluar akun.
         </Text>
       </View>
 
       <View className="gap-2 px-1">
-        {["Kamu tidak bisa masuk lagi dengan akun ini.", "Profil pribadi, preferensi, dan sesi masuk akan dihapus permanen setelah masa tunggu 30 hari.", "Riwayat transaksi dan rekam medis klinis disimpan sesuai kewajiban hukum layanan kesehatan."].map((item, idx) => (
+        {["Anda akan keluar dari akun ini setelah permintaan diterima.", "Setelah akun dihapus, Anda tidak dapat lagi menggunakannya untuk masuk.", "Riwayat transaksi dan rekam medis klinis disimpan sesuai kewajiban hukum layanan kesehatan."].map((item, idx) => (
           <View key={idx} className="flex-row items-start gap-2">
             <Text className="text-[15px] text-[#333333]">•</Text>
             <Text className="flex-1 text-[15px] leading-relaxed text-[#333333]">{item}</Text>
@@ -73,23 +77,25 @@ export function DeleteAccountView({
         ))}
       </View>
 
-      <View className="border-[1.5px] border-[#333333] rounded-xl p-3 bg-white">
-        <Text className="text-sm leading-relaxed text-[#333333]">
-          Ada konsultasi atau pembayaran yang berjalan? Selesaikan dulu. Server bisa menolak penghapusan sampai semuanya beres.
+      <View className="border border-border rounded-xl p-3 bg-card">
+        <Text className="text-justify text-sm leading-relaxed text-[#333333]">
+          Selesaikan konsultasi dan pembayaran yang masih berjalan sebelum mengajukan penghapusan.
         </Text>
       </View>
 
       <View className="gap-1.5">
-        <Text className="text-[15px] font-semibold text-[#222222]">Kata sandi</Text>
+        <Text className="text-[15px] font-semibold text-[#222222]">Ketik HAPUS untuk mengonfirmasi</Text>
         <TextInput
-          placeholder="Konfirmasi dengan kata sandimu"
+          placeholder="HAPUS"
           placeholderTextColor="#777777"
-          secureTextEntry
-          value={password}
-          onChangeText={(val) => { setPassword(val); setErrorMsg(null); }}
-          testID="input-delete-password-confirm"
-          accessibilityLabel="Kata sandi"
-          className="h-[52px] border-[1.5px] border-[#333333] rounded-[10px] px-4 text-[16px] text-[#222222] bg-white"
+          autoCorrect={false}
+          autoCapitalize="characters"
+          editable={!isLoading}
+          value={confirmation}
+          onChangeText={(val) => { setConfirmation(val); setErrorMsg(null); }}
+          testID="input-delete-confirm"
+          accessibilityLabel="Ketik HAPUS untuk mengonfirmasi"
+          className="h-[52px] border border-border rounded-[10px] px-4 text-[16px] text-[#222222] bg-card"
         />
       </View>
 
@@ -97,13 +103,14 @@ export function DeleteAccountView({
         accessibilityRole="checkbox"
         accessibilityState={{ checked: isAgreed }}
         accessibilityLabel="Saya mengerti dan ingin menghapus akun"
-        testID="checkbox-delete-confirm"
+        disabled={isLoading}
+          testID="checkbox-delete-confirm"
         onPress={() => { haptics.selection(); setIsAgreed(!isAgreed); setErrorMsg(null); }}
-        className="flex-row items-center gap-3 min-h-[56px] border-[1.5px] border-[#333333] rounded-xl px-4 bg-white active:bg-stone-50"
+        className="flex-row items-center gap-3 min-h-[56px] border border-border rounded-xl px-4 bg-card active:bg-stone-50"
       >
         <View
-          className={`w-6 h-6 border-[1.5px] border-[#333333] rounded items-center justify-center ${
-            isAgreed ? "bg-[#222222]" : "bg-white"
+          className={`w-6 h-6 border border-border rounded items-center justify-center ${
+            isAgreed ? "bg-primary" : "bg-card"
           }`}
         >
           {isAgreed && <AppIcon icon={Check} size={16} tone="white" />}
@@ -112,7 +119,7 @@ export function DeleteAccountView({
       </Pressable>
 
       {errorMsg && (
-        <Text testID="txt-delete-error" className="text-sm font-semibold text-red-600 -mt-2">
+        <Text accessibilityRole="alert" testID="txt-delete-error" className="text-sm font-semibold text-red-600 -mt-2">
           {errorMsg}
         </Text>
       )}
@@ -124,7 +131,7 @@ export function DeleteAccountView({
           testID="btn-confirm-delete-account"
           disabled={isLoading}
           onPress={handleDelete}
-          className={`h-[52px] border-[1.5px] border-dashed border-[#222222] rounded-[10px] items-center justify-center bg-white active:bg-red-50 ${
+          className={`h-[52px] border border-destructive rounded-[10px] items-center justify-center bg-card active:bg-red-50 ${
             isLoading ? "opacity-60" : ""
           }`}
         >
@@ -134,12 +141,13 @@ export function DeleteAccountView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Batal, simpan akunku"
+          accessibilityLabel="Batal dan kembali"
+          disabled={isLoading}
           testID="btn-cancel-delete-account"
           onPress={() => { haptics.light(); onCancel ? onCancel() : onBack?.(); }}
-          className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-[#222222] items-center justify-center active:opacity-90"
+          className="h-[52px] border-[1.5px] border-[#222222] rounded-[10px] bg-primary items-center justify-center active:opacity-90"
         >
-          <Text className="text-[16px] font-semibold text-white">Batal, simpan akunku</Text>
+          <Text className="text-[16px] font-semibold text-white">Batal dan kembali</Text>
         </Pressable>
       </View>
     </ScrollView>

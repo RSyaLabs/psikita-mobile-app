@@ -21,14 +21,18 @@
       "package": "id.seraphany.app",
       "versionCode": 1,
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
+        "ACCESS_NETWORK_STATE"
       ]
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "id.seraphany.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "SeraPhany memerlukan akses kamera untuk verifikasi identitas resmi e-KTP.",
+        "NSCameraUsageDescription": "Kamera digunakan untuk verifikasi identitas dan panggilan video konsultasi.",
+        "NSMicrophoneUsageDescription": "Mikrofon digunakan untuk berbicara dengan peserta konsultasi saat panggilan video.",
         "NSAppTransportSecurity": {
           "NSPinnedDomains": {
             "api.staging.seraphany.id": {

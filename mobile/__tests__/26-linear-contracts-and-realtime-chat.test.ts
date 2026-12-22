@@ -295,7 +295,8 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
             id: "mr-1",
             patientId: "pat-1",
             triageId: "trg-1",
-            requiredLevel: "level_1",
+            clinicalRouting: "STANDARD_CONSULTATION",
+            routingPolicyVersion: "v1",
             status: "CLAIMED",
             candidatePractitionerIds: ["prac-1"],
             assignedPractitionerId: "prac-1",
@@ -576,7 +577,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         "utf-8",
       );
       expect(forgotSrc).toContain("useForgotPassword");
-      expect(forgotSrc).toContain("Cek Emailmu");
+      expect(forgotSrc).toContain("Periksa email Anda");
 
       const triageSrc = readScreenSource(
         path.resolve(__dirname, "../app/(patient)/patient/triage.tsx"),
@@ -672,7 +673,8 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
           id: "01STG000000000000000001606",
           patientId: "01STG000000000000000000101",
           triageId: "01STG000000000000000000700",
-          requiredLevel: "level_2",
+          clinicalRouting: "PRIORITY_CONSULTATION",
+          routingPolicyVersion: "v1",
           status: "AUTO_ALLOCATED",
           candidatePractitionerIds: ["01STG000000000000000000201"],
           assignedPractitionerId: "01STG000000000000000000201",
@@ -698,7 +700,7 @@ describe("RLN Linear Backlog Fixes: Closeout Boundary, Realtime Chat, Care Plan 
         path.resolve(__dirname, "../app/(patient)/patient/onboarding.tsx"),
         "utf-8",
       );
-      expect(onboardingSrc).toContain("Verifikasi Identitas & Input Data Pasien");
+      expect(onboardingSrc).toContain("Lengkapi profil pasien");
       expect(onboardingSrc).not.toContain("{isVerified && (\n          <VStack");
 
       const practitionerRegSrc = readScreenSource(

@@ -121,6 +121,7 @@ export function useAssessmentResult() {
     result,
     handleLaunchDidit,
     handleBack,
+    handleHistory: () => router.replace(ROUTES.PATIENT.SELF_SCREENING),
     handleAction,
   };
 }

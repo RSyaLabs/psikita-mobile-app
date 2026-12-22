@@ -13,12 +13,12 @@ import {
 } from "@/components/ui";
 import { ArrowLeft } from "lucide-react-native";
 
-export interface AssessmentAnswerRow {
+interface AssessmentAnswerRow {
   question: string;
   answer: string;
 }
 
-export interface AssessmentAnswersViewProps {
+interface AssessmentAnswersViewProps {
   instrumentName?: string;
   patientName?: string;
   completionTime?: string;
@@ -134,7 +134,7 @@ export function AssessmentAnswersView({
         {/* Disclaimer Note */}
         <Box className="border border-dashed border-border rounded-xl p-3.5 bg-muted/40">
           <Text size="sm" className="text-foreground leading-relaxed">
-            Skor adalah alat bantu. Penilaian klinis tetap milikmu.
+            Skor adalah alat bantu. Penilaian klinis tetap milik Anda.
           </Text>
         </Box>
       </ScrollView>

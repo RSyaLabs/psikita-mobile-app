@@ -36,11 +36,47 @@ const nullableReferenceSchema = z.union([
   z.null(),
 ]);
 
+const nonEmpty = z.string().trim().min(1);
+const practitionerType = z.enum(["PSYCHOLOGIST", "PSYCHIATRIST"]);
+const ordinaryRoutes = [
+  "URGENT_PSYCHIATRIC", "URGENT_PSYCHOLOGICAL", "PRIORITY_CONSULTATION", "STANDARD_CONSULTATION",
+] as const;
+const clinicalRequirements = z.object({
+  practitionerType,
+  practitionerDomains: z.array(nonEmpty).optional(),
+  conditionsTreated: z.array(nonEmpty).optional(),
+  approaches: z.array(nonEmpty).optional(),
+  requiresCrisisCapability: z.boolean().optional(),
+});
+const packageSelection = z.object({
+  quoteId: nonEmpty,
+  productId: nonEmpty,
+  code: nonEmpty,
+  version: z.number().int(),
+  name: nonEmpty,
+  description: z.string(),
+  pricingPhaseId: nonEmpty,
+  pricingPhaseVersion: z.number().int(),
+  practitionerType,
+  entitlements: z.array(z.object({
+    mediaType: z.enum(["CHAT", "VIDEO", "OTHER"]),
+    included: z.boolean(),
+    quantity: z.number().nonnegative().optional(),
+    unit: z.enum(["MESSAGE", "MINUTE", "SESSION", "DAY"]).optional(),
+  })),
+  amount: z.number().nonnegative(),
+  currency: nonEmpty,
+  selectedAt: nonEmpty,
+});
+
 const matchingResponseSchema = z.object({
   id: z.string().trim().min(1),
   patientId: z.string().trim().min(1),
   triageId: z.string().trim().min(1),
-  requiredLevel: z.enum(["level_1", "level_2", "level_3", "level_4"]),
+  clinicalRouting: z.enum([...ordinaryRoutes, "EMERGENCY_ESCALATION", "MANUAL_CLINICAL_REVIEW"]),
+  routingPolicyVersion: nonEmpty,
+  clinicalRequirements: clinicalRequirements.nullish(),
+  packageSelection: packageSelection.nullish(),
   status: z.union([z.string().trim().min(1), z.record(z.string(), z.unknown())]),
   candidatePractitionerIds: z.array(z.string().trim().min(1)),
   assignedPractitionerId: nullableReferenceSchema,
@@ -206,7 +242,10 @@ export const matchingResponseAdapter =
       status: matching.status,
       createdAt: matching.createdAt,
       triageId: matching.triageId,
-      requiredLevel: matching.requiredLevel,
+      clinicalRouting: matching.clinicalRouting,
+      routingPolicyVersion: matching.routingPolicyVersion,
+      clinicalRequirements: matching.clinicalRequirements ?? undefined,
+      packageSelection: matching.packageSelection,
       candidatePractitionerIds: matching.candidatePractitionerIds,
       assignedPractitionerId:
         assignedId ??
@@ -228,14 +267,14 @@ const matchingOfferSchema = z.object({
   matchingRequestId: z.string().trim().min(1),
   deadlineAt: nullableReferenceSchema.optional(),
   onSchedule: z.boolean().optional(),
-  requiredLevel: z.string().optional(),
+  clinicalRouting: z.enum(ordinaryRoutes),
+  routingPolicyVersion: nonEmpty,
+  clinicalRequirements,
   brief: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const matchingOffersAdapter = (value: unknown): MatchingOfferDto[] => {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => {
-    const parsed = matchingOfferSchema.parse(item);
+  return z.array(matchingOfferSchema).parse(value).map((parsed) => {
     const deadline =
       typeof parsed.deadlineAt === "string"
         ? parsed.deadlineAt
@@ -246,7 +285,9 @@ export const matchingOffersAdapter = (value: unknown): MatchingOfferDto[] => {
       matchingRequestId: parsed.matchingRequestId,
       deadlineAt: deadline,
       onSchedule: parsed.onSchedule,
-      requiredLevel: parsed.requiredLevel,
+      clinicalRouting: parsed.clinicalRouting,
+      routingPolicyVersion: parsed.routingPolicyVersion,
+      clinicalRequirements: parsed.clinicalRequirements,
       brief: parsed.brief as MatchingOfferBriefDto | undefined,
     };
   });

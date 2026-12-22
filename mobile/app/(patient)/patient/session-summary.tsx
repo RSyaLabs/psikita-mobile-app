@@ -52,7 +52,7 @@ export default function SessionSummaryScreen() {
   const publishedName = resultDetail?.practitionerName.trim();
   const needsName = !publishedName;
   const { data: myConsultations } = usePatientConsultations({
-    enabled: focused && !!resultDetail && needsName,
+    enabled: focused && !!targetConsultationId,
   });
   const matchedConsultation = myConsultations?.find(
     (c) => c.id === targetConsultationId,
@@ -168,7 +168,14 @@ export default function SessionSummaryScreen() {
         /* Screen 46: Sesi Selesai */
         <SessionCompletedView
           isResultReady={isResultReady}
-          unavailable={!targetConsultationId || (results.isError && !resultDetail)}
+          missingSession={!targetConsultationId}
+          loading={results.isLoading}
+          offline={results.isPaused}
+          unavailable={results.isError && !resultDetail}
+          onOpenHistory={() => fromPayment !== "true" ? router.replace(ROUTES.PATIENT.HISTORY) : exitToSafePatientRoute(router, navigationRoutes, ROUTES.PATIENT.HISTORY, {
+            clearPaymentStack: true,
+            rootAnchor: ROUTES.PATIENT.DASHBOARD,
+          })}
           onRetry={targetConsultationId && !results.isFetching ? () => void results.refetch() : undefined}
           onBackToHome={handleBackToHome}
           onViewResult={canViewResult ? () => setActiveView("result") : undefined}
@@ -218,6 +225,15 @@ export default function SessionSummaryScreen() {
           onSelectFollowUpSchedule={() => openFollowUp("picker")}
           onOpenCrisisHelp={() => setShowCrisisHelp(true)}
         />
+      )}
+
+      {matchedConsultation?.status === "FINISHED" && (
+        <Button variant="outline" size="lg" className="mx-5 mb-3" onPress={() => router.push({
+          pathname: ROUTES.PATIENT.RATING,
+          params: { consultationId: targetConsultationId },
+        })}>
+          <ButtonText>Beri ulasan</ButtonText>
+        </Button>
       )}
 
       {/* Emergency Crisis Help Modal */}

@@ -1,3 +1,5 @@
+import { ROUTES } from "@/constants/routes";
+import { mockRouter } from "../../jest.setup";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -49,6 +51,10 @@ it("keeps other sessions hidden while the requested result is pending", async ()
   respond([{ ...published, consultationId: "old" }]);
   const client = open();
   await waitFor(() => expect(client.getQueryState(queryKeys.patient.results())?.status).toBe("success"));
+  expect(screen.queryByText("Hasil siap dibaca")).toBeNull();
+  expect(screen.getByText("Lihat hasilnya nanti di menu Sesi.")).toBeTruthy();
+  fireEvent.press(screen.getByText("Buka daftar sesi"));
+  expect(mockRouter.replace).toHaveBeenCalledWith(ROUTES.PATIENT.HISTORY);
   expect(screen.getByText("Hasil sedang disusun")).toBeTruthy();
   expect(screen.queryByText("Saran sesi baru")).toBeNull();
 });
@@ -70,6 +76,8 @@ it("retries a failed results query without showing private notes", async () => {
 it("does not choose between multiple route ids", () => {
   const request = jest.spyOn(patientService, "getMyResults");
   open(["new", "old"]);
+  expect(screen.getByText("Sesi tidak ditemukan")).toBeTruthy();
+  expect(screen.queryByText("Sesi selesai")).toBeNull();
   expect(request).not.toHaveBeenCalled();
   expect(screen.queryByText("Saran sesi baru")).toBeNull();
 });

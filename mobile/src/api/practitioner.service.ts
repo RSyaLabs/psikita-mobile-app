@@ -1,4 +1,5 @@
-import { apiRequest } from "./client";
+import { credentialAdapter, competencyAdapter } from "./adapters/credentials";
+import { apiRequest, ApiError } from "./client";
 import type { PractitionerType } from "@/constants/enums";
 import { noContentAdapter, requireServerId, withQueryParams, type PaginatedResult } from "./response";
 import type { PractitionerResponseDto, CreatePractitionerDto, UpdateAvailabilityDto, RejectPractitionerDto } from "@/types/api";
@@ -25,9 +26,9 @@ export const practitionerService = {
    * (`GET /practitioner/me` returns 200 with a valid `id`). Used when a newly
    * registered / pending practitioner still carries `role: "USER"` in JWT claims.
    */
-  async hasPractitionerProfileForToken(accessToken: string): Promise<boolean> {
+  async hasPractitionerProfileForToken(accessToken: string): Promise<boolean | null> {
     const normalized = accessToken.trim();
-    if (!normalized) return false;
+    if (!normalized) return null;
     if (
       practitionerRoleProbeCache.token === normalized &&
       Date.now() < practitionerRoleProbeCache.expiresAt
@@ -47,12 +48,15 @@ export const practitionerService = {
             : {},
       });
       const found = typeof profile.id === "string" && profile.id.trim().length > 0;
+      if (!found) return null;
       practitionerRoleProbeCache.token = normalized;
       practitionerRoleProbeCache.isPractitioner = found;
       practitionerRoleProbeCache.expiresAt = Date.now() + 30000;
       return found;
-    } catch {
-      return false;
+    } catch (err) {
+      return err instanceof ApiError && err.statusCode === 404 &&
+        (err.error === "PRACTITIONER_NOT_FOUND" || err.message === "PRACTITIONER_NOT_FOUND")
+        ? false : null;
     }
   },
 
@@ -227,18 +231,26 @@ export const practitionerService = {
   },
 
   /**
-   * Dapatkan profil kompetensi klinis praktisi
+   * Dapatkan status izin praktik milik praktisi
    */
+  async getMyCredentials(practitionerId: string, signal?: AbortSignal) {
+    const id = requireServerId(practitionerId, "practitionerId");
+    return apiRequest<ReturnType<typeof credentialAdapter>>(
+      `/practitioner/${encodeURIComponent(id)}/verification/my-credentials`,
+      { signal, adapter: credentialAdapter },
+    );
+  },
+
   async getCompetencyProfile(
     practitionerId: string,
     signal?: AbortSignal,
-  ): Promise<any> {
+  ) {
     const id = requireServerId(practitionerId, "practitionerId");
-    return apiRequest(
+    return apiRequest<ReturnType<ReturnType<typeof competencyAdapter>>>(
       `/practitioners/${encodeURIComponent(id)}/competency-profile`,
       {
         signal,
-        adapter: (v) => v,
+        adapter: competencyAdapter(id),
       },
     );
   },

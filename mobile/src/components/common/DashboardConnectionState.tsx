@@ -1,7 +1,7 @@
 import React from "react";
 import { ErrorState, LoadingState } from "@/components/common/AsyncState";
 
-export interface DashboardConnectionStateProps {
+interface DashboardConnectionStateProps {
   isLoading: boolean;
   hasError: boolean;
   hasData: boolean;

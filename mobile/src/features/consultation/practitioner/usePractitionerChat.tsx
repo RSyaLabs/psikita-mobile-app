@@ -131,6 +131,7 @@ export function usePractitionerChat() {
   const [notesDraft, setNotesDraft] = useState<string>("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const savingNotesRef = useRef(false);
+  const [loadedDraftKey, setLoadedDraftKey] = useState("");
   const userEditedNotesRef = useRef(false);
   const [roomDraftByConsultation, setRoomDraftByConsultation] = useState<
     Record<string, string>
@@ -160,7 +161,8 @@ export function usePractitionerChat() {
     : "";
 
   useEffect(() => {
-    if (!noteDraftStorageKey) {
+    setLoadedDraftKey("");
+    if (!noteDraftStorageKey || isRoomReadOnly) {
       setNotesDraft("");
       return;
     }
@@ -171,14 +173,15 @@ export function usePractitionerChat() {
         userEditedNotesRef.current = true;
         setNotesDraft(saved);
       }
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { if (active) setLoadedDraftKey(noteDraftStorageKey); });
     return () => { active = false; };
-  }, [noteDraftStorageKey]);
+  }, [noteDraftStorageKey, isRoomReadOnly]);
 
   useEffect(() => {
+    if (isRoomReadOnly) userEditedNotesRef.current = false;
     if (userEditedNotesRef.current) return;
     setNotesDraft(latestNote?.text || latestNote?.soap?.subjective || "");
-  }, [activeConsultationId, latestNote?.id, latestNote?.text, latestNote?.soap?.subjective]);
+  }, [activeConsultationId, isRoomReadOnly, latestNote?.id, latestNote?.text, latestNote?.soap?.subjective]);
 
   const handleNotesDraftChange = useCallback((nextText: string) => {
     userEditedNotesRef.current = true;
@@ -186,7 +189,7 @@ export function usePractitionerChat() {
     if (noteDraftStorageKey) {
       void secureStorage.setItem(noteDraftStorageKey, nextText).catch(() => {});
     }
-  }, [noteDraftStorageKey]);
+  }, [noteDraftStorageKey, isRoomReadOnly]);
 
   useEffect(() => {
     if (
@@ -295,13 +298,13 @@ export function usePractitionerChat() {
 
   const handleSaveNotes = async (notesText: string) => {
     if (savingNotesRef.current) return;
-    handleNotesDraftChange(notesText);
     if (isRoomReadOnly) {
       haptics.light();
       exitNotesView();
       return;
     }
 
+    handleNotesDraftChange(notesText);
     const trimmed = notesText.trim();
     if (!trimmed) {
       exitNotesView();
@@ -341,11 +344,14 @@ export function usePractitionerChat() {
   };
 
   return {
-    router, finish, ending, activeView, routeView: params.view, setActiveView, lobbyFilter, setLobbyFilter,
+    router, paramId, finish, ending, activeView, routeView: params.view, setActiveView, lobbyFilter, setLobbyFilter,
     setConsultationId, consultationsQuery, activeConsultationId, activeConsultation,
     activeContext, join, activePatientId, psychometricInstruments, canInteract,
-    messagesQuery, sendMessageMutation, assessmentsQuery, latestTriage,
-    assignAssessmentMutation, assessmentSent, setAssessmentSent, notesDraft, setNotesDraft,
+    messagesQuery, sendMessageMutation, assessmentsQuery, latestTriage, triageHistoryQuery,
+    assignAssessmentMutation, assessmentSent, setAssessmentSent, notesDraft,
+    canTransferScore: !isRoomReadOnly && canInteract && notesQuery.isSuccess &&
+      !!noteDraftStorageKey && loadedDraftKey === noteDraftStorageKey,
+    notesDirty: userEditedNotesRef.current,
     handleNotesDraftChange, isSavingNotes,
     setRoomDraftByConsultation, activeListItem, effectiveStatus, isRoomReadOnly,
     isResultSubmitted, currentRoomDraftKey, currentRoomInputText, latestAssessment,

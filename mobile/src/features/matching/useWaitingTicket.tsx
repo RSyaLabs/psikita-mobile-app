@@ -161,6 +161,13 @@ export function useWaitingTicket() {
   );
   const existingWaitingConsultation = findAllocatedConsultation(patientConsultations.data);
   React.useEffect(() => {
+    if (focused && room?.matchingRequestId && normalizedStatus &&
+        ticketStatus(matchingDetail.data?.status) !== normalizedStatus && matchingDetail.data) {
+      void matchingDetail.refetch();
+    }
+  }, [focused, room?.matchingRequestId, normalizedStatus, matchingDetail.data?.status, matchingDetail.refetch]);
+
+  React.useEffect(() => {
     if (focused && room?.matchingRequestId && ["CLAIMED", "AUTO_ALLOCATED", "MATCHED", "ALLOCATED"].includes(normalizedStatus ?? "")) {
       void patientConsultations.refetch();
       void matchingDetail.refetch();
@@ -274,6 +281,7 @@ export function useWaitingTicket() {
     existingWaitingConsultation,
     isMatched,
     resolvedPractitionerId,
+    allocatedPractitioner,
     closed,
     handleRestartTriage,
     resolvedDoctorName,

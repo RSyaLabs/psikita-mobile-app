@@ -23,7 +23,7 @@ interface DateOption {
   isoDate: string;
 }
 
-export interface FollowUpSchedulePickerViewProps {
+interface FollowUpSchedulePickerViewProps {
   dates: string[];
   selectedDate: string;
   rescheduling: boolean;
@@ -192,7 +192,7 @@ export function FollowUpSchedulePickerView({
             <Button variant="outline" onPress={onRetrySlots}><ButtonText>Muat ulang jadwal</ButtonText></Button>
           ) : timeSlots.length === 0 ? (
             <Box className="border border-dashed border-border bg-card rounded-2xl p-4">
-              <Text className="text-sm text-muted-foreground">
+              <Text className="text-justify text-sm text-muted-foreground">
                 Belum ada slot jadwal tersedia pada tanggal ini. Pilih tanggal lain atau hubungi admin.
               </Text>
             </Box>

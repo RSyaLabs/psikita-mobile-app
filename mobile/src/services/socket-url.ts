@@ -1,6 +1,6 @@
 import { API_BASE_URL } from "@/api/client";
 
-export interface SocketTarget {
+interface SocketTarget {
   namespaceUrl: string;
   path: string;
 }

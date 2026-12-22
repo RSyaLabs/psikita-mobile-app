@@ -1,8 +1,9 @@
+import { loginRoute } from "../loginRoute";
+import { useExclusiveAction } from "../useExclusiveAction";
 import { actionErrorMessage } from "@/utils/action-error-message";
 import { useState } from "react";
-import { Linking } from "react-native";
-import { useRouter } from "expo-router";
-import { ROUTES } from "@/constants/routes";
+import { Alert, Linking } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { haptics } from "@/utils/haptics";
 import { validateStrongPassword } from "@/utils/validation";
 import { savePendingDisplayName } from "@/utils/profile-name";
@@ -11,6 +12,7 @@ import { ApiError } from "@/api/client";
 
 export function useRegistration() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ redirect?: string }>();
   const registerMutation = useRegisterPatient();
 
   const [fullName, setFullName] = useState("");
@@ -24,7 +26,7 @@ export function useRegistration() {
 
   const isLoading = registerMutation.isPending;
 
-  const handleRegister = async () => {
+  const handleRegister = useExclusiveAction(async () => {
     haptics.medium();
     setErrorMsg(null);
 
@@ -120,11 +122,11 @@ export function useRegistration() {
         setErrorMsg("Terjadi kendala jaringan. Periksa koneksi internet Anda lalu coba lagi.");
       }
     }
-  };
+  });
 
   const openUrl = (url: string) => {
     haptics.light();
-    Linking.openURL(url).catch(() => {});
+    Linking.openURL(url).catch(() => Alert.alert("Tautan gagal dibuka", "Coba lagi."));
   };
 
   const handleBack = () => {
@@ -132,12 +134,13 @@ export function useRegistration() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace(ROUTES.AUTH.LOGIN as any);
+      router.replace(loginRoute(params.redirect));
     }
   };
 
   return {
     router,
+    loginTarget: loginRoute(params.redirect),
     fullName,
     setFullName,
     email,

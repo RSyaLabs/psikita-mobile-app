@@ -15,7 +15,7 @@ import { ChevronLeft } from "lucide-react-native";
 import { PostDto } from "@/api/community.service";
 import { haptics } from "@/utils/haptics";
 
-export interface EditPostViewProps {
+interface EditPostViewProps {
   post: PostDto;
   isSaving?: boolean;
   onBack: () => void;
@@ -61,6 +61,8 @@ export function EditPostView({
       </HStack>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
@@ -105,7 +107,7 @@ export function EditPostView({
 
           {/* Notice Box */}
           <Box className="border-[1.5px] border-dashed border-[#555555] rounded-xl p-3.5 bg-card/60">
-            <Text size="sm" className="text-sm text-foreground leading-relaxed">
+            <Text size="sm" className="text-justify text-sm text-foreground leading-relaxed">
               Hanya isi yang bisa diubah. Hanya penulis yang bisa mengubah atau menghapus postingnya.
             </Text>
           </Box>

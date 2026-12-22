@@ -1,17 +1,4 @@
-/**
- * Types and helpers shared by the domain query modules.
- *
- * Extracted verbatim from the former single-file useApiQueries.ts. Only the
- * export keyword was added so each domain module can import them.
- */
-import type { PageParams } from "../useQueryKeys";
-import { isTerminalConsultationStatus } from "@/clinical/activeConsultation"; 
-
-export type PrescriptionListParams = PageParams & {
-  patientId?: string;
-  practitionerId?: string;
-  consultationId?: string;
-};
+import { isTerminalConsultationStatus } from "@/clinical/activeConsultation";
 
 export function callWithSignal<TResult>(
   service: (...args: any[]) => Promise<TResult>,

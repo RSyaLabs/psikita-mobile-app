@@ -8,8 +8,6 @@ import { transactions } from "./payment/transactions";
 export {
   clearBillingOrders,
   createBillingOrderIdempotencyKey,
-  type BillingOrderIntent,
-  type BrandedBillingOrderDto,
 } from "./payment/billing";
 export { paymentMethodsSchema } from "./payment/catalog";
 export {

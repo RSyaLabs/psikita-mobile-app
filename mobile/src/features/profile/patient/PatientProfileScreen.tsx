@@ -1,9 +1,8 @@
-import { Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LogOut, ChevronRight, Stethoscope, ArrowLeftRight } from "lucide-react-native";
 import { haptics } from "@/utils/haptics";
 import { ROUTES } from "@/constants/routes";
-import { Box, Text, Card, VStack, HStack, Pressable } from "@/components/ui";
+import { Box, Text, Card, VStack, HStack, Pressable, ScrollView } from "@/components/ui";
 import { PatientPrivacyModal } from "@/components/modals";
 import { AppIcon } from "@/components/common/AppIcon";
 import { PatientTabBar } from "@/components/navigation/PatientTabBar";
@@ -24,7 +23,6 @@ export default function ProfileScreen() {
     kycView,
     showPrivacyModal,
     setShowPrivacyModal,
-    scrollY,
     handleSignOut,
     canSwitchToPractitioner,
     handleSwitchToPractitioner,
@@ -65,23 +63,17 @@ export default function ProfileScreen() {
 
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FAF8F5]" edges={["top", "left", "right"]}>
-      {/* Collapsible Fold-on-Scroll Profile Header */}
-      <ProfileHeader {...model} />
-
-      <Animated.ScrollView
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
+      <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 150 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 150 }}
         showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false },
-        )}
       >
-        <Box>
-          {/* KYC Identity Verification Card (Wireframe Parity) */}
+        <VStack space="md">
+          <ProfileHeader {...model} />
           <IdentityCard {...model} />
+        </VStack>
+        <Box>
 
           {/* Group Pengaturan Akun */}
           <AccountSettings {...model} />
@@ -99,24 +91,28 @@ export default function ProfileScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection();
+                  if (model.profileUnknown) return model.recheckProfile();
                   if (canSwitchToPractitioner) {
                     handleSwitchToPractitioner();
                   } else {
                     router.push(ROUTES.PRACTITIONER.REGISTER);
                   }
                 }}
+                disabled={model.checkingProfile}
                 className="py-3 flex-row items-center justify-between active:opacity-80"
               >
                 <HStack space="md" className="items-center flex-1 pr-2">
                   <AppIcon icon={canSwitchToPractitioner ? ArrowLeftRight : Stethoscope} size={20} tone="primary" />
                   <VStack space="xs" className="flex-1">
                     <Text size="sm" className="font-semibold text-[#262130]">
-                      {canSwitchToPractitioner
+                      {model.profileUnknown
+                        ? model.checkingProfile ? "Memeriksa…" : "Periksa kembali status praktisi"
+                        : canSwitchToPractitioner
                         ? "Beralih ke tampilan praktisi"
                         : "Daftar sebagai Mitra Praktisi"}
                     </Text>
                     <Text size="sm" className="text-[#75618E]">
-                      {canSwitchToPractitioner
+                      {model.profileUnknown ? "Status praktisi belum tersedia" : canSwitchToPractitioner
                         ? "Satu akun, dua peran"
                         : "Psikolog Klinis atau Psikiater"}
                     </Text>
@@ -143,7 +139,7 @@ export default function ProfileScreen() {
             </Pressable>
           </Card>
         </Box>
-      </Animated.ScrollView>
+      </ScrollView>
 
       {/* Persistent Bottom Tab Bar */}
       <PatientTabBar activeTab="akun" />
